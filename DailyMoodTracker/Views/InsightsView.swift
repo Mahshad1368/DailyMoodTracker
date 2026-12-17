@@ -41,19 +41,28 @@ struct InsightsView: View {
             // Global Dynamic Mood Theme background
             DarkThemeBackground(isDark: isDarkMode)
 
-            ScrollViewReader { scrollProxy in
-                ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 18, pinnedViews: [.sectionHeaders]) {
-                    // 1. Insights Header
-                    Text("Insights")
-                        .font(.system(.largeTitle, design: .serif))
-                        .fontWeight(.semibold)
-                        .foregroundColor(theme.textPrimary)
-                        .padding(.horizontal, 20)
-                        .padding(.top, 12)
+            VStack(alignment: .leading, spacing: 0) {
+                // 1. Insights Header + Pinned Date Range Selector (never overlaps status bar)
+                Text("Insights")
+                    .font(.system(.largeTitle, design: .serif))
+                    .fontWeight(.semibold)
+                    .foregroundColor(theme.textPrimary)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                    .padding(.bottom, 6)
 
-                    // 2 & 3. Sticky Shared Date Range Selector + Selected Date Interval
-                    Section {
+                InsightsDateRangeBar(
+                    selectedRange: $selectedRange,
+                    formattedInterval: selectedRange.formattedInterval(),
+                    entryCount: dataset.entryCount,
+                    daysLogged: dataset.daysLogged,
+                    previousEntryCount: dataset.previousEntryCount,
+                    entryCountDelta: dataset.entryCountDelta,
+                    isDark: isDarkMode
+                )
+
+                ScrollViewReader { scrollProxy in
+                    ScrollView(showsIndicators: false) {
                         VStack(spacing: 18) {
                             if dataManager.entries.isEmpty {
                                 InsightsEmptyStateView(isDark: isDarkMode)
@@ -179,36 +188,27 @@ struct InsightsView: View {
                             .buttonStyle(.plain)
                         }
                         .padding(.horizontal, 20)
-                        .padding(.bottom, 24)
-                    } header: {
-                        InsightsDateRangeBar(
-                            selectedRange: $selectedRange,
-                            formattedInterval: selectedRange.formattedInterval(),
-                            entryCount: dataset.entryCount,
-                            daysLogged: dataset.daysLogged,
-                            previousEntryCount: dataset.previousEntryCount,
-                            entryCountDelta: dataset.entryCountDelta,
-                            isDark: isDarkMode
-                        )
+                        .padding(.top, 8)
+                        .padding(.bottom, 100)
                     }
-                }
-                .onAppear {
-                    if CommandLine.arguments.contains("-scrollToMoodConnections") {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            withAnimation {
-                                scrollProxy.scrollTo("mood-connections", anchor: .center)
+                    .clipped()
+                    .onAppear {
+                        if CommandLine.arguments.contains("-scrollToMoodConnections") {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                withAnimation {
+                                    scrollProxy.scrollTo("mood-connections", anchor: .center)
+                                }
                             }
-                        }
-                    } else if CommandLine.arguments.contains("-scrollToPatterns") {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            withAnimation {
-                                scrollProxy.scrollTo("your-patterns", anchor: .center)
+                        } else if CommandLine.arguments.contains("-scrollToPatterns") {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                withAnimation {
+                                    scrollProxy.scrollTo("your-patterns", anchor: .center)
+                                }
                             }
                         }
                     }
                 }
             }
-        }
         }
         .onAppear {
             if weeklyStory == nil {

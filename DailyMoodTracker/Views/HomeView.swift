@@ -602,7 +602,7 @@ struct HomeView: View {
                         }
                     }
                 )
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
             .sheet(item: $selectedEntry) { entry in
@@ -1439,6 +1439,15 @@ struct ExpandedTodayTimelineSheet: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 20)
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 20)
+                        .onEnded { value in
+                            if value.translation.height > 60 {
+                                dismiss()
+                            }
+                        }
+                )
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {

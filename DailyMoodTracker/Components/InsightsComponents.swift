@@ -659,20 +659,25 @@ struct MoodOverTimeChartCard: View {
                                 .foregroundColor(theme.textSecondary)
                         } else {
                             HStack(spacing: 10) {
-                                ForEach(bucket.segments) { seg in
-                                    HStack(spacing: 4) {
-                                        MoodEmojiView(emoji: seg.category.emoji, style: .clay, size: 18)
-                                        Text("\(seg.count) (\(seg.percentage)%)")
-                                            .font(.system(size: 11, weight: .medium))
-                                            .foregroundColor(theme.textPrimary)
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 10) {
+                                        ForEach(bucket.segments) { seg in
+                                            HStack(spacing: 4) {
+                                                MoodEmojiView(emoji: seg.category.emoji, style: .clay, size: 18)
+                                                Text("\(seg.count) (\(seg.percentage)%)")
+                                                    .font(.system(size: 11, weight: .medium))
+                                                    .foregroundColor(theme.textPrimary)
+                                                    .fixedSize(horizontal: true, vertical: false)
+                                            }
+                                        }
                                     }
                                 }
-                                Spacer()
                                 Button("Entries") {
                                     detailBucket = bucket
                                 }
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundColor(themeManager.activeAccent(isDark: isDark))
+                                .fixedSize(horizontal: true, vertical: false)
                             }
                         }
                     }
