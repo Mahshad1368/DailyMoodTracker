@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "moodflex-api",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-15",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "moodflex-db",
+      "database_id": "74ef4c9b-67ee-4793-ac84-30324a90edc1"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "moodflex-media"
+    }
+  ]
+}
