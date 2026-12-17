@@ -524,8 +524,29 @@ struct CustomMoodProfile: Codable, Identifiable, Equatable {
     var name: String
     var colorHex: String
     var shapeType: MoodShapeType
+    var spectrumMoodRaw: String? = nil
 
     var id: String { emoji }
+
+    var baseSpectrumMood: SpectrumMood {
+        if let raw = spectrumMoodRaw, let sm = SpectrumMood(rawValue: raw) {
+            return sm
+        }
+        switch shapeType {
+        case .amazingBlossom: return .amazing
+        case .happyCloud, .lovedHeart: return .happy
+        case .calmOval: return .calm
+        case .idleCircle, .neutralCircle: return .neutral
+        case .sadTeardrop: return .sad
+        case .anxiousWavy: return .anxious
+        case .angryFlame: return .angry
+        case .tiredPebble: return .tired
+        }
+    }
+
+    var baseMood: MoodType {
+        baseSpectrumMood.mappedMoodType
+    }
 
     static let curatedMutedColors: [String] = [
         "D9B66F", "DC997D", "8EAD9C", "B2A5BD",
@@ -534,28 +555,31 @@ struct CustomMoodProfile: Codable, Identifiable, Equatable {
     ]
 
     static func defaultProfile(for emoji: String) -> CustomMoodProfile {
-        if ["😍", "🥰", "❤️", "💖", "💕", "🫶", "😘"].contains(emoji) {
-            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "E26D8A", shapeType: .lovedHeart)
+        if ["🤩", "🥳", "🏆", "💯", "✨", "🎉", "🔥", "🌟", "🙌", "🚀", "👏"].contains(emoji) {
+            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "F2C14E", shapeType: .amazingBlossom, spectrumMoodRaw: SpectrumMood.amazing.rawValue)
         }
-        if ["🤩", "🥳", "💯", "🏆", "✨", "🎉", "🔥"].contains(emoji) {
-            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "F2C14E", shapeType: .amazingBlossom)
+        if ["😍", "🥰", "❤️", "💖", "💕", "🫶"].contains(emoji) {
+            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "E26D8A", shapeType: .lovedHeart, spectrumMoodRaw: SpectrumMood.happy.rawValue)
         }
-        if ["😌", "🧘", "🌿", "🕊️", "🫧", "🌸", "😇"].contains(emoji) {
-            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "5EB892", shapeType: .calmOval)
+        if ["😊", "😂", "😘", "😁", "😄", "🤗", "☀️", "💐", "😇"].contains(emoji) {
+            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "F08A65", shapeType: .happyCloud, spectrumMoodRaw: SpectrumMood.happy.rawValue)
         }
-        if ["😰", "🤯", "😵‍💫", "🌀", "😬", "😨", "🫨"].contains(emoji) {
-            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "9B6FC7", shapeType: .anxiousWavy)
+        if ["😌", "🧘", "🧘🏻‍♀️", "🧘‍♀️", "🧘‍♂️", "🌿", "🕊️", "🫧", "🌸", "🍵", "🌊", "🍃"].contains(emoji) {
+            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "5EB892", shapeType: .calmOval, spectrumMoodRaw: SpectrumMood.calm.rawValue)
         }
-        if ["😡", "😤", "🤬", "💢", "😠"].contains(emoji) {
-            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "D9383A", shapeType: .angryFlame)
+        if ["😰", "😨", "🫨", "🤯", "😵‍💫", "🌀", "😬", "😟", "😣"].contains(emoji) {
+            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "9B6FC7", shapeType: .anxiousWavy, spectrumMoodRaw: SpectrumMood.anxious.rawValue)
         }
-        if ["😢", "😭", "🥹", "💔", "😞", "🌧️"].contains(emoji) {
-            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "5C92D1", shapeType: .sadTeardrop)
+        if ["😡", "🤬", "😤", "👿", "💢", "😠", "🗯️"].contains(emoji) {
+            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "D9383A", shapeType: .angryFlame, spectrumMoodRaw: SpectrumMood.angry.rawValue)
         }
-        if ["😴", "🥱", "🛌", "🌙", "😪"].contains(emoji) {
-            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "7E93A6", shapeType: .tiredPebble)
+        if ["😔", "😭", "💔", "🥺", "😢", "🥹", "😞", "😿", "🌧️", "🫂"].contains(emoji) {
+            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "5C92D1", shapeType: .sadTeardrop, spectrumMoodRaw: SpectrumMood.sad.rawValue)
         }
-        return CustomMoodProfile(emoji: emoji, name: "", colorHex: "F08A65", shapeType: .happyCloud)
+        if ["😴", "🥱", "🪫", "🛌", "🌙", "😪", "😩", "😫"].contains(emoji) {
+            return CustomMoodProfile(emoji: emoji, name: "", colorHex: "7E93A6", shapeType: .tiredPebble, spectrumMoodRaw: SpectrumMood.tired.rawValue)
+        }
+        return CustomMoodProfile(emoji: emoji, name: "", colorHex: "9D8CD6", shapeType: .neutralCircle, spectrumMoodRaw: SpectrumMood.neutral.rawValue)
     }
 }
 
@@ -1038,6 +1062,7 @@ struct CustomMoodEditorView: View {
     var onSave: (CustomMoodProfile) -> Void
 
     @State private var name: String = ""
+    @State private var selectedCategory: SpectrumMood = .neutral
     @State private var selectedShape: MoodShapeType = .happyCloud
     @State private var selectedColorHex: String = "B2A5BD"
     @State private var customColor: Color = Color(hex: "B2A5BD")
@@ -1048,6 +1073,7 @@ struct CustomMoodEditorView: View {
         self.onSave = onSave
         let existing = MoodThemeManager.shared.profile(forCustomEmoji: emoji)
         _name = State(initialValue: existing.name)
+        _selectedCategory = State(initialValue: existing.baseSpectrumMood)
         _selectedShape = State(initialValue: existing.shapeType)
         _selectedColorHex = State(initialValue: existing.colorHex)
         _customColor = State(initialValue: Color(hex: existing.colorHex))
@@ -1088,6 +1114,44 @@ struct CustomMoodEditorView: View {
                                         )
                                 )
                                 .foregroundColor(theme.textPrimary)
+                        }
+
+                        // Mood Category (determines Insights & History classification)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Mood Category")
+                                .font(.system(.caption, design: .serif))
+                                .foregroundColor(theme.textSecondary)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(SpectrumMood.allCases) { sm in
+                                        let isCat = selectedCategory == sm
+                                        Button(action: {
+                                            selectedCategory = sm
+                                            selectedShape = sm.shapeType
+                                            selectedColorHex = sm.defaultHex
+                                            customColor = Color(hex: sm.defaultHex)
+                                        }) {
+                                            HStack(spacing: 5) {
+                                                Text(sm.emoji)
+                                                Text(sm.name)
+                                                    .font(.system(size: 12, weight: isCat ? .semibold : .regular))
+                                                    .foregroundColor(theme.textPrimary)
+                                            }
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 7)
+                                            .background(
+                                                Capsule()
+                                                    .fill(isCat ? Color(hex: sm.defaultHex).opacity(0.28) : (isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9")))
+                                                    .overlay(
+                                                        Capsule()
+                                                            .stroke(isCat ? Color(hex: sm.defaultHex) : (isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7")), lineWidth: isCat ? 1.5 : 1)
+                                                    )
+                                            )
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
                         }
 
                         // Shape Presets
@@ -1172,7 +1236,8 @@ struct CustomMoodEditorView: View {
                             emoji: emoji,
                             name: trimmed,
                             colorHex: selectedColorHex,
-                            shapeType: selectedShape
+                            shapeType: selectedShape,
+                            spectrumMoodRaw: selectedCategory.rawValue
                         )
                         themeManager.saveCustomProfile(profile)
                         onSave(profile)
@@ -1222,16 +1287,16 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
         let w = size.width
         let h = size.height
         let target: CGFloat = dynamicTypeSize.isAccessibilitySize ? 58 : 62
-        let objectSize = min(max(min(w, h) * 0.34, 86), 108)
+        let objectSize = min(max(min(w, h) * 0.36, 96), 124)
 
         // Reserve space for center object + label underneath (~22pt)
         let centerMaxRadius = (objectSize * 1.07) / 2.0
-        let minR1 = centerMaxRadius + (target / 2.0) + 10.0
+        let minR1 = centerMaxRadius + (target / 2.0) + 14.0
         let maxHalfW = (w / 2.0) - (target / 2.0) - 4.0
         let maxHalfH = (h / 2.0) - (target / 2.0) - 4.0
 
-        let r1X = max(minR1, min(maxHalfW, minR1 + 26.0))
-        let r1Y = max(minR1 * 0.90, min(maxHalfH, min(r1X * 0.94, minR1 + 20.0)))
+        let r1X = max(minR1, min(maxHalfW, minR1 + 34.0))
+        let r1Y = max(minR1 * 0.92, min(maxHalfH, min(r1X * 0.95, minR1 + 28.0)))
 
         let avgR1 = (r1X + r1Y) / 2.0
         let circ1 = 2.0 * .pi * avgR1
@@ -1344,7 +1409,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
                     }
             )
         }
-        .frame(height: ringHeight)
+        .frame(minHeight: 160, maxHeight: ringHeight)
         .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 0.95).repeatForever(autoreverses: true)) {
