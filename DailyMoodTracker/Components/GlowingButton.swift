@@ -11,40 +11,45 @@ struct GlowingButton: View {
     let title: String
     let action: () -> Void
     var isEnabled: Bool = true
-    var colors: [Color] = [Color(hex: "b98fa0"), Color(hex: "897691")] // New palette: mauve gradient
+    var colors: [Color] = [Color(hex: "394D43"), Color(hex: "394D43")]
+    var textColor: Color = Color(hex: "FFFDF9")
+    var disabledBackground: Color = Color(hex: "303934")
+    var disabledTextColor: Color = Color(hex: "8A948D")
 
     @State private var isPressed = false
 
     var body: some View {
         Button(action: {
             if isEnabled {
-                // Haptic feedback
                 let generator = UIImpactFeedbackGenerator(style: .medium)
                 generator.impactOccurred()
                 action()
             }
         }) {
             Text(title)
-                .font(.system(.headline, design: .rounded))
-                .fontWeight(.semibold)
-                .foregroundColor(.white)
+                .font(.system(size: 17, weight: .semibold, design: .default))
+                .foregroundColor(isEnabled ? textColor : disabledTextColor)
                 .frame(maxWidth: .infinity)
-                .padding()
+                .frame(height: 50)
                 .background(
-                    LinearGradient(
-                        colors: isEnabled ? colors : [Color.gray, Color.gray.opacity(0.8)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(isEnabled ? (colors.first ?? Color(hex: "394D43")) : disabledBackground)
+                        // Subtle crystal-glass specular sheen
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(isEnabled ? 0.24 : 0.08), Color.clear],
+                                    startPoint: .top,
+                                    endPoint: .center
+                                )
+                            )
+                        RoundedRectangle(cornerRadius: 16)
+                            .stroke(Color.white.opacity(isEnabled ? 0.28 : 0.12), lineWidth: 1)
+                    }
                 )
-                .cornerRadius(16)
-                .shadow(
-                    color: isEnabled ? (colors.first?.opacity(0.4) ?? Color.clear) : Color.clear,
-                    radius: 15,
-                    x: 0,
-                    y: 8
-                )
-                .scaleEffect(isPressed ? 0.95 : 1.0)
+                .shadow(color: isEnabled ? (colors.first ?? Color.clear).opacity(0.22) : Color.clear, radius: 8, x: 0, y: 3)
+                .scaleEffect(isPressed ? 0.97 : 1.0)
         }
         .disabled(!isEnabled)
         .buttonStyle(PlainButtonStyle())
@@ -81,10 +86,7 @@ struct EnhancedMoodButton: View {
         }) {
             GeometryReader { geometry in
                 VStack(spacing: 6) {
-                    Text(mood.emoji)
-                        .font(.system(size: min(geometry.size.width * 0.8, 60)))
-                        .minimumScaleFactor(0.5)
-                        .lineLimit(1)
+                    MoodEmojiView(emoji: mood.emoji, size: min(geometry.size.width * 0.8, 60))
                         .scaleEffect(isSelected ? 1.15 : 1.0)
                         .shadow(
                             color: isSelected ? mood.color.opacity(0.5) : .clear,
@@ -115,6 +117,46 @@ struct EnhancedMoodButton: View {
             } else {
                 isPulsing = false
             }
+        }
+    }
+}
+
+// MARK: - 3D Clay Emoji View (with fallback to system emoji)
+struct MoodEmojiView: View {
+    let emoji: String
+    var size: CGFloat = 44
+
+    private static let assetMap: [String: String] = [
+        "😊": "mood_happy",
+        "😐": "mood_neutral",
+        "😴": "mood_sleepy",
+        "😡": "mood_angry",
+        "🥳": "mood_party",
+        "🤯": "mood_mindblown",
+        "😔": "mood_sad",
+        "🥰": "mood_loved",
+        "😎": "mood_cool",
+        "😢": "mood_crying",
+        "🤩": "mood_starstruck",
+        "😌": "mood_relieved",
+        "😰": "mood_anxious",
+        "🤗": "mood_hug",
+        "🤔": "mood_thinking",
+        "😇": "mood_blessed",
+        "🥹": "mood_touched",
+        "😤": "mood_frustrated"
+    ]
+
+    var body: some View {
+        if let assetName = Self.assetMap[emoji] {
+            Image(assetName)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size, height: size)
+        } else {
+            Text(emoji)
+                .font(.system(size: size * 0.88))
+                .frame(width: size, height: size)
         }
     }
 }
