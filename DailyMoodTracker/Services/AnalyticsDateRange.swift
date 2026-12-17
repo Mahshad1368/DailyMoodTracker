@@ -187,11 +187,18 @@ struct AnalyticsPeriodDataset {
         )
     }
 
-    func peakHappinessTimeOfDay() -> Date.TimeOfDay? {
-        let happyEntries = currentEntries.filter { $0.mood == .happy }
-        guard !happyEntries.isEmpty else { return nil }
-        let counts = Dictionary(grouping: happyEntries) { $0.date.timeOfDay }.mapValues(\.count)
-        return counts.max(by: { $0.value < $1.value })?.key
+    func patterns(
+        excludedTags: Set<MoodTag> = [],
+        thresholds: MoodPatternThresholds = .default
+    ) -> [MoodPatternObservation] {
+        MoodPatternsEngine.analyze(
+            currentEntries: currentEntries,
+            previousEntries: previousEntries,
+            range: range,
+            calendar: calendar,
+            excludedTags: excludedTags,
+            thresholds: thresholds
+        )
     }
 
     func entries(for category: SpectrumMoodCategory) -> [MoodEntry] {

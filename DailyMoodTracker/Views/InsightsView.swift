@@ -103,9 +103,10 @@ struct InsightsView: View {
                                 }
 
                                 // 6. Mood Connections
+                                let connections = dataset.moodConnections()
                                 InsightsSurfaceCard(isDark: isDarkMode) {
                                     MoodConnectionsCard(
-                                        connections: dataset.moodConnections(),
+                                        connections: connections,
                                         isDark: isDarkMode
                                     )
                                     .environmentObject(dataManager)
@@ -113,29 +114,16 @@ struct InsightsView: View {
                                 .id("mood-connections")
 
                                 // 7. Your Patterns
+                                let topConnectionTags = Set(connections.prefix(3).map(\.tag))
                                 InsightsSurfaceCard(isDark: isDarkMode) {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        InsightsSectionHeader(
-                                            title: "Your Patterns",
-                                            subtitle: selectedRange.localizedTitle,
-                                            isDark: isDarkMode
-                                        )
-
-                                        HStack(spacing: 12) {
-                                            MoodEmojiView(emoji: "☀️", style: .native, size: 24)
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text("Peak Positive Time")
-                                                    .font(.system(.caption, design: .default))
-                                                    .foregroundColor(theme.textSecondary)
-                                                Text(peakHappinessLabel(for: dataset))
-                                                    .font(.system(.subheadline, design: .serif))
-                                                    .fontWeight(.medium)
-                                                    .foregroundColor(theme.textPrimary)
-                                            }
-                                            Spacer()
-                                        }
-                                    }
+                                    MoodPatternsCard(
+                                        patterns: dataset.patterns(excludedTags: topConnectionTags),
+                                        rangeTitle: selectedRange.localizedTitle,
+                                        isDark: isDarkMode
+                                    )
+                                    .environmentObject(dataManager)
                                 }
+                                .id("your-patterns")
                             }
 
                             // 8. Weekly Stories Access
@@ -188,6 +176,12 @@ struct InsightsView: View {
                                 scrollProxy.scrollTo("mood-connections", anchor: .center)
                             }
                         }
+                    } else if CommandLine.arguments.contains("-scrollToPatterns") {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            withAnimation {
+                                scrollProxy.scrollTo("your-patterns", anchor: .center)
+                            }
+                        }
                     }
                 }
             }
@@ -228,16 +222,6 @@ struct InsightsView: View {
                 self.weeklyStory = story
                 self.isLoadingStory = false
             }
-        }
-    }
-
-    private func peakHappinessLabel(for dataset: AnalyticsPeriodDataset) -> String {
-        guard let peak = dataset.peakHappinessTimeOfDay() else { return "Not enough data yet" }
-        switch peak {
-        case .morning: return "Mornings"
-        case .afternoon: return "Afternoons"
-        case .evening: return "Evenings"
-        case .night: return "Nights"
         }
     }
 }

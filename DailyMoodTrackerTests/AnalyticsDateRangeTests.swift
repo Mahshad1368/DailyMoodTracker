@@ -126,7 +126,7 @@ struct AnalyticsDateRangeTestRunner {
         check(dataset.daysLogged == 0, "Empty dataset daysLogged is 0")
         check(dataset.mostFrequentMood() == nil, "Empty dataset mostFrequentMood is nil")
         check(dataset.moodConnections().isEmpty, "Empty dataset moodConnections is empty")
-        check(dataset.peakHappinessTimeOfDay() == nil, "Empty dataset peakHappinessTimeOfDay is nil")
+        check(dataset.patterns().isEmpty, "Empty dataset patterns is empty")
     }
 
     // 6. Multiple entries on the same day + future exclusion
