@@ -125,7 +125,7 @@ struct AnalyticsDateRangeTestRunner {
         check(dataset.entryCount == 0, "Empty dataset entryCount is 0")
         check(dataset.daysLogged == 0, "Empty dataset daysLogged is 0")
         check(dataset.mostFrequentMood() == nil, "Empty dataset mostFrequentMood is nil")
-        check(dataset.activityAssociations().isEmpty, "Empty dataset activityAssociations is empty")
+        check(dataset.moodConnections().isEmpty, "Empty dataset moodConnections is empty")
         check(dataset.peakHappinessTimeOfDay() == nil, "Empty dataset peakHappinessTimeOfDay is nil")
     }
 

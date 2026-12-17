@@ -109,13 +109,6 @@ struct DateRangeBounds: Equatable {
     }
 }
 
-struct ActivityAssociationStat: Identifiable, Equatable {
-    let tag: MoodTag
-    let count: Int
-    let positivePercent: Double
-    var id: MoodTag { tag }
-}
-
 /// Single shared dataset for all period-dependent Insights calculations.
 struct AnalyticsPeriodDataset {
     let range: AnalyticsDateRange
@@ -186,16 +179,12 @@ struct AnalyticsPeriodDataset {
         return Double(total) / Double(previousEntries.count)
     }
 
-    func activityAssociations() -> [ActivityAssociationStat] {
-        var results: [ActivityAssociationStat] = []
-        for tag in MoodTag.allCases {
-            let matching = currentEntries.filter { $0.tags.contains(tag) }
-            guard !matching.isEmpty else { continue }
-            let positiveCount = matching.filter { $0.mood == .happy }.count
-            let percent = (Double(positiveCount) / Double(matching.count)) * 100.0
-            results.append(ActivityAssociationStat(tag: tag, count: matching.count, positivePercent: percent))
-        }
-        return results.sorted { $0.positivePercent > $1.positivePercent }
+    func moodConnections(thresholds: MoodConnectionThresholds = .default) -> [MoodConnectionSummary] {
+        MoodConnectionsAnalyzer.analyze(
+            entries: currentEntries,
+            calendar: calendar,
+            thresholds: thresholds
+        )
     }
 
     func peakHappinessTimeOfDay() -> Date.TimeOfDay? {

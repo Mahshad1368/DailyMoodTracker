@@ -40,7 +40,8 @@ struct InsightsView: View {
             // Global Dynamic Mood Theme background
             DarkThemeBackground(isDark: isDarkMode)
 
-            ScrollView(showsIndicators: false) {
+            ScrollViewReader { scrollProxy in
+                ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 18, pinnedViews: [.sectionHeaders]) {
                     // 1. Insights Header
                     Text("Insights")
@@ -102,46 +103,14 @@ struct InsightsView: View {
                                 }
 
                                 // 6. Mood Connections
-                                let tagStats = dataset.activityAssociations()
                                 InsightsSurfaceCard(isDark: isDarkMode) {
-                                    VStack(alignment: .leading, spacing: 12) {
-                                        InsightsSectionHeader(
-                                            title: "Mood Connections",
-                                            subtitle: tagStats.isEmpty ? nil : "\(tagStats.count) activities",
-                                            isDark: isDarkMode
-                                        )
-
-                                        if tagStats.isEmpty {
-                                            Text("Add activity details to entries to see how they connect to your moods.")
-                                                .font(.system(.caption, design: .default))
-                                                .foregroundColor(theme.textSecondary)
-                                        } else {
-                                            VStack(spacing: 10) {
-                                                ForEach(tagStats.prefix(5)) { stat in
-                                                    HStack(spacing: 10) {
-                                                        Text(stat.tag.icon)
-                                                            .font(.system(size: 18))
-                                                        Text(stat.tag.name)
-                                                            .font(.system(.subheadline, design: .default))
-                                                            .fontWeight(.medium)
-                                                            .foregroundColor(theme.textPrimary)
-                                                        Text("(\(stat.count))")
-                                                            .font(.system(.caption2, design: .default))
-                                                            .foregroundColor(theme.textSecondary)
-                                                        Spacer()
-                                                        Text("\(Int(stat.positivePercent))% Happy")
-                                                            .font(.system(.caption2, design: .default))
-                                                            .fontWeight(.semibold)
-                                                            .foregroundColor(stat.tag.pillColor.accessibleForeground)
-                                                            .padding(.horizontal, 9)
-                                                            .padding(.vertical, 4)
-                                                            .background(Capsule().fill(stat.tag.pillColor.opacity(0.85)))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                                    MoodConnectionsCard(
+                                        connections: dataset.moodConnections(),
+                                        isDark: isDarkMode
+                                    )
+                                    .environmentObject(dataManager)
                                 }
+                                .id("mood-connections")
 
                                 // 7. Your Patterns
                                 InsightsSurfaceCard(isDark: isDarkMode) {
@@ -212,7 +181,17 @@ struct InsightsView: View {
                         )
                     }
                 }
+                .onAppear {
+                    if CommandLine.arguments.contains("-scrollToMoodConnections") {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            withAnimation {
+                                scrollProxy.scrollTo("mood-connections", anchor: .center)
+                            }
+                        }
+                    }
+                }
             }
+        }
         }
         .onAppear {
             if weeklyStory == nil {
