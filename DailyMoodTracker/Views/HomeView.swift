@@ -107,10 +107,12 @@ struct HomeView: View {
     }
 
     private var allSelectorItems: [MoodSelectorItem] {
-        // All 8 built-in moods + unique custom emojis added by user (never duplicated)
-        let coreMoods = SpectrumMood.allCases
-        var seenEmojis = Set(coreMoods.map { $0.emoji })
-        var items: [MoodSelectorItem] = coreMoods.map { sm in
+        // 5 core moods are always preserved in place; the 3 extra moods are replaced from the end as custom emojis are added
+        let lockedCoreMoods: [SpectrumMood] = [.happy, .neutral, .sad, .angry, .tired]
+        let replaceableExtraMoods: [SpectrumMood] = [.amazing, .calm, .anxious]
+
+        var seenEmojis = Set(lockedCoreMoods.map { $0.emoji })
+        var items: [MoodSelectorItem] = lockedCoreMoods.map { sm in
             MoodSelectorItem(
                 id: sm.rawValue,
                 emoji: sm.emoji,
@@ -119,7 +121,22 @@ struct HomeView: View {
                 isCustom: false
             )
         }
-        for emoji in savedCustomEmojis where seenEmojis.insert(emoji).inserted {
+
+        let uniqueCustom = savedCustomEmojis.filter { seenEmojis.insert($0).inserted }
+        let remainingExtraCount = max(0, replaceableExtraMoods.count - uniqueCustom.count)
+        for sm in replaceableExtraMoods.prefix(remainingExtraCount) where seenEmojis.insert(sm.emoji).inserted {
+            items.append(
+                MoodSelectorItem(
+                    id: sm.rawValue,
+                    emoji: sm.emoji,
+                    displayName: sm.name,
+                    accentColor: spectrum.color(for: sm),
+                    isCustom: false
+                )
+            )
+        }
+
+        for emoji in uniqueCustom {
             let profile = spectrum.profile(forCustomEmoji: emoji)
             items.append(
                 MoodSelectorItem(
@@ -192,16 +209,7 @@ struct HomeView: View {
                 GeometryReader { screenGeo in
                     let availH = screenGeo.size.height
                     let isCompact = availH < 670
-                    let fixedChromeH: CGFloat =
-                        (isCompact ? 54 : 60)
-                        + (shouldShowWeeklyBanner ? (isCompact ? 46 : 52) : 0)
-                        + (isCompact ? 34 : 40)
-                        + (isCompact ? 40 : 46)
-                        + 56
-                        + (isCompact ? 68 : 76)
-                        + (todayEntries.isEmpty ? 0 : (isCompact ? 58 : 66))
-                        + 42
-                    let wheelH: CGFloat = min(286, max(172, availH - fixedChromeH))
+                    let wheelMaxH: CGFloat = isCompact ? 265 : 320
 
                     VStack(spacing: 0) {
                     // Top Navigation Bar - Greeting + Smart Icon
@@ -347,6 +355,7 @@ struct HomeView: View {
                                 .scaleEffect(pulseWeeklyBanner ? 1.022 : 0.992)
                             }
                             .padding(.horizontal, 20)
+                        .layoutPriority(-1)
                             .padding(.top, 2)
                             .onAppear {
                                 withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
@@ -355,7 +364,7 @@ struct HomeView: View {
                             }
                         }
 
-                        Spacer(minLength: isCompact ? 8 : 16)
+                        Spacer(minLength: 4)
 
                         // Question + combined Add Mood icon (close to emojis, classic primary/secondary text)
                         HStack(spacing: 8) {
@@ -412,7 +421,7 @@ struct HomeView: View {
                             items: allSelectorItems,
                             selectedId: activeId,
                             isDark: isDarkMode,
-                            ringHeight: wheelH,
+                            ringHeight: wheelMaxH,
                             centerContent: { objectSize in
                                 AnimatedMoodObjectView(
                                     shapeType: activeShape,
@@ -432,11 +441,10 @@ struct HomeView: View {
                                         customEmoji = sm.storageCustomEmoji
                                         spectrum.selectedMoodId = sm.rawValue
                                     } else {
+                                        let profile = spectrum.profile(forCustomEmoji: item.emoji)
                                         selectedSpectrumMood = nil
                                         customEmoji = item.emoji
-                                        if selectedMood == nil {
-                                            selectedMood = .neutral
-                                        }
+                                        selectedMood = profile.baseMood
                                         spectrum.selectedMoodId = item.emoji
                                     }
                                 }
@@ -449,6 +457,7 @@ struct HomeView: View {
                             }
                         )
                         .padding(.horizontal, 20)
+                        .layoutPriority(-1)
 
                         // Action row below wheel: + Add details (bold crystal pill)
                         Button(action: {
@@ -495,11 +504,6 @@ struct HomeView: View {
                         )
                         .padding(.horizontal, 22)
                         .padding(.top, 6)
-
-                        // This Week (7-day matte mood stones)
-                        WeeklyMoodBubblesStrip(entries: dataManager.entries, isDark: isDarkMode)
-                            .padding(.horizontal, 22)
-                            .padding(.top, 12)
 
                         // Always-Stacked Matte Frosted-Glass Today's Timeline Deck
                         if !todayEntries.isEmpty {
@@ -556,10 +560,10 @@ struct HomeView: View {
                             .padding(.bottom, CGFloat(min(max(stack.count - 1, 0), 2)) * 5)
                         }
 
-                        Spacer(minLength: 2)
+                        Spacer(minLength: 14)
                     }
-                    .padding(.bottom, 10)
-                    .frame(width: screenGeo.size.width, height: availH, alignment: .top)
+                    .padding(.bottom, 20)
+                    .frame(width: screenGeo.size.width, height: availH)
                     .ignoresSafeArea(.keyboard)
                 }
 
@@ -659,7 +663,7 @@ struct HomeView: View {
                     mood: reliefMood,
                     isDark: isDarkMode,
                     onSaveGratitude: { note in
-                        dataManager.addEntry(mood: .happy, customEmoji: "🙏", note: note, tags: [.relax])
+                        dataManager.addEntry(mood: .happy, customEmoji: "🙏", spectrumMood: SpectrumMoodCategory.happy.rawValue, note: note, tags: [.relax])
                     }
                 )
                 .presentationDetents([.medium, .large])
@@ -1034,8 +1038,8 @@ struct HomeView: View {
     }
 
     private func addCustomEmoji(_ emoji: String) {
-        let coreEmojis = Set(SpectrumMood.allCases.map { $0.emoji })
-        if !coreEmojis.contains(emoji) && !savedCustomEmojis.contains(emoji) {
+        let lockedCoreEmojis: Set<String> = ["😊", "😐", "😔", "😡", "😴"]
+        if !lockedCoreEmojis.contains(emoji) && !savedCustomEmojis.contains(emoji) {
             let nextIndex = savedCustomEmojis.count
             savedCustomEmojis.append(emoji)
             UserDefaults.standard.set(savedCustomEmojis, forKey: "savedCustomEmojis")
@@ -1044,10 +1048,11 @@ struct HomeView: View {
                 saveCustomEmojiOffsets()
             }
         }
+        let profile = spectrum.profile(forCustomEmoji: emoji)
         customEmoji = emoji
-        if selectedMood == nil {
-            selectedMood = .neutral
-        }
+        selectedSpectrumMood = nil
+        selectedMood = profile.baseMood
+        spectrum.selectedMoodId = emoji
     }
 
     private func removeCustomEmoji(_ emoji: String) {
@@ -1057,8 +1062,10 @@ struct HomeView: View {
         saveCustomEmojiOffsets()
         if customEmoji == emoji {
             customEmoji = nil
-            if selectedMood == .neutral {
-                selectedMood = nil
+            selectedSpectrumMood = nil
+            selectedMood = nil
+            if spectrum.selectedMoodId == emoji {
+                spectrum.selectedMoodId = nil
             }
         }
     }
@@ -1076,12 +1083,36 @@ struct HomeView: View {
 
         // CAPTURE VALUES IMMEDIATELY to avoid race conditions
         let capturedMood = mood
+        let capturedSpectrumMood = selectedSpectrumMood
         let capturedCustomEmoji = customEmoji
         let capturedTags = selectedTags
         let capturedNote = note
         let capturedPhotoData = selectedPhotoData
         let capturedAudioData = recordedAudioData
         let capturedAudioDuration = audioDuration
+
+        let resolvedSpectrumId: String
+        let resolvedCustomName: String?
+        let resolvedColorHex: String
+        let resolvedShapeRaw: String
+        if let sm = capturedSpectrumMood {
+            resolvedSpectrumId = sm.rawValue
+            resolvedCustomName = nil
+            resolvedColorHex = MoodThemeManager.hexString(from: spectrum.color(for: sm))
+            resolvedShapeRaw = sm.shapeType.rawValue
+        } else if let ce = capturedCustomEmoji, !ce.isEmpty {
+            let profile = spectrum.profile(forCustomEmoji: ce)
+            resolvedSpectrumId = profile.baseSpectrumMood.rawValue
+            resolvedCustomName = profile.name.isEmpty ? nil : profile.name
+            resolvedColorHex = profile.colorHex
+            resolvedShapeRaw = profile.shapeType.rawValue
+        } else {
+            let cat = SpectrumMoodCategory.fromLegacyV1(capturedMood)
+            resolvedSpectrumId = cat.rawValue
+            resolvedCustomName = nil
+            resolvedColorHex = SpectrumMood(rawValue: cat.rawValue)?.defaultHex ?? "B2A5BD"
+            resolvedShapeRaw = SpectrumMood(rawValue: cat.rawValue)?.shapeType.rawValue ?? MoodShapeType.neutralCircle.rawValue
+        }
 
         // Haptic feedback - success vibration
         let generator = UINotificationFeedbackGenerator()
@@ -1119,6 +1150,10 @@ struct HomeView: View {
             dataManager.addEntry(
                 mood: capturedMood,
                 customEmoji: capturedCustomEmoji,
+                spectrumMood: resolvedSpectrumId,
+                customMoodName: resolvedCustomName,
+                customColorHex: resolvedColorHex,
+                customShape: resolvedShapeRaw,
                 note: capturedNote,
                 tags: capturedTags,
                 photoData: capturedPhotoData,
@@ -2315,6 +2350,7 @@ struct MoodPlantGardenSheet: View {
     @AppStorage("goldRewardThemeEnabled") private var goldRewardThemeEnabled: Bool = false
     @State private var capsuleDraft: String = ""
     @State private var seededNotice = false
+    @State private var selectedMilestone: PersonalMilestone? = nil
 
     private let stages: [(emoji: String, title: String, daysLabel: String, minDays: Int)] = [
         ("🌱", "Seedling", "0-1d", 1),
@@ -2340,35 +2376,51 @@ struct MoodPlantGardenSheet: View {
 
     var body: some View {
         ZStack {
-            (isDark ? Color.darkTheme.bgDarker : Color.lightTheme.bgLight)
-                .ignoresSafeArea()
+            DarkThemeBackground(isDark: isDark)
 
-            VStack(spacing: 18) {
-                HStack {
-                    Text("Your Mood Plant")
-                        .font(.system(.title3, design: .rounded))
-                        .fontWeight(.bold)
-                        .foregroundColor(theme.textPrimary)
-                    Spacer()
-                    Button(action: { dismiss() }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .foregroundColor(theme.textSecondary)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 16) {
+                    HStack {
+                        Text("Your Mood Garden")
+                            .font(.system(.title3, design: .serif))
+                            .fontWeight(.semibold)
+                            .foregroundColor(theme.textPrimary)
+                        Spacer()
+                        Button(action: { dismiss() }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.title2)
+                                .foregroundColor(theme.textSecondary)
+                        }
                     }
-                }
 
-                // Active stage showcase
-                VStack(spacing: 6) {
-                    Text(stages[activeStageIndex].emoji)
-                        .font(.system(size: 68))
-                        .shadow(color: currentStreak >= 21 ? Color(hex: "F2A65A").opacity(0.65) : .clear, radius: 14)
-                    Text(stages[activeStageIndex].title)
-                        .font(.system(.headline, design: .rounded))
-                        .foregroundColor(theme.textPrimary)
-                    Text("\(currentStreak)-day streak")
-                        .font(.system(.caption, design: .rounded))
-                        .foregroundColor(currentStreak >= 21 ? Color(hex: "F2A65A") : theme.accent)
-                }
+                    // Active stage showcase (primary visual element)
+                    VStack(spacing: 6) {
+                        Text(stages[activeStageIndex].emoji)
+                            .font(.system(size: 68))
+                            .shadow(color: currentStreak >= 21 ? Color(hex: "F2A65A").opacity(0.55) : .clear, radius: 14)
+                        Text(stages[activeStageIndex].title)
+                            .font(.system(.headline, design: .serif))
+                            .foregroundColor(theme.textPrimary)
+                        Text("\(currentStreak)-day streak")
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundColor(currentStreak >= 21 ? Color(hex: "F2A65A") : theme.accent)
+                    }
+
+                    // Compact Personal Statistics Bar (Lifetime + Consistency)
+                    HStack(spacing: 0) {
+                        gardenStatColumn(value: "\(dataManager.totalLifetimeCheckIns)", label: "Check-ins")
+                        Divider().frame(height: 24).opacity(0.35)
+                        gardenStatColumn(value: "\(currentStreak)d", label: "Current")
+                        Divider().frame(height: 24).opacity(0.35)
+                        gardenStatColumn(value: "\(max(dataManager.longestStreak, currentStreak))d", label: "Longest")
+                        Divider().frame(height: 24).opacity(0.35)
+                        gardenStatColumn(value: "\(dataManager.totalDaysLogged)", label: "Days")
+                    }
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14)
+                            .fill((isDark ? Color.white : Color.black).opacity(0.05))
+                    )
 
                 // 21-Day Habit Master Reward: Time Capsule + Gold Aura Theme
                 if currentStreak >= 21 {
@@ -2499,6 +2551,64 @@ struct MoodPlantGardenSheet: View {
                     }
                 }
 
+                // Milestones & Achievements (below plant progress)
+                let milestones = dataManager.personalMilestones(effectiveStreak: currentStreak)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("Milestones & Achievements")
+                            .font(.system(.subheadline, design: .serif))
+                            .fontWeight(.semibold)
+                            .foregroundColor(theme.textPrimary)
+                        Spacer()
+                        let unlockedCount = milestones.filter(\.unlocked).count
+                        Text("\(unlockedCount)/\(milestones.count)")
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundColor(theme.textSecondary)
+                    }
+
+                    VStack(spacing: 8) {
+                        ForEach(milestones) { item in
+                            Button(action: {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    selectedMilestone = (selectedMilestone?.id == item.id) ? nil : item
+                                }
+                            }) {
+                                HStack(spacing: 12) {
+                                    Text(item.emoji)
+                                        .font(.system(size: 24))
+                                        .opacity(item.unlocked ? 1.0 : 0.32)
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.title)
+                                            .font(.system(.subheadline, design: .rounded))
+                                            .fontWeight(item.unlocked ? .semibold : .regular)
+                                            .foregroundColor(item.unlocked ? theme.textPrimary : theme.textSecondary.opacity(0.65))
+                                        Text(item.detail)
+                                            .font(.system(.caption2, design: .rounded))
+                                            .foregroundColor(theme.textSecondary.opacity(item.unlocked ? 0.9 : 0.6))
+                                            .lineLimit(selectedMilestone?.id == item.id ? 3 : 1)
+                                    }
+
+                                    Spacer()
+
+                                    Image(systemName: item.unlocked ? "checkmark.circle.fill" : "lock.fill")
+                                        .font(.system(size: 14))
+                                        .foregroundColor(item.unlocked ? theme.accent : theme.textSecondary.opacity(0.4))
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(item.unlocked ? theme.accent.opacity(0.10) : (isDark ? Color.white : Color.black).opacity(0.03))
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(.top, 4)
+
                 #if DEBUG
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -2552,10 +2662,24 @@ struct MoodPlantGardenSheet: View {
                 .padding(.top, 4)
                 #endif
 
-                Spacer()
+                Spacer(minLength: 10)
             }
             .padding(22)
+            }
         }
+    }
+
+    private func gardenStatColumn(value: String, label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.system(.headline, design: .rounded))
+                .fontWeight(.bold)
+                .foregroundColor(theme.textPrimary)
+            Text(label)
+                .font(.system(size: 10, design: .rounded))
+                .foregroundColor(theme.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var factual21DayStats: String {

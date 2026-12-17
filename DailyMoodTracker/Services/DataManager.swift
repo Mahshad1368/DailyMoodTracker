@@ -138,6 +138,10 @@ class DataManager: ObservableObject {
                         date: entry.date,
                         mood: entry.mood,
                         customEmoji: entry.customEmoji,
+                        spectrumMood: entry.spectrumMood,
+                        customMoodName: entry.customMoodName,
+                        customColorHex: entry.customColorHex,
+                        customShape: entry.customShape,
                         note: entry.note,
                         tags: entry.tags,
                         photoFileName: photoFile,
@@ -256,6 +260,10 @@ class DataManager: ObservableObject {
     func addEntry(
         mood: MoodType,
         customEmoji: String? = nil,
+        spectrumMood: String? = nil,
+        customMoodName: String? = nil,
+        customColorHex: String? = nil,
+        customShape: String? = nil,
         note: String,
         tags: [MoodTag] = [],
         photoData: Data? = nil,
@@ -273,6 +281,10 @@ class DataManager: ObservableObject {
         let newEntry = MoodEntry(
             mood: mood,
             customEmoji: customEmoji,
+            spectrumMood: spectrumMood,
+            customMoodName: customMoodName,
+            customColorHex: customColorHex,
+            customShape: customShape,
             note: note,
             tags: tags,
             photoFileName: photoFileName,
@@ -298,13 +310,32 @@ class DataManager: ObservableObject {
     }
 
     /// Update an existing mood entry's mood, note, and tags while preserving attachments and timestamp
-    func updateEntry(_ entry: MoodEntry, mood: MoodType, customEmoji: String? = nil, note: String, tags: [MoodTag]) {
+    func updateEntry(
+        _ entry: MoodEntry,
+        mood: MoodType,
+        customEmoji: String? = nil,
+        spectrumMood: String? = nil,
+        customMoodName: String? = nil,
+        customColorHex: String? = nil,
+        customShape: String? = nil,
+        note: String,
+        tags: [MoodTag]
+    ) {
         guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
+        let resolvedSpectrum: String? = {
+            if let spectrumMood { return spectrumMood }
+            if mood == entry.mood { return entry.spectrumMood }
+            return SpectrumMoodCategory.fromLegacyV1(mood).rawValue
+        }()
         entries[index] = MoodEntry(
             id: entry.id,
             date: entry.date,
             mood: mood,
             customEmoji: customEmoji ?? entry.customEmoji,
+            spectrumMood: resolvedSpectrum,
+            customMoodName: customMoodName ?? entry.customMoodName,
+            customColorHex: customColorHex ?? entry.customColorHex,
+            customShape: customShape ?? entry.customShape,
             note: note,
             tags: tags,
             photoFileName: entry.photoFileName,
@@ -387,6 +418,17 @@ class DataManager: ObservableObject {
         }
     }
 
+    /// Total lifetime check-ins
+    var totalLifetimeCheckIns: Int {
+        entries.count
+    }
+
+    /// Total unique calendar days logged across all entries
+    var totalDaysLogged: Int {
+        let calendar = Calendar.current
+        return Set(entries.map { calendar.startOfDay(for: $0.date) }).count
+    }
+
     /// Current consecutive-day logging streak
     var currentStreak: Int {
         let calendar = Calendar.current
@@ -398,6 +440,100 @@ class DataManager: ObservableObject {
             checkDate = prev
         }
         return streak
+    }
+
+    /// Longest consecutive-day logging streak across all entries
+    var longestStreak: Int {
+        guard !entries.isEmpty else { return 0 }
+        let calendar = Calendar.current
+        let uniqueDays = Set(entries.map { calendar.startOfDay(for: $0.date) }).sorted()
+        guard !uniqueDays.isEmpty else { return 0 }
+
+        var best = 1
+        var run = 1
+        for i in 1..<uniqueDays.count {
+            if let nextDay = calendar.date(byAdding: .day, value: 1, to: uniqueDays[i - 1]),
+               calendar.isDate(uniqueDays[i], inSameDayAs: nextDay) {
+                run += 1
+                best = max(best, run)
+            } else {
+                run = 1
+            }
+        }
+        return best
+    }
+
+    /// Consistency & participation milestones (never rewards specific emotional states)
+    func personalMilestones(effectiveStreak: Int? = nil) -> [PersonalMilestone] {
+        let best = max(longestStreak, effectiveStreak ?? 0)
+        let photoCount = entries.filter { $0.hasPhoto }.count
+        let audioCount = entries.filter { $0.hasAudio }.count
+        let taggedCount = entries.filter { !$0.tags.isEmpty }.count
+        return [
+            PersonalMilestone(
+                id: "first_log",
+                emoji: "🌱",
+                title: "First Log",
+                unlocked: !entries.isEmpty,
+                detail: entries.isEmpty
+                    ? "Log your first mood on Home to unlock."
+                    : "\(entries.count) lifetime check-ins recorded."
+            ),
+            PersonalMilestone(
+                id: "streak_3",
+                emoji: "🔥",
+                title: "3-Day Streak",
+                unlocked: best >= 3,
+                detail: best >= 3
+                    ? "Unlocked! Best streak: \(best) days."
+                    : "Log 3 days in a row (\(best)/3 days)."
+            ),
+            PersonalMilestone(
+                id: "streak_7",
+                emoji: "🏆",
+                title: "7-Day Streak",
+                unlocked: best >= 7,
+                detail: best >= 7
+                    ? "Unlocked! Full 7-day habit streak."
+                    : "Log 7 days in a row (\(best)/7 days)."
+            ),
+            PersonalMilestone(
+                id: "streak_21",
+                emoji: "🌳",
+                title: "21-Day Master",
+                unlocked: best >= 21,
+                detail: best >= 21
+                    ? "Unlocked! 21-Day Habit Master."
+                    : "Log 21 days in a row (\(best)/21 days)."
+            ),
+            PersonalMilestone(
+                id: "memory_snap",
+                emoji: "📷",
+                title: "Memory Snap",
+                unlocked: photoCount > 0,
+                detail: photoCount > 0
+                    ? "\(photoCount) photo/GIF memories saved."
+                    : "Attach a photo or GIF to any entry."
+            ),
+            PersonalMilestone(
+                id: "voice_note",
+                emoji: "🎤",
+                title: "Voice Note",
+                unlocked: audioCount > 0,
+                detail: audioCount > 0
+                    ? "\(audioCount) voice notes recorded."
+                    : "Record a voice note with any entry."
+            ),
+            PersonalMilestone(
+                id: "tag_explorer",
+                emoji: "🏷️",
+                title: "Tag Explorer",
+                unlocked: taggedCount > 0,
+                detail: taggedCount > 0
+                    ? "\(taggedCount) entries tagged with activities."
+                    : "Add an activity tag to any entry."
+            )
+        ]
     }
 
     #if DEBUG
@@ -449,11 +585,12 @@ class DataManager: ObservableObject {
         for entry in entries.sorted(by: { $0.date > $1.date }) {
             let dateStr = isoDate.string(from: entry.date)
             let timeStr = isoTime.string(from: entry.date)
+            let resolved = entry.resolvedMood
             let tagsStr = entry.tags.map(\.name).joined(separator: "; ")
             let escapedNote = entry.note
                 .replacingOccurrences(of: "\"", with: "\"\"")
                 .replacingOccurrences(of: "\n", with: " ")
-            csv += "\(dateStr),\(timeStr),\(entry.mood.name),\(entry.mood.positivityScore),\"\(tagsStr)\",\"\(escapedNote)\"\n"
+            csv += "\(dateStr),\(timeStr),\(resolved.displayName),\(resolved.positivityScore),\"\(tagsStr)\",\"\(escapedNote)\"\n"
         }
 
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("MoodFlex_Export.csv")
@@ -567,6 +704,10 @@ final class CloudSyncService {
                     date: date,
                     mood: mood,
                     customEmoji: remote.customEmoji,
+                    spectrumMood: remote.spectrumMood,
+                    customMoodName: remote.customMoodName,
+                    customColorHex: remote.customColorHex,
+                    customShape: remote.customShape,
                     note: remote.note,
                     tags: tags,
                     photoFileName: remote.photoFileName,
@@ -599,6 +740,10 @@ final class CloudSyncService {
                 date: isoFormatter.string(from: entry.date),
                 mood: entry.mood.rawValue,
                 customEmoji: entry.customEmoji,
+                spectrumMood: entry.spectrumMood,
+                customMoodName: entry.customMoodName,
+                customColorHex: entry.customColorHex,
+                customShape: entry.customShape,
                 note: entry.note,
                 tags: entry.tags.map(\.rawValue),
                 photoFileName: entry.photoFileName,
@@ -686,16 +831,50 @@ final class CloudSyncService {
     }
 }
 
-private struct RemoteEntryDTO: Codable {
+struct RemoteEntryDTO: Codable, Equatable {
     let id: String
     let date: String
     let mood: String
     let customEmoji: String?
+    let spectrumMood: String?
+    let customMoodName: String?
+    let customColorHex: String?
+    let customShape: String?
     let note: String
     let tags: [String]
     let photoFileName: String?
     let audioFileName: String?
     let audioDuration: TimeInterval?
+
+    init(
+        id: String,
+        date: String,
+        mood: String,
+        customEmoji: String? = nil,
+        spectrumMood: String? = nil,
+        customMoodName: String? = nil,
+        customColorHex: String? = nil,
+        customShape: String? = nil,
+        note: String,
+        tags: [String],
+        photoFileName: String? = nil,
+        audioFileName: String? = nil,
+        audioDuration: TimeInterval? = nil
+    ) {
+        self.id = id
+        self.date = date
+        self.mood = mood
+        self.customEmoji = customEmoji
+        self.spectrumMood = spectrumMood
+        self.customMoodName = customMoodName
+        self.customColorHex = customColorHex
+        self.customShape = customShape
+        self.note = note
+        self.tags = tags
+        self.photoFileName = photoFileName
+        self.audioFileName = audioFileName
+        self.audioDuration = audioDuration
+    }
 }
 
 private struct RemoteBatchRequest: Codable {
