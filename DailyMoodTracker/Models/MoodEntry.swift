@@ -33,6 +33,7 @@ enum MoodTag: String, Codable, CaseIterable, Identifiable {
     case outdoors = "outdoors"
     case creative = "creative"
     case music = "music"
+    case restaurant = "restaurant"
 
     var id: String { rawValue }
 
@@ -48,6 +49,7 @@ enum MoodTag: String, Codable, CaseIterable, Identifiable {
         case .outdoors: return "Outdoors"
         case .creative: return "Creative"
         case .music: return "Music"
+        case .restaurant: return "Restaurant"
         }
     }
 
@@ -64,6 +66,7 @@ enum MoodTag: String, Codable, CaseIterable, Identifiable {
         case .outdoors: return Color(hex: "819FA4")
         case .creative: return Color(hex: "B89CA8")
         case .music: return Color(hex: "9A98B5")
+        case .restaurant: return Color(hex: "C99A83")
         }
     }
 
@@ -79,6 +82,7 @@ enum MoodTag: String, Codable, CaseIterable, Identifiable {
         case .outdoors: return "🌿"
         case .creative: return "🎨"
         case .music: return "🎧"
+        case .restaurant: return "🍽️"
         }
     }
 }
