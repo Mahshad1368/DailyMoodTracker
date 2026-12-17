@@ -7,6 +7,7 @@
 
 import SwiftUI
 import UIKit
+import Photos
 
 struct CameraView: UIViewControllerRepresentable {
     @Binding var selectedImageData: Data?
@@ -46,12 +47,33 @@ struct CameraView: UIViewControllerRepresentable {
 
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
             if let image = info[.originalImage] as? UIImage {
+                // Automatically save captured photo to the device's Photo Library
+                saveToPhotoLibrary(image)
+
                 // Compress image to max 2MB
                 if let data = compressImage(image) {
                     parent.selectedImageData = data
                 }
             }
             parent.dismiss()
+        }
+
+        private func saveToPhotoLibrary(_ image: UIImage) {
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+                guard status == .authorized || status == .limited else {
+                    print("⚠️ Photo Library add permission not granted")
+                    return
+                }
+                PHPhotoLibrary.shared().performChanges({
+                    PHAssetChangeRequest.creationRequestForAsset(from: image)
+                }) { success, error in
+                    if let error = error {
+                        print("❌ Failed to save photo to gallery: \(error.localizedDescription)")
+                    } else if success {
+                        print("✅ Photo automatically saved to Photo Library")
+                    }
+                }
+            }
         }
 
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {

@@ -14,10 +14,14 @@ class NotificationManager: NSObject, ObservableObject {
 
     // Reference to DataManager for saving mood entries from notifications
     private var dataManager: DataManager?
+    @Published var shouldOpenWeeklyStory: Bool = false
 
     // Notification identifiers
     static let dailyReminderIdentifier = "dailyMoodReminder"
+    static let weeklyStoryIdentifier = "weeklyMoodStory"
     static let categoryIdentifier = "MOOD_REMINDER"
+    static let customEmojiPrefix = "CUSTOM_EMOJI_"
+    private static let customQuickEmojisKey = "notificationCustomQuickEmojis"
 
     // Action identifiers for each mood type
     private enum ActionIdentifier: String {
@@ -41,6 +45,7 @@ class NotificationManager: NSObject, ObservableObject {
     override init() {
         super.init()
         registerNotificationCategories()
+        scheduleWeeklyStoryNotification()
     }
 
     /// Set the DataManager reference for saving mood entries
@@ -83,10 +88,24 @@ class NotificationManager: NSObject, ObservableObject {
             options: []
         )
 
-        // Create category with all mood actions
+        let defaultActions: [UNNotificationAction] = [happyAction, neutralAction, sadAction, angryAction, sleepyAction]
+        let recentCustom = UserDefaults.standard.stringArray(forKey: Self.customQuickEmojisKey) ?? []
+
+        var finalActions: [UNNotificationAction] = defaultActions
+        for emoji in recentCustom.prefix(2) {
+            finalActions.append(
+                UNNotificationAction(
+                    identifier: Self.customEmojiPrefix + emoji,
+                    title: emoji,
+                    options: []
+                )
+            )
+        }
+
+        // Create category with 5 core mood actions + up to 2 recent custom emojis
         let moodCategory = UNNotificationCategory(
             identifier: Self.categoryIdentifier,
-            actions: [happyAction, neutralAction, sadAction, angryAction, sleepyAction],
+            actions: finalActions,
             intentIdentifiers: [],
             options: [.customDismissAction]
         )
@@ -94,7 +113,29 @@ class NotificationManager: NSObject, ObservableObject {
         // Register the category
         UNUserNotificationCenter.current().setNotificationCategories([moodCategory])
 
-        print("✅ Registered notification category with \(5) mood actions")
+        print("✅ Registered notification category with \(finalActions.count) mood actions")
+    }
+
+    /// Automatically update notification quick actions with the 5 core moods + up to 2 most recent custom emojis
+    func updateRecentCustomEmojis(from entries: [MoodEntry]) {
+        let coreEmojis: Set<String> = ["😊", "😐", "😔", "😡", "😴"]
+        var recentTwo: [String] = []
+
+        for entry in entries.sorted(by: { $0.date > $1.date }) {
+            if let custom = entry.customEmoji,
+               !custom.isEmpty,
+               !coreEmojis.contains(custom),
+               !recentTwo.contains(custom) {
+                recentTwo.append(custom)
+                if recentTwo.count == 2 { break }
+            }
+        }
+
+        let currentSaved = UserDefaults.standard.stringArray(forKey: Self.customQuickEmojisKey) ?? []
+        if recentTwo != currentSaved {
+            UserDefaults.standard.set(recentTwo, forKey: Self.customQuickEmojisKey)
+            registerNotificationCategories()
+        }
     }
 
     /// Schedule daily reminder notification with actionable buttons
@@ -172,6 +213,44 @@ class NotificationManager: NSObject, ObservableObject {
             }
         }
     }
+
+    /// Schedule recurring Sunday 8:00 PM notification for Weekly Mood Story
+    func scheduleWeeklyStoryNotification() {
+        let content = UNMutableNotificationContent()
+        content.title = "✨ Your Weekly Mood Story is Ready"
+        content.body = "Tap to replay your week's moods and discover your top pattern."
+        content.sound = .default
+
+        var dateComponents = DateComponents()
+        dateComponents.weekday = 1 // Sunday
+        dateComponents.hour = 20
+        dateComponents.minute = 0
+
+        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+        let request = UNNotificationRequest(
+            identifier: Self.weeklyStoryIdentifier,
+            content: content,
+            trigger: trigger
+        )
+        UNUserNotificationCenter.current().add(request)
+    }
+
+    #if DEBUG
+    func sendTestWeeklyStoryNotification() {
+        let content = UNMutableNotificationContent()
+        content.title = "✨ Your Weekly Mood Story is Ready"
+        content.body = "Tap to watch your week's emoji replay!"
+        content.sound = .default
+
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
+        let request = UNNotificationRequest(
+            identifier: Self.weeklyStoryIdentifier,
+            content: content,
+            trigger: trigger
+        )
+        UNUserNotificationCenter.current().add(request)
+    }
+    #endif
 }
 
 // MARK: - UNUserNotificationCenterDelegate
@@ -201,8 +280,19 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         if actionIdentifier != UNNotificationDefaultActionIdentifier,
            actionIdentifier != UNNotificationDismissActionIdentifier {
 
-            // Try to convert action identifier to ActionIdentifier enum
-            if let action = ActionIdentifier(rawValue: actionIdentifier) {
+            // Custom emoji action from smart Watch/Alarm shortcuts
+            if actionIdentifier.hasPrefix(Self.customEmojiPrefix) {
+                let emoji = String(actionIdentifier.dropFirst(Self.customEmojiPrefix.count))
+                let inferredMood: MoodType = {
+                    if ["🥰", "😍", "🥳", "🤩", "😇", "🤗", "😎", "🥹"].contains(emoji) { return .happy }
+                    if ["😢", "😭", "😔", "😰", "🥺"].contains(emoji) { return .sad }
+                    if ["😡", "😤", "🤬", "🤯"].contains(emoji) { return .angry }
+                    if ["😴", "🥱", "😌"].contains(emoji) { return .sleepy }
+                    return .neutral
+                }()
+                dataManager?.addEntry(mood: inferredMood, customEmoji: emoji, note: "Logged from Apple Watch")
+                center.setBadgeCount(0) { _ in }
+            } else if let action = ActionIdentifier(rawValue: actionIdentifier) {
                 let mood = action.moodType
 
                 print("✅ Logging mood from notification: \(mood.name)")
@@ -218,6 +308,11 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         } else if actionIdentifier == UNNotificationDefaultActionIdentifier {
             // User tapped the notification itself (not an action button)
             print("ℹ️ User tapped notification (opening app)")
+            if response.notification.request.identifier == Self.weeklyStoryIdentifier {
+                DispatchQueue.main.async {
+                    self.shouldOpenWeeklyStory = true
+                }
+            }
         }
 
         completionHandler()

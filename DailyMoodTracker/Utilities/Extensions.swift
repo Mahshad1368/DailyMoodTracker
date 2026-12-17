@@ -39,27 +39,27 @@ extension Color {
     static let darkTheme = DarkThemeColors()
 
     struct DarkThemeColors {
-        // Background gradients - using darker palette colors
-        let bgDark = Color(hex: "595f78")           // Dark purple-grey
-        let bgDarker = Color(hex: "2f4858")         // Very dark blue-grey
+        // Dark Mode — Soft Smoked Olive (2-3 shades lighter)
+        let bgDark = Color(hex: "232A27")           // Soft Smoked Olive
+        let bgDarker = Color(hex: "232A27")         // Soft Smoked Olive
 
-        // Text colors - using lighter palette colors
-        let textPrimary = Color(hex: "fdd1b6")      // Light peachy cream
-        let textSecondary = Color(hex: "e1adab")    // Soft pink/rose
+        // Text colors - Pearl & Silver Sage
+        let textPrimary = Color(hex: "F1EFE8")      // Pearl
+        let textSecondary = Color(hex: "B3BCB5")    // Silver Sage
 
-        // Accent colors - using mid-tone palette colors
-        let accent = Color(hex: "897691")           // Mauve purple (MAIN ACCENT)
-        let accentLight = Color(hex: "b98fa0")      // Lighter mauve/dusty rose
+        // Accent colors - Soft Pistachio
+        let accent = Color(hex: "B6C7AD")           // Soft Pistachio
+        let accentLight = Color(hex: "8FA387")      // Muted Sage
 
-        // Card backgrounds
-        let cardBg = Color.black.opacity(0.3)       // Semi-transparent dark
+        // Card backgrounds - Elevated Moss
+        let cardBg = Color(hex: "2D3631")           // Elevated Moss
 
         // Create gradient
         var backgroundGradient: LinearGradient {
             LinearGradient(
                 colors: [bgDark, bgDarker],
-                startPoint: .top,
-                endPoint: .bottom
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
             )
         }
     }
@@ -68,20 +68,20 @@ extension Color {
     static let lightTheme = LightThemeColors()
 
     struct LightThemeColors {
-        // Background gradients - using lighter palette colors
-        let bgLight = Color(hex: "fdd1b6")          // Light peachy cream
-        let bgLighter = Color(hex: "FFFFFF")        // White
+        // Light Mode — Warm Porcelain
+        let bgLight = Color(hex: "F7F5F0")          // Warm Porcelain
+        let bgLighter = Color(hex: "EDE9E1")        // Oat Milk
 
-        // Text colors - using darker palette colors
-        let textPrimary = Color(hex: "2f4858")      // Very dark blue-grey
-        let textSecondary = Color(hex: "595f78")    // Dark purple-grey
+        // Text colors - Soft Ink & Warm Graphite
+        let textPrimary = Color(hex: "292D2B")      // Soft Ink
+        let textSecondary = Color(hex: "686C68")    // Warm Graphite
 
-        // Accent colors - same as dark mode for consistency
-        let accent = Color(hex: "897691")           // Mauve purple (MAIN ACCENT)
-        let accentLight = Color(hex: "b98fa0")      // Lighter mauve/dusty rose
+        // Accent colors - Deep Olive
+        let accent = Color(hex: "394D43")           // Deep Olive
+        let accentLight = Color(hex: "556B5F")      // Muted Olive
 
-        // Card backgrounds
-        let cardBg = Color.white.opacity(0.8)       // Semi-transparent white
+        // Card backgrounds - Ivory
+        let cardBg = Color(hex: "FFFDF9")           // Ivory
 
         // Create gradient
         var backgroundGradient: LinearGradient {

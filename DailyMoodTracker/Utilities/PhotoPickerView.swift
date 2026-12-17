@@ -7,6 +7,73 @@
 
 import SwiftUI
 import PhotosUI
+import UniformTypeIdentifiers
+import ImageIO
+
+extension Data {
+    var isGIF: Bool {
+        guard count >= 6 else { return false }
+        let header = String(decoding: prefix(6), as: UTF8.self)
+        return header == "GIF87a" || header == "GIF89a"
+    }
+}
+
+/// Renders either an animated GIF or a standard static image cleanly
+struct AnimatedMediaView: View {
+    let data: Data
+    var contentMode: ContentMode = .fill
+
+    var body: some View {
+        if data.isGIF, let animated = Self.animatedUIImage(from: data) {
+            GIFImageRepresentable(image: animated, contentMode: contentMode)
+        } else if let uiImage = UIImage(data: data) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .aspectRatio(contentMode: contentMode)
+        }
+    }
+
+    private static func animatedUIImage(from data: Data) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let count = CGImageSourceGetCount(source)
+        guard count > 1 else { return UIImage(data: data) }
+
+        var images: [UIImage] = []
+        var totalDuration: TimeInterval = 0
+
+        for i in 0..<count {
+            if let cgImage = CGImageSourceCreateImageAtIndex(source, i, nil) {
+                images.append(UIImage(cgImage: cgImage))
+                let props = CGImageSourceCopyPropertiesAtIndex(source, i, nil) as? [CFString: Any]
+                let gifProps = props?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+                let delay = (gifProps?[kCGImagePropertyGIFUnclampedDelayTime] as? TimeInterval)
+                    ?? (gifProps?[kCGImagePropertyGIFDelayTime] as? TimeInterval)
+                    ?? 0.1
+                totalDuration += max(delay, 0.02)
+            }
+        }
+        return UIImage.animatedImage(with: images, duration: max(totalDuration, 0.2))
+    }
+}
+
+private struct GIFImageRepresentable: UIViewRepresentable {
+    let image: UIImage
+    let contentMode: ContentMode
+
+    func makeUIView(context: Context) -> UIImageView {
+        let iv = UIImageView(image: image)
+        iv.clipsToBounds = true
+        iv.contentMode = contentMode == .fit ? .scaleAspectFit : .scaleAspectFill
+        iv.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        iv.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        return iv
+    }
+
+    func updateUIView(_ uiView: UIImageView, context: Context) {
+        uiView.image = image
+        uiView.contentMode = contentMode == .fit ? .scaleAspectFit : .scaleAspectFill
+    }
+}
 
 struct PhotoPickerView: UIViewControllerRepresentable {
     @Binding var selectedImageData: Data?
@@ -44,7 +111,19 @@ struct PhotoPickerView: UIViewControllerRepresentable {
 
             guard let result = results.first else { return }
 
-            // Load image data
+            // Preserve raw animated GIF data if selected
+            if result.itemProvider.hasItemConformingToTypeIdentifier(UTType.gif.identifier) {
+                result.itemProvider.loadDataRepresentation(forTypeIdentifier: UTType.gif.identifier) { [weak self] data, _ in
+                    if let data {
+                        DispatchQueue.main.async {
+                            self?.parent.selectedImageData = data
+                        }
+                    }
+                }
+                return
+            }
+
+            // Load standard image data
             result.itemProvider.loadObject(ofClass: UIImage.self) { [weak self] object, error in
                 guard let self = self, let image = object as? UIImage else { return }
 
