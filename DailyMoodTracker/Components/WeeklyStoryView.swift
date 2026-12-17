@@ -81,32 +81,56 @@ struct WeeklyStoryView: View {
                     }
                 }
 
-                // Slide Body (full-screen airy layout)
-                ScrollView(showsIndicators: false) {
-                    slideContent(slide)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 12)
+                // Slide Body (full-screen airy layout with left/right tap navigation)
+                ZStack {
+                    ScrollView(showsIndicators: false) {
+                        slideContent(slide)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 12)
+                    }
+
+                    if slide.kind != .reflection {
+                        GeometryReader { geo in
+                            HStack(spacing: 0) {
+                                Color.clear
+                                    .contentShape(Rectangle())
+                                    .frame(width: geo.size.width * 0.35)
+                                    .onTapGesture {
+                                        if safeIndex > 0 {
+                                            go(to: safeIndex - 1, total: slides.count)
+                                        }
+                                    }
+                                    .accessibilityLabel("Previous slide")
+
+                                Color.clear
+                                    .contentShape(Rectangle())
+                                    .frame(width: geo.size.width * 0.65)
+                                    .onTapGesture {
+                                        go(to: safeIndex + 1, total: slides.count)
+                                    }
+                                    .accessibilityLabel("Next slide")
+                            }
+                        }
+                    }
                 }
 
                 // Footer Navigation
                 HStack(spacing: 10) {
-                    if safeIndex > 0 {
-                        Button(action: { go(to: safeIndex - 1, total: slides.count) }) {
-                            Text("Back")
-                                .font(.system(.subheadline, design: .default))
-                                .fontWeight(.medium)
-                                .foregroundColor(theme.textSecondary)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(theme.textPrimary.opacity(0.08)))
-                        }
-                    } else {
-                        Spacer().frame(width: 1)
-                    }
-
-                    Spacer()
-
                     if slide.kind == .reflection {
+                        if safeIndex > 0 {
+                            Button(action: { go(to: safeIndex - 1, total: slides.count) }) {
+                                Text("Back")
+                                    .font(.system(.subheadline, design: .default))
+                                    .fontWeight(.medium)
+                                    .foregroundColor(theme.textSecondary)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 10)
+                                    .background(Capsule().fill(theme.textPrimary.opacity(0.08)))
+                            }
+                        }
+
+                        Spacer()
+
                         Button(action: {
                             reflectionText = ""
                             UserDefaults.standard.removeObject(forKey: reflectionStorageKey)
@@ -133,6 +157,12 @@ struct WeeklyStoryView: View {
                                 .background(Capsule().fill(activeAccent))
                         }
                     } else {
+                        Text("Tap left or right")
+                            .font(.system(.caption, design: .default))
+                            .foregroundColor(theme.textSecondary.opacity(0.7))
+
+                        Spacer()
+
                         if let dom = report.dominantCategory, safeIndex == slides.count - 2 {
                             ShareLink(item: "\(dom.emoji) \(report.summarySubtitle) (\(report.formattedInterval)) on MoodFlex.") {
                                 Image(systemName: "square.and.arrow.up")
@@ -142,16 +172,6 @@ struct WeeklyStoryView: View {
                                     .background(Circle().fill(theme.textPrimary.opacity(0.08)))
                             }
                             .accessibilityLabel("Share weekly summary")
-                        }
-
-                        Button(action: { go(to: safeIndex + 1, total: slides.count) }) {
-                            Text("Next")
-                                .font(.system(.subheadline, design: .default))
-                                .fontWeight(.semibold)
-                                .foregroundColor(activeAccent.accessibleForeground)
-                                .padding(.horizontal, 22)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(activeAccent))
                         }
                     }
                 }
