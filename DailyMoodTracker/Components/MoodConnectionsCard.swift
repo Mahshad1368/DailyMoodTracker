@@ -175,6 +175,15 @@ struct MoodConnectionDetailSheet: View {
     @EnvironmentObject var dataManager: DataManager
     @ObservedObject private var themeManager = MoodThemeManager.shared
     @State private var selectedEntry: MoodEntry? = nil
+    @State private var showAllEntries = false
+
+    private var deduplicatedEntries: [MoodEntry] {
+        var seen = Set<String>()
+        return connection.associatedEntries.filter { entry in
+            let key = "\(Int(entry.date.timeIntervalSince1970 / 60))_\(entry.displayEmoji)_\(entry.resolvedMood.spectrumCategory.rawValue)"
+            return seen.insert(key).inserted
+        }
+    }
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
@@ -270,13 +279,26 @@ struct MoodConnectionDetailSheet: View {
                         }
 
                         // Matching entries
+                        let uniqueEntries = deduplicatedEntries
+                        let visibleEntries = showAllEntries ? uniqueEntries : Array(uniqueEntries.prefix(3))
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Matching Entries")
-                                .font(.system(.subheadline, design: .serif))
-                                .fontWeight(.semibold)
-                                .foregroundColor(theme.textPrimary)
+                            HStack {
+                                Text("Matching Entries (\(uniqueEntries.count))")
+                                    .font(.system(.subheadline, design: .serif))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(theme.textPrimary)
+                                Spacer()
+                                if uniqueEntries.count > 3 {
+                                    Button(showAllEntries ? "Show less" : "More (\(uniqueEntries.count))") {
+                                        showAllEntries.toggle()
+                                    }
+                                    .font(.system(.caption, design: .default))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(themeManager.activeAccent(isDark: isDark))
+                                }
+                            }
 
-                            ForEach(connection.associatedEntries) { entry in
+                            ForEach(visibleEntries) { entry in
                                 Button(action: { selectedEntry = entry }) {
                                     InsightsSurfaceCard(isDark: isDark, padding: 12) {
                                         HStack(spacing: 12) {
@@ -301,7 +323,9 @@ struct MoodConnectionDetailSheet: View {
                             }
                         }
                     }
-                    .padding(20)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                    .padding(.bottom, 24)
                 }
             }
             .navigationTitle(connection.tag.name)

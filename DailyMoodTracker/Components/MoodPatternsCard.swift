@@ -65,15 +65,25 @@ struct MoodPatternRow: View {
                     .frame(width: 28, height: 28)
             }
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(pattern.type.label.uppercased())
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundColor(theme.textSecondary)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Text(pattern.title)
+                        .font(.system(.subheadline, design: .serif))
+                        .fontWeight(.semibold)
+                        .foregroundColor(theme.textPrimary)
+
+                    Text(pattern.type.label)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(themeManager.activeAccent(isDark: isDark))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(themeManager.activeAccent(isDark: isDark).opacity(0.14)))
+                }
 
                 Text(pattern.message)
                     .font(.system(.subheadline, design: .default))
-                    .foregroundColor(theme.textPrimary)
+                    .foregroundColor(theme.textSecondary)
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
             }
@@ -98,6 +108,15 @@ struct MoodPatternDetailSheet: View {
     @EnvironmentObject var dataManager: DataManager
     @ObservedObject private var themeManager = MoodThemeManager.shared
     @State private var selectedEntry: MoodEntry? = nil
+    @State private var showAllEntries = false
+
+    private var deduplicatedEntries: [MoodEntry] {
+        var seen = Set<String>()
+        return pattern.supportingEntries.filter { entry in
+            let key = "\(Int(entry.date.timeIntervalSince1970 / 60))_\(entry.displayEmoji)_\(entry.resolvedMood.spectrumCategory.rawValue)"
+            return seen.insert(key).inserted
+        }
+    }
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
@@ -177,13 +196,26 @@ struct MoodPatternDetailSheet: View {
                             }
                         }
 
+                        let uniqueEntries = deduplicatedEntries
+                        let visibleEntries = showAllEntries ? uniqueEntries : Array(uniqueEntries.prefix(3))
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Supporting Check-ins (\(pattern.supportingEntries.count))")
-                                .font(.system(.subheadline, design: .serif))
-                                .fontWeight(.semibold)
-                                .foregroundColor(theme.textPrimary)
+                            HStack {
+                                Text("Supporting Check-ins (\(uniqueEntries.count))")
+                                    .font(.system(.subheadline, design: .serif))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(theme.textPrimary)
+                                Spacer()
+                                if uniqueEntries.count > 3 {
+                                    Button(showAllEntries ? "Show less" : "More (\(uniqueEntries.count))") {
+                                        showAllEntries.toggle()
+                                    }
+                                    .font(.system(.caption, design: .default))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(themeManager.activeAccent(isDark: isDark))
+                                }
+                            }
 
-                            ForEach(pattern.supportingEntries.prefix(25)) { entry in
+                            ForEach(visibleEntries) { entry in
                                 Button(action: { selectedEntry = entry }) {
                                     InsightsSurfaceCard(isDark: isDark, padding: 12) {
                                         HStack(spacing: 12) {
@@ -208,7 +240,9 @@ struct MoodPatternDetailSheet: View {
                             }
                         }
                     }
-                    .padding(20)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                    .padding(.bottom, 24)
                 }
             }
             .navigationTitle("Pattern Details")
