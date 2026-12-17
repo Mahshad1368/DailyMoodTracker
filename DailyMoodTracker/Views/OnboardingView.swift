@@ -2,29 +2,67 @@
 //  OnboardingView.swift
 //  DailyMoodTracker
 //
-//  Three-slide onboarding flow shown on first app launch
+//  Three-slide Scandinavian Quiet Luxury onboarding flow
 //
 
 import SwiftUI
+import Combine
 
 struct OnboardingView: View {
     @Binding var hasCompletedOnboarding: Bool
+    @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
     @State private var currentPage = 0
+    @State private var moodCycleIndex = 0
+
+    private let onboardingMoods: [SpectrumMood] = [.happy, .neutral, .sad, .angry, .tired]
+    private let cycleTimer = Timer.publish(every: 2.2, on: .main, in: .common).autoconnect()
+
+    private var activeMood: SpectrumMood {
+        onboardingMoods[moodCycleIndex % onboardingMoods.count]
+    }
+
+    private var theme: ThemeColors {
+        isDarkMode ? Color.darkTheme : Color.lightTheme
+    }
+
+    private var pageBackgroundColor: Color {
+        if currentPage == 0 {
+            return Color(hex: isDarkMode ? activeMood.darkBgHex : activeMood.lightBgHex)
+        }
+        return isDarkMode ? Color(hex: "191E1C") : Color(hex: "F7F5F0")
+    }
+
+    private var pageAccentColor: Color {
+        if currentPage == 0 {
+            return Color(hex: activeMood.defaultHex)
+        } else if currentPage == 1 {
+            return Color(hex: "8EAD9C") // Eucalyptus
+        } else {
+            return Color(hex: "D9B66F") // Saffron Gold
+        }
+    }
 
     var body: some View {
         ZStack {
-            // Different gradient backgrounds for each slide
-            Group {
-                switch currentPage {
-                case 0:
-                    OnboardingGradient(type: .welcome)
-                case 1:
-                    OnboardingGradient(type: .awareness)
-                default:
-                    OnboardingGradient(type: .patterns)
-                }
-            }
-            .transition(.opacity)
+            pageBackgroundColor
+                .ignoresSafeArea()
+                .animation(.easeInOut(duration: 0.65), value: moodCycleIndex)
+                .animation(.easeInOut(duration: 0.55), value: currentPage)
+
+            RadialGradient(
+                colors: [
+                    pageAccentColor.opacity(isDarkMode ? 0.22 : 0.18),
+                    Color.clear
+                ],
+                center: .top,
+                startRadius: 20,
+                endRadius: 520
+            )
+            .ignoresSafeArea()
+            .animation(.easeInOut(duration: 0.65), value: moodCycleIndex)
+            .animation(.easeInOut(duration: 0.55), value: currentPage)
+
+            FinePaperGrainView(isDark: isDarkMode)
 
             VStack(spacing: 0) {
                 // Skip button
@@ -33,72 +71,88 @@ struct OnboardingView: View {
                         Spacer()
                         Button(action: completeOnboarding) {
                             Text("Skip")
-                                .font(.system(.subheadline, design: .rounded))
+                                .font(.system(.subheadline, design: .default))
                                 .fontWeight(.medium)
-                                .foregroundColor(.white.opacity(0.8))
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 10)
+                                .foregroundColor(theme.textSecondary)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 9)
                         }
                     }
-                    .padding(.top, 20)
-                    .padding(.horizontal, 20)
+                    .padding(.top, 16)
+                    .padding(.horizontal, 16)
                 } else {
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 56)
                 }
 
                 TabView(selection: $currentPage) {
-                    // Slide 1: Welcome
-                    OnboardingSlide1()
-                        .tag(0)
+                    // Slide 1: Cycling 5-Mood Zoom & Dynamic Theme
+                    OnboardingSlide1(
+                        moods: onboardingMoods,
+                        activeIndex: moodCycleIndex,
+                        isDark: isDarkMode
+                    )
+                    .tag(0)
 
                     // Slide 2: Build Awareness
-                    OnboardingSlide2()
+                    OnboardingSlide2(isDark: isDarkMode)
                         .tag(1)
 
                     // Slide 3: Discover Patterns
-                    OnboardingSlide3()
+                    OnboardingSlide3(isDark: isDarkMode)
                         .tag(2)
                 }
                 .tabViewStyle(PageTabViewStyle(indexDisplayMode: .always))
 
-                // Bottom buttons
-                HStack(spacing: 20) {
+                // Bottom CTA
+                HStack(spacing: 16) {
                     if currentPage < 2 {
                         Button(action: nextPage) {
                             Text("Next")
-                                .font(.system(.headline, design: .rounded))
-                                .fontWeight(.semibold)
-                                .foregroundColor(.white)
+                                .font(.system(size: 17, weight: .semibold, design: .default))
+                                .foregroundColor(theme.textPrimary)
                                 .frame(maxWidth: .infinity)
-                                .padding()
+                                .frame(height: 52)
                                 .background(
-                                    LinearGradient(
-                                        colors: [Color.white.opacity(0.3), Color.white.opacity(0.2)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .fill(.ultraThinMaterial)
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .fill((isDarkMode ? Color(hex: "303934") : Color(hex: "FFFDF9")).opacity(0.65))
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .fill(LinearGradient(colors: [Color.white.opacity(isDarkMode ? 0.16 : 0.45), Color.clear], startPoint: .top, endPoint: .center))
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .stroke(Color.white.opacity(isDarkMode ? 0.18 : 0.62), lineWidth: 1)
+                                    }
                                 )
-                                .cornerRadius(16)
                         }
+                        .buttonStyle(.plain)
                     } else {
+                        let ctaColor = Color(hex: "8EAD9C")
                         GlowingButton(
-                            title: "Get Started!",
+                            title: "Get Started",
                             action: completeOnboarding,
                             isEnabled: true,
-                            colors: [Color(hex: "FFD93D"), Color(hex: "FFA500")]
+                            colors: [ctaColor, ctaColor],
+                            textColor: ctaColor.accessibleForeground
                         )
                     }
                 }
-                .padding(.horizontal, 40)
-                .padding(.bottom, 40)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 36)
             }
         }
-        .animation(.easeInOut, value: currentPage)
+        .onReceive(cycleTimer) { _ in
+            guard currentPage == 0 else { return }
+            withAnimation(.easeInOut(duration: 0.65)) {
+                moodCycleIndex = (moodCycleIndex + 1) % onboardingMoods.count
+            }
+        }
+        .animation(.easeInOut(duration: 0.45), value: currentPage)
     }
 
     private func nextPage() {
-        withAnimation {
+        withAnimation(.easeInOut(duration: 0.4)) {
             currentPage += 1
         }
     }
@@ -109,77 +163,123 @@ struct OnboardingView: View {
     }
 }
 
-// MARK: - Slide 1: Welcome
+// MARK: - Slide 1: 5-Mood Zoom & Dynamic Theme Showcase
 struct OnboardingSlide1: View {
-    @State private var isAnimating = false
+    let moods: [SpectrumMood]
+    let activeIndex: Int
+    let isDark: Bool
+
+    @State private var zoomPulse = false
+
+    private var activeMood: SpectrumMood {
+        moods[activeIndex % moods.count]
+    }
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
 
     var body: some View {
-        VStack(spacing: 40) {
+        VStack(spacing: 28) {
             Spacer()
 
-            // Floating animated emojis
-            ZStack {
-                FloatingEmoji(emoji: "😊", offset: CGSize(width: -60, height: -40), delay: 0.0, isAnimating: $isAnimating)
-                FloatingEmoji(emoji: "😔", offset: CGSize(width: 60, height: -60), delay: 0.2, isAnimating: $isAnimating)
-                FloatingEmoji(emoji: "😡", offset: CGSize(width: -80, height: 20), delay: 0.4, isAnimating: $isAnimating)
-                FloatingEmoji(emoji: "😴", offset: CGSize(width: 70, height: 30), delay: 0.6, isAnimating: $isAnimating)
-                FloatingEmoji(emoji: "😐", offset: CGSize(width: 0, height: -80), delay: 0.3, isAnimating: $isAnimating)
+            // Central Morphing Ceramic Shape with Zooming Emoji
+            AnimatedMoodObjectView(
+                shapeType: activeMood.shapeType,
+                color: Color(hex: activeMood.defaultHex),
+                emoji: activeMood.emoji,
+                moodName: activeMood.name,
+                isDark: isDark,
+                size: 148
+            )
+            .scaleEffect(zoomPulse ? 1.07 : 0.96)
+            .animation(.spring(response: 0.55, dampingFraction: 0.72), value: zoomPulse)
+            .onChange(of: activeIndex) { _ in
+                zoomPulse = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                    zoomPulse = false
+                }
             }
-            .frame(height: 200)
 
-            VStack(spacing: 20) {
-                Text("Welcome to\nDaily Mood Tracker!")
-                    .font(.system(.largeTitle, design: .rounded))
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
+            // 5-Emoji Indicator Strip showing progression
+            HStack(spacing: 14) {
+                ForEach(Array(moods.enumerated()), id: \.element.id) { idx, mood in
+                    let isActive = idx == (activeIndex % moods.count)
+                    Text(mood.emoji)
+                        .font(.system(size: isActive ? 32 : 24))
+                        .scaleEffect(isActive ? 1.15 : 0.9)
+                        .opacity(isActive ? 1.0 : 0.45)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.75), value: activeIndex)
+                }
+            }
+            .padding(.top, 4)
+
+            VStack(spacing: 14) {
+                Text("Welcome to\nMoodFlex")
+                    .font(.system(size: 32, weight: .medium, design: .serif))
+                    .foregroundColor(theme.textPrimary)
                     .multilineTextAlignment(.center)
 
-                Text("Track your emotions, understand your feelings, and discover patterns to improve your well-being.")
-                    .font(.system(.body, design: .rounded))
-                    .foregroundColor(.white.opacity(0.9))
+                Text("Each feeling shapes your space — calmly track your emotions and see your mood reflected in real time.")
+                    .font(.system(.body, design: .default))
+                    .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-                    .lineSpacing(6)
+                    .padding(.horizontal, 34)
+                    .lineSpacing(5)
             }
 
             Spacer()
-        }
-        .onAppear {
-            isAnimating = true
         }
     }
 }
 
 // MARK: - Slide 2: Build Awareness
 struct OnboardingSlide2: View {
+    let isDark: Bool
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
     var body: some View {
-        VStack(spacing: 40) {
+        VStack(spacing: 34) {
             Spacer()
 
-            // Calendar illustration using SF Symbols
             ZStack {
-                Circle()
-                    .fill(Color.white.opacity(0.2))
-                    .frame(width: 200, height: 200)
+                MorphingMoodShape(vector: MoodShapeDefinition.vector(for: .calmOval))
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(hex: "8EAD9C").opacity(isDark ? 0.34 : 0.28),
+                                Color(hex: "8EAD9C").opacity(isDark ? 0.16 : 0.12)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        MorphingMoodShape(vector: MoodShapeDefinition.vector(for: .calmOval))
+                            .stroke(Color.white.opacity(isDark ? 0.16 : 0.55), lineWidth: 1)
+                    )
+                    .frame(width: 170, height: 170)
 
                 Image(systemName: "calendar")
-                    .font(.system(size: 100))
-                    .foregroundColor(.white)
+                    .font(.system(size: 68, weight: .light))
+                    .foregroundColor(Color(hex: "8EAD9C"))
             }
 
-            VStack(spacing: 20) {
+            VStack(spacing: 14) {
                 Text("Build Your\nEmotional Awareness")
-                    .font(.system(.largeTitle, design: .rounded))
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
+                    .font(.system(size: 30, weight: .medium, design: .serif))
+                    .foregroundColor(theme.textPrimary)
                     .multilineTextAlignment(.center)
 
                 Text("Log your moods daily to see your emotional journey unfold and build a deeper connection with yourself.")
-                    .font(.system(.body, design: .rounded))
-                    .foregroundColor(.white.opacity(0.9))
+                    .font(.system(.body, design: .default))
+                    .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-                    .lineSpacing(6)
+                    .padding(.horizontal, 34)
+                    .lineSpacing(5)
             }
 
             Spacer()
@@ -189,63 +289,55 @@ struct OnboardingSlide2: View {
 
 // MARK: - Slide 3: Discover Patterns
 struct OnboardingSlide3: View {
+    let isDark: Bool
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
     var body: some View {
-        VStack(spacing: 40) {
+        VStack(spacing: 34) {
             Spacer()
 
-            // Chart illustration using SF Symbols
             ZStack {
-                Circle()
-                    .fill(Color.white.opacity(0.2))
-                    .frame(width: 200, height: 200)
+                MorphingMoodShape(vector: MoodShapeDefinition.vector(for: .amazingBlossom))
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(hex: "D9B66F").opacity(isDark ? 0.34 : 0.28),
+                                Color(hex: "D9B66F").opacity(isDark ? 0.16 : 0.12)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        MorphingMoodShape(vector: MoodShapeDefinition.vector(for: .amazingBlossom))
+                            .stroke(Color.white.opacity(isDark ? 0.16 : 0.55), lineWidth: 1)
+                    )
+                    .frame(width: 170, height: 170)
 
                 Image(systemName: "chart.bar.fill")
-                    .font(.system(size: 100))
-                    .foregroundColor(.white)
+                    .font(.system(size: 66, weight: .light))
+                    .foregroundColor(Color(hex: "D9B66F"))
             }
 
-            VStack(spacing: 20) {
+            VStack(spacing: 14) {
                 Text("Discover Your\nPatterns")
-                    .font(.system(.largeTitle, design: .rounded))
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
+                    .font(.system(size: 30, weight: .medium, design: .serif))
+                    .foregroundColor(theme.textPrimary)
                     .multilineTextAlignment(.center)
 
-                Text("Gain valuable insights into your mental well-being and identify triggers to build better, healthier habits.")
-                    .font(.system(.body, design: .rounded))
-                    .foregroundColor(.white.opacity(0.9))
+                Text("Gain gentle insights into your mental well-being and identify triggers to build healthier daily rhythms.")
+                    .font(.system(.body, design: .default))
+                    .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-                    .lineSpacing(6)
+                    .padding(.horizontal, 34)
+                    .lineSpacing(5)
             }
 
             Spacer()
         }
-    }
-}
-
-// MARK: - Floating Emoji Component
-struct FloatingEmoji: View {
-    let emoji: String
-    let offset: CGSize
-    let delay: Double
-    @Binding var isAnimating: Bool
-
-    @State private var yOffset: CGFloat = 0
-
-    var body: some View {
-        Text(emoji)
-            .font(.system(size: 50))
-            .offset(x: offset.width, y: offset.height + yOffset)
-            .onAppear {
-                withAnimation(
-                    .easeInOut(duration: 2.0)
-                    .repeatForever(autoreverses: true)
-                    .delay(delay)
-                ) {
-                    yOffset = isAnimating ? -20 : 20
-                }
-            }
     }
 }
 

@@ -48,6 +48,8 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>We need access to your photo library so you can attach photos to your mood entries</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>We need permission to automatically save photos you take in MoodFlex to your Photo Library</string>
 	<key>NSCameraUsageDescription</key>
 	<string>We need access to your camera so you can take photos to attach to your mood entries</string>
 	<key>NSMicrophoneUsageDescription</key>

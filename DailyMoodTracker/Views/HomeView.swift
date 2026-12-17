@@ -10,9 +10,28 @@ import AVFoundation
 
 struct HomeView: View {
     @EnvironmentObject var dataManager: DataManager
+    @ObservedObject private var spectrum = MoodSpectrumManager.shared
     @AppStorage("userName") private var userName: String = "User"
     @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
     @State private var selectedMood: MoodType?
+    @State private var selectedSpectrumMood: SpectrumMood?
+    @State private var showingSpectrumCustomizer = false
+    @State private var editingCustomEmoji: String? = nil
+    @State private var showingDetailsSheet = false
+    @State private var showingMoreMoodsSheet = false
+    @State private var customEmoji: String?
+    @State private var savedCustomEmojis: [String] = {
+        if CommandLine.arguments.contains("-resetCustomEmojis") {
+            UserDefaults.standard.removeObject(forKey: "savedCustomEmojis")
+            return []
+        }
+        return UserDefaults.standard.stringArray(forKey: "savedCustomEmojis") ?? []
+    }()
+    @State private var customEmojiOffsets: [String: CGSize] = HomeView.loadCustomEmojiOffsets()
+    @AppStorage("goldRewardThemeEnabled") private var goldRewardThemeEnabled: Bool = false
+    @State private var showingEmojiPicker = false
+    @State private var isFloatingEmojis = false
+    @State private var selectedTags: [MoodTag] = []
     @State private var note: String = ""
     @State private var showingToast = false
     @State private var justSaved = false
@@ -46,6 +65,17 @@ struct HomeView: View {
 
     // Selected entry for detail view
     @State private var selectedEntry: MoodEntry?
+    @State private var showingExpandedTimeline = false
+    @State private var topTimelineIndex: Int = 0
+    @State private var cardSwipeOffset: CGFloat = 0
+    @State private var showingReliefSheet = false
+    @State private var reliefMood: MoodType = .sad
+    @State private var showingPlantSheet = false
+    @State private var showingWeeklyStory = false
+    @State private var pulseWeeklyBanner = false
+    @State private var dismissedWeeklyBannerInDebug = false
+    @AppStorage("lastWatchedWeeklyStoryWeek") private var lastWatchedWeeklyStoryWeek: String = ""
+    @State private var debugStreakOverride: Int? = nil
 
     // Computed property for today's entries
     private var todayEntries: [MoodEntry] {
@@ -57,27 +87,167 @@ struct HomeView: View {
         isDarkMode ? Color.darkTheme : Color.lightTheme
     }
 
+    private var activeSpectrumColor: Color? {
+        if let sm = selectedSpectrumMood {
+            return spectrum.color(for: sm)
+        }
+        if let ce = customEmoji {
+            return Color(hex: spectrum.profile(forCustomEmoji: ce).colorHex)
+        }
+        if let m = selectedMood {
+            switch m {
+            case .happy: return spectrum.color(for: .happy)
+            case .neutral: return spectrum.color(for: .neutral)
+            case .sad: return spectrum.color(for: .sad)
+            case .angry: return spectrum.color(for: .angry)
+            case .sleepy: return spectrum.color(for: .tired)
+            }
+        }
+        return nil
+    }
+
+    private var allSelectorItems: [MoodSelectorItem] {
+        // All 8 built-in moods + unique custom emojis added by user (never duplicated)
+        let coreMoods = SpectrumMood.allCases
+        var seenEmojis = Set(coreMoods.map { $0.emoji })
+        var items: [MoodSelectorItem] = coreMoods.map { sm in
+            MoodSelectorItem(
+                id: sm.rawValue,
+                emoji: sm.emoji,
+                displayName: sm.name,
+                accentColor: spectrum.color(for: sm),
+                isCustom: false
+            )
+        }
+        for emoji in savedCustomEmojis where seenEmojis.insert(emoji).inserted {
+            let profile = spectrum.profile(forCustomEmoji: emoji)
+            items.append(
+                MoodSelectorItem(
+                    id: emoji,
+                    emoji: emoji,
+                    displayName: profile.name.isEmpty ? nil : profile.name,
+                    accentColor: Color(hex: profile.colorHex),
+                    isCustom: true
+                )
+            )
+        }
+        return items
+    }
+
+    private var weeklyBannerColors: [Color] {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
+        let recent = dataManager.entries.filter { $0.date >= cutoff }
+        var unique: [Color] = []
+        for e in recent {
+            let c = spectrum.color(for: e)
+            if !unique.contains(where: { $0.description == c.description }) {
+                unique.append(c)
+            }
+        }
+        if unique.count < 2 {
+            return [Color(hex: "F2C14E"), Color(hex: "5EB892"), Color(hex: "9B6FC7"), Color(hex: "F08A65")]
+        }
+        return unique
+    }
+
+    private var detailsSummaryText: String? {
+        var parts: [String] = []
+        if !selectedTags.isEmpty {
+            if selectedTags.count <= 2 {
+                parts.append(selectedTags.map(\.name).joined(separator: " · "))
+            } else {
+                parts.append("\(selectedTags.count) activities")
+            }
+        }
+        if selectedPhotoData != nil {
+            parts.append("1 photo")
+        }
+        if recordedAudioData != nil {
+            parts.append("Voice")
+        }
+        if !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            parts.append("Note")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private var greetingTitle: String {
+        let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || trimmed.caseInsensitiveCompare("User") == .orderedSame {
+            return currentDate.greeting
+        }
+        return "\(currentDate.greeting), \(trimmed)"
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
-                // Dynamic theme gradient background
-                DarkThemeBackground(isDark: isDarkMode)
+                // Dynamic Mood-Tinted Editorial Background (soft Eucalyptus tint when idle so Home stays warm & alive)
+                MoodSpectrumBackground(
+                    backgroundColor: spectrum.activeBackgroundColor(isDark: isDarkMode),
+                    accentTint: activeSpectrumColor ?? Color(hex: "8EAD9C").opacity(0.55),
+                    isDark: isDarkMode
+                )
 
-                VStack(spacing: 0) {
+                GeometryReader { screenGeo in
+                    let availH = screenGeo.size.height
+                    let isCompact = availH < 670
+                    let fixedChromeH: CGFloat =
+                        (isCompact ? 54 : 60)
+                        + (shouldShowWeeklyBanner ? (isCompact ? 46 : 52) : 0)
+                        + (isCompact ? 34 : 40)
+                        + (isCompact ? 40 : 46)
+                        + 56
+                        + (isCompact ? 68 : 76)
+                        + (todayEntries.isEmpty ? 0 : (isCompact ? 58 : 66))
+                        + 42
+                    let wheelH: CGFloat = min(286, max(172, availH - fixedChromeH))
+
+                    VStack(spacing: 0) {
                     // Top Navigation Bar - Greeting + Smart Icon
                     HStack(alignment: .top, spacing: 16) {
                         // Personalized Greeting - Left side
                         VStack(alignment: .leading, spacing: 4) {
-                            // Greeting with name
-                            Text("\(currentDate.greeting), \(userName)!")
-                                .font(.system(.title2, design: .rounded))
-                                .fontWeight(.bold)
+                            // Greeting (hides generic "User" fallback)
+                            Text(greetingTitle)
+                                .font(.system(.title2, design: .serif))
+                                .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
-                            // Date
-                            Text(currentDate.friendlyDateString)
-                                .font(.system(.subheadline, design: .rounded))
-                                .foregroundColor(theme.textSecondary)
+                            // Date + Mood Plant Companion Pill
+                            HStack(spacing: 8) {
+                                Text(currentDate.friendlyDateString)
+                                    .font(.system(.subheadline, design: .rounded))
+                                    .foregroundColor(theme.textSecondary)
+
+                                Text("•")
+                                    .foregroundColor(theme.textSecondary.opacity(0.6))
+
+                                Button(action: { showingPlantSheet = true }) {
+                                    HStack(spacing: 4) {
+                                        Text(moodPlantStage.emoji)
+                                            .font(.system(size: 13))
+                                        Text("\(effectiveStreak)d")
+                                            .font(.system(.caption2, design: .rounded))
+                                            .fontWeight(.bold)
+                                            .foregroundColor(effectiveStreak >= 21 ? Color(hex: "F2A65A") : theme.accent)
+                                        if effectiveStreak >= 21 {
+                                            Text("✨")
+                                                .font(.system(size: 11))
+                                        }
+                                    }
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(
+                                        Capsule()
+                                            .fill((effectiveStreak >= 21 ? Color(hex: "F2A65A") : theme.accent).opacity(0.18))
+                                    )
+                                    .overlay(
+                                        Capsule()
+                                            .stroke(effectiveStreak >= 21 ? Color(hex: "F2A65A").opacity(0.6) : Color.clear, lineWidth: 1)
+                                    )
+                                }
+                            }
                         }
 
                         Spacer()
@@ -101,209 +271,297 @@ struct HomeView: View {
                                 // No profile photo - show settings gear
                                 Image(systemName: "gearshape.fill")
                                     .font(.system(size: 24))
-                                    .foregroundColor(theme.textPrimary.opacity(0.9))
+                                    .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.9))
                             }
                         }
                     }
-                    .padding(.horizontal, 25)
-                    .padding(.top, 15)
-                    .padding(.bottom, 25)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 6)
+                    .padding(.bottom, 6)
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
+                VStack(spacing: isCompact ? 4 : 6) {
 
-                        // Main Glass Card (Prominent - Centered)
-                        DarkThemeCard(padding: 28, isDark: isDarkMode, cornerRadius: 24) {
-                            VStack(spacing: 25) {
-                                // Question - BOLD AND CENTERED
-                                Text("How are you feeling right now?")
-                                    .font(.system(size: 26, design: .rounded))
-                                    .fontWeight(.bold)
-                                    .foregroundColor(theme.textPrimary)
-                                    .multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.top, 8)
-                                    .padding(.bottom, 4)
-
-                                // Mood Selection - 5 buttons in a row (flexible)
-                                HStack(spacing: 8) {
-                                    EnhancedMoodButton(
-                                        mood: .happy,
-                                        isSelected: selectedMood == .happy
-                                    ) {
-                                        selectedMood = .happy
-                                    }
-
-                                    EnhancedMoodButton(
-                                        mood: .neutral,
-                                        isSelected: selectedMood == .neutral
-                                    ) {
-                                        selectedMood = .neutral
-                                    }
-
-                                    EnhancedMoodButton(
-                                        mood: .sad,
-                                        isSelected: selectedMood == .sad
-                                    ) {
-                                        selectedMood = .sad
-                                    }
-
-                                    EnhancedMoodButton(
-                                        mood: .angry,
-                                        isSelected: selectedMood == .angry
-                                    ) {
-                                        selectedMood = .angry
-                                    }
-
-                                    EnhancedMoodButton(
-                                        mood: .sleepy,
-                                        isSelected: selectedMood == .sleepy
-                                    ) {
-                                        selectedMood = .sleepy
-                                    }
-                                }
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 95)
-
-                                // Note Input Field
-                                VStack(spacing: 12) {
-                                    TextField("Add a note...", text: $note, axis: .vertical)
-                                        .textFieldStyle(.plain)
+                        // Weekly Mood Story Banner (thicker, pulsing, cycling through user's mood colors)
+                        if shouldShowWeeklyBanner {
+                            let bannerColors = weeklyBannerColors
+                            Button(action: {
+                                markWeeklyStoryWatched()
+                                showingWeeklyStory = true
+                            }) {
+                                HStack(spacing: 10) {
+                                    Text("✨")
+                                        .font(.system(size: 18))
+                                    Text("Your Weekly Story")
+                                        .font(.system(.subheadline, design: .serif))
+                                        .fontWeight(.semibold)
                                         .foregroundColor(theme.textPrimary)
-                                        .padding(16)
+                                    Spacer()
+                                    Text("Watch")
+                                        .font(.system(size: 12, design: .default))
+                                        .fontWeight(.semibold)
+                                        .foregroundColor((bannerColors.first ?? theme.accent).accessibleForeground)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 5)
                                         .background(
-                                            RoundedRectangle(cornerRadius: 16)
-                                                .fill((isDarkMode ? Color.black : Color.white).opacity(0.2))
+                                            ZStack {
+                                                Capsule().fill(bannerColors.first ?? theme.accent)
+                                                Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.28), Color.clear], startPoint: .top, endPoint: .center))
+                                            }
                                         )
-                                        .lineLimit(3...5)
-                                        .focused($isNoteFieldFocused)
 
-                                    // Photo and Voice Buttons
-                                    attachmentButtonsView
-
-                                    // Photo Preview (if photo selected)
-                                    if let photoData = selectedPhotoData, let uiImage = UIImage(data: photoData) {
-                                        HStack(spacing: 12) {
-                                            Image(uiImage: uiImage)
-                                                .resizable()
-                                                .scaledToFill()
-                                                .frame(width: 80, height: 80)
-                                                .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                                            VStack(alignment: .leading, spacing: 4) {
-                                                Text("Photo attached")
-                                                    .font(.system(.subheadline, design: .rounded))
-                                                    .fontWeight(.medium)
-                                                    .foregroundColor(theme.textPrimary)
-
-                                                Text("\(photoData.count / 1024) KB")
-                                                    .font(.system(.caption, design: .rounded))
-                                                    .foregroundColor(theme.textSecondary)
-                                            }
-
-                                            Spacer()
-
-                                            Button(action: { selectedPhotoData = nil }) {
-                                                Image(systemName: "xmark.circle.fill")
-                                                    .font(.system(size: 24))
-                                                    .foregroundColor(theme.textSecondary)
-                                            }
-                                        }
-                                        .padding(12)
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 12)
-                                                .fill((isDarkMode ? Color.black : Color.white).opacity(0.2))
-                                        )
-                                    }
-
-                                    // Voice Recording Preview (if voice recorded)
-                                    if let audioData = recordedAudioData {
-                                        HStack(spacing: 12) {
-                                            Image(systemName: "mic.fill")
-                                                .font(.system(size: 32))
-                                                .foregroundColor(theme.accent)
-                                                .frame(width: 80, height: 80)
-                                                .background(
-                                                    RoundedRectangle(cornerRadius: 12)
-                                                        .fill(theme.accent.opacity(0.2))
-                                                )
-
-                                            VStack(alignment: .leading, spacing: 4) {
-                                                Text("Voice recorded")
-                                                    .font(.system(.subheadline, design: .rounded))
-                                                    .fontWeight(.medium)
-                                                    .foregroundColor(theme.textPrimary)
-
-                                                Text("\(formatDuration(audioDuration))")
-                                                    .font(.system(.caption, design: .rounded))
-                                                    .foregroundColor(theme.textSecondary)
-                                            }
-
-                                            Spacer()
-
-                                            Button(action: {
-                                                recordedAudioData = nil
-                                                audioDuration = 0
-                                            }) {
-                                                Image(systemName: "xmark.circle.fill")
-                                                    .font(.system(size: 24))
-                                                    .foregroundColor(theme.textSecondary)
-                                            }
-                                        }
-                                        .padding(12)
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 12)
-                                                .fill((isDarkMode ? Color.black : Color.white).opacity(0.2))
-                                        )
+                                    Button(action: {
+                                        dismissedWeeklyBannerInDebug = true
+                                        markWeeklyStoryWatched()
+                                    }) {
+                                        Image(systemName: "xmark")
+                                            .font(.caption2.bold())
+                                            .foregroundColor(theme.textSecondary)
+                                            .padding(4)
                                     }
                                 }
-
-                                // Save Mood Button
-                                GlowingButton(
-                                    title: justSaved ? "✓ Saved!" : "Save Mood",
-                                    action: logMood,
-                                    isEnabled: selectedMood != nil,
-                                    colors: [Color(hex: "b98fa0"), Color(hex: "897691")]
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 15)
+                                            .fill(isDarkMode ? Color(hex: "2D3631") : Color(hex: "FFFDF9"))
+                                        RoundedRectangle(cornerRadius: 15)
+                                            .fill(
+                                                LinearGradient(
+                                                    colors: bannerColors.map { $0.opacity(isDarkMode ? 0.14 : 0.12) },
+                                                    startPoint: pulseWeeklyBanner ? .topLeading : .bottomTrailing,
+                                                    endPoint: pulseWeeklyBanner ? .bottomTrailing : .topLeading
+                                                )
+                                            )
+                                        RoundedRectangle(cornerRadius: 15)
+                                            .stroke(
+                                                LinearGradient(
+                                                    colors: bannerColors.map { $0.opacity(0.75) },
+                                                    startPoint: pulseWeeklyBanner ? .leading : .trailing,
+                                                    endPoint: pulseWeeklyBanner ? .trailing : .leading
+                                                ),
+                                                lineWidth: 1.8
+                                            )
+                                    }
                                 )
+                                .scaleEffect(pulseWeeklyBanner ? 1.022 : 0.992)
+                            }
+                            .padding(.horizontal, 20)
+                            .padding(.top, 2)
+                            .onAppear {
+                                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
+                                    pulseWeeklyBanner = true
+                                }
                             }
                         }
+
+                        Spacer(minLength: isCompact ? 8 : 16)
+
+                        // Question + combined Add Mood icon (close to emojis, classic primary/secondary text)
+                        HStack(spacing: 8) {
+                            Text("How are you feeling?")
+                                .font(.system(size: 22, design: .serif))
+                                .fontWeight(.medium)
+                                .foregroundColor(theme.textPrimary)
+                                .multilineTextAlignment(.center)
+
+                            Button(action: {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                showingEmojiPicker = true
+                            }) {
+                                ZStack(alignment: .topTrailing) {
+                                    Image(systemName: "face.smiling")
+                                        .font(.system(size: 20, weight: .regular))
+                                        .foregroundColor(theme.textSecondary)
+                                    Image(systemName: "plus.circle.fill")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(theme.textSecondary)
+                                        .background(
+                                            Circle()
+                                                .fill(spectrum.activeBackgroundColor(isDark: isDarkMode))
+                                                .padding(-1)
+                                        )
+                                        .offset(x: 4, y: -3)
+                                }
+                                .frame(width: 32, height: 32)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Add custom emoji")
+                        }
+                        .padding(.bottom, 0)
+
+                        // Adaptive Polar Circular Selector + Central Morphing Ceramic Object
+                        let activeShape: MoodShapeType = {
+                            if let sm = selectedSpectrumMood { return sm.shapeType }
+                            if let ce = customEmoji { return spectrum.profile(forCustomEmoji: ce).shapeType }
+                            return .idleCircle
+                        }()
+                        let activeName: String? = {
+                            if let sm = selectedSpectrumMood { return sm.name }
+                            if let ce = customEmoji {
+                                let n = spectrum.profile(forCustomEmoji: ce).name
+                                return n.isEmpty ? nil : n
+                            }
+                            return selectedMood?.name
+                        }()
+                        let activeEmoji: String? = customEmoji ?? selectedSpectrumMood?.emoji ?? selectedMood?.emoji
+                        let activeId: String? = selectedSpectrumMood?.rawValue ?? customEmoji
+
+                        AdaptiveCircularMoodSelector(
+                            items: allSelectorItems,
+                            selectedId: activeId,
+                            isDark: isDarkMode,
+                            ringHeight: wheelH,
+                            centerContent: { objectSize in
+                                AnimatedMoodObjectView(
+                                    shapeType: activeShape,
+                                    color: activeSpectrumColor ?? Color(hex: "8EAD9C").opacity(isDarkMode ? 0.78 : 0.85),
+                                    emoji: activeEmoji,
+                                    moodName: activeName,
+                                    isDark: isDarkMode,
+                                    size: objectSize
+                                )
+                            },
+                            onSelect: { item in
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                withAnimation(.easeInOut(duration: 0.5)) {
+                                    if let sm = SpectrumMood(rawValue: item.id) {
+                                        selectedSpectrumMood = sm
+                                        selectedMood = sm.mappedMoodType
+                                        customEmoji = sm.storageCustomEmoji
+                                        spectrum.selectedMoodId = sm.rawValue
+                                    } else {
+                                        selectedSpectrumMood = nil
+                                        customEmoji = item.emoji
+                                        if selectedMood == nil {
+                                            selectedMood = .neutral
+                                        }
+                                        spectrum.selectedMoodId = item.emoji
+                                    }
+                                }
+                            },
+                            onEditCustom: { emoji in
+                                editingCustomEmoji = emoji
+                            },
+                            onRemoveCustom: { emoji in
+                                removeCustomEmoji(emoji)
+                            }
+                        )
                         .padding(.horizontal, 20)
 
-                        // Today's Timeline Section - MOVED UP, MORE PROMINENT
+                        // Action row below wheel: + Add details (bold crystal pill)
+                        Button(action: {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            showingDetailsSheet = true
+                        }) {
+                            HStack(spacing: 6) {
+                                Image(systemName: detailsSummaryText == nil ? "plus" : "slider.horizontal.3")
+                                    .font(.system(size: 13, weight: .semibold))
+                                Text(detailsSummaryText ?? "Add details")
+                                    .font(.system(.subheadline, design: .default))
+                                    .fontWeight(.semibold)
+                                    .lineLimit(1)
+                            }
+                            .foregroundColor(theme.textPrimary)
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 9)
+                            .background(
+                                ZStack {
+                                    Capsule()
+                                        .fill((isDarkMode ? Color(hex: "36423B") : Color(hex: "EAE6DD")).opacity(0.92))
+                                    Capsule()
+                                        .fill(LinearGradient(colors: [Color.white.opacity(isDarkMode ? 0.22 : 0.55), Color.clear], startPoint: .top, endPoint: .center))
+                                    Capsule()
+                                        .stroke(Color.white.opacity(isDarkMode ? 0.28 : 0.72), lineWidth: 1.1)
+                                }
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 6)
+
+                        Spacer(minLength: 4)
+
+                        // Primary Save Button (50pt height, 16pt radius, 17pt semibold, clean disabled state)
+                        let buttonBg = activeSpectrumColor ?? (isDarkMode ? Color(hex: "B6C7AD") : Color(hex: "394D43"))
+                        GlowingButton(
+                            title: justSaved ? "✓ Saved" : "Save",
+                            action: logMood,
+                            isEnabled: selectedMood != nil,
+                            colors: [buttonBg, buttonBg],
+                            textColor: buttonBg.accessibleForeground,
+                            disabledBackground: isDarkMode ? Color(hex: "303B34") : Color(hex: "DCE2DB"),
+                            disabledTextColor: isDarkMode ? Color(hex: "A9B2AB") : Color(hex: "556B5F")
+                        )
+                        .padding(.horizontal, 22)
+                        .padding(.top, 6)
+
+                        // This Week (7-day matte mood stones)
+                        WeeklyMoodBubblesStrip(entries: dataManager.entries, isDark: isDarkMode)
+                            .padding(.horizontal, 22)
+                            .padding(.top, 12)
+
+                        // Always-Stacked Matte Frosted-Glass Today's Timeline Deck
                         if !todayEntries.isEmpty {
-                            VStack(alignment: .leading, spacing: 14) {
-                                // Subtle divider
-                                Divider()
-                                    .background(theme.textSecondary.opacity(0.3))
-                                    .padding(.horizontal, 20)
-                                    .padding(.vertical, 4)
-
-                                Text("Today's Timeline")
-                                    .font(.system(size: 22, design: .rounded))
-                                    .fontWeight(.bold)
-                                    .foregroundColor(theme.textPrimary)
-                                    .padding(.horizontal, 25)
-
-                                VStack(spacing: 12) {
-                                    ForEach(todayEntries) { entry in
-                                        TimelineEntryCard(
-                                            entry: entry,
-                                            isHighlighted: newEntryID == entry.id,
-                                            isDark: isDarkMode
-                                        )
-                                        .padding(.horizontal, 20)
-                                        .onTapGesture {
-                                            selectedEntry = entry
+                            let stack = stackedTodayEntries
+                            ZStack(alignment: .top) {
+                                ForEach(Array(stack.prefix(3).enumerated().reversed()), id: \.element.id) { depth, entry in
+                                    Button(action: { showingExpandedTimeline = true }) {
+                                        HStack(spacing: 10) {
+                                            Text(entry.displayEmoji)
+                                                .font(.system(size: 20))
+                                            Text("Today's Timeline")
+                                                .font(.system(.subheadline, design: .serif))
+                                                .fontWeight(.medium)
+                                                .foregroundColor(theme.textPrimary)
+                                            Spacer()
+                                            Text("\(todayEntries.count) \(todayEntries.count == 1 ? "entry" : "entries")")
+                                                .font(.system(.caption, design: .default))
+                                                .foregroundColor(theme.textSecondary)
+                                            Image(systemName: "chevron.right")
+                                                .font(.caption2.bold())
+                                                .foregroundColor(theme.textSecondary)
                                         }
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 11)
+                                        .background(
+                                            ZStack {
+                                                RoundedRectangle(cornerRadius: 15)
+                                                    .fill(.ultraThinMaterial)
+                                                RoundedRectangle(cornerRadius: 15)
+                                                    .fill((isDarkMode ? Color(hex: "242B27") : Color(hex: "FFFDF9")).opacity(0.62))
+                                                RoundedRectangle(cornerRadius: 15)
+                                                    .fill(
+                                                        LinearGradient(
+                                                            colors: [Color.white.opacity(isDarkMode ? 0.14 : 0.45), Color.clear],
+                                                            startPoint: .top,
+                                                            endPoint: .center
+                                                        )
+                                                    )
+                                                RoundedRectangle(cornerRadius: 15)
+                                                    .stroke(Color.white.opacity(isDarkMode ? 0.16 : 0.60), lineWidth: 1)
+                                            }
+                                        )
                                     }
+                                    .buttonStyle(.plain)
+                                    .padding(.horizontal, 22)
+                                    .scaleEffect(1.0 - CGFloat(depth) * 0.035, anchor: .bottom)
+                                    .offset(y: CGFloat(depth) * 5)
+                                    .opacity(depth == 0 ? 1.0 : (depth == 1 ? 0.85 : 0.65))
+                                    .zIndex(Double(10 - depth))
+                                    .allowsHitTesting(depth == 0)
                                 }
                             }
-                            .padding(.top, 0)
+                            .padding(.top, 10)
+                            .padding(.bottom, CGFloat(min(max(stack.count - 1, 0), 2)) * 5)
                         }
+
+                        Spacer(minLength: 2)
                     }
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 10)
+                    .frame(width: screenGeo.size.width, height: availH, alignment: .top)
+                    .ignoresSafeArea(.keyboard)
                 }
-                .scrollDismissesKeyboard(.interactively)
 
                 // Flying emoji overlay
                 if isAnimatingMood {
@@ -319,6 +577,8 @@ struct HomeView: View {
                     .allowsHitTesting(false)
                 }
             }
+            .blur(radius: showingReliefSheet ? 8 : 0)
+            .animation(.easeInOut(duration: 0.35), value: showingReliefSheet)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -326,6 +586,20 @@ struct HomeView: View {
                         isNoteFieldFocused = false
                     }
                 }
+            }
+            .sheet(isPresented: $showingExpandedTimeline) {
+                ExpandedTodayTimelineSheet(
+                    entries: todayEntries,
+                    isDark: isDarkMode,
+                    onSelectEntry: { entry in
+                        showingExpandedTimeline = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            selectedEntry = entry
+                        }
+                    }
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
             .sheet(item: $selectedEntry) { entry in
                 // Show entry detail sheet (same as calendar day view)
@@ -347,11 +621,11 @@ struct HomeView: View {
                 icon: "checkmark.circle.fill",
                 duration: 2.0
             )
-            .confirmationDialog("Add Photo", isPresented: $showingPhotoOptions, titleVisibility: .visible) {
+            .confirmationDialog("Add Photo or GIF", isPresented: $showingPhotoOptions, titleVisibility: .visible) {
                 Button("📷 Take Photo") {
                     showingCamera = true
                 }
-                Button("🖼️ Choose from Gallery") {
+                Button("🖼️ Photo or GIF from Gallery") {
                     showingGallery = true
                 }
                 Button("Cancel", role: .cancel) { }
@@ -359,16 +633,159 @@ struct HomeView: View {
             .sheet(isPresented: $showingCamera) {
                 CameraView(selectedImageData: $selectedPhotoData)
             }
+            .sheet(isPresented: $showingEmojiPicker) {
+                CustomEmojiPickerSheet(
+                    isDark: isDarkMode,
+                    savedEmojis: savedCustomEmojis,
+                    onSelect: { emoji in
+                        addCustomEmoji(emoji)
+                        showingEmojiPicker = false
+                        selectedSpectrumMood = nil
+                        customEmoji = emoji
+                        if selectedMood == nil {
+                            selectedMood = .neutral
+                        }
+                        spectrum.selectedMoodId = emoji
+                    },
+                    onDelete: { emoji in
+                        removeCustomEmoji(emoji)
+                    }
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showingReliefSheet) {
+                InstantReliefSheet(
+                    mood: reliefMood,
+                    isDark: isDarkMode,
+                    onSaveGratitude: { note in
+                        dataManager.addEntry(mood: .happy, customEmoji: "🙏", note: note, tags: [.relax])
+                    }
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .modifier(SheetCornerRadiusModifier(radius: 28))
+            }
+            .sheet(isPresented: $showingPlantSheet) {
+                MoodPlantGardenSheet(
+                    currentStreak: effectiveStreak,
+                    isDark: isDarkMode,
+                    debugStreakOverride: $debugStreakOverride
+                )
+                .environmentObject(dataManager)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
             .sheet(isPresented: $showingGallery) {
                 PhotoPickerView(selectedImageData: $selectedPhotoData)
+            }
+            .sheet(isPresented: $showingSpectrumCustomizer) {
+                MoodSpectrumCustomizerSheet(isDark: isDarkMode)
+            }
+            .sheet(isPresented: $showingMoreMoodsSheet) {
+                MoodOverflowPickerSheet(
+                    items: allSelectorItems,
+                    selectedId: selectedSpectrumMood?.rawValue ?? customEmoji,
+                    isDark: isDarkMode,
+                    onSelect: { item in
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        withAnimation(.easeInOut(duration: 0.5)) {
+                            if let sm = SpectrumMood(rawValue: item.id) {
+                                selectedSpectrumMood = sm
+                                selectedMood = sm.mappedMoodType
+                                customEmoji = sm.storageCustomEmoji
+                                spectrum.selectedMoodId = sm.rawValue
+                            } else {
+                                selectedSpectrumMood = nil
+                                customEmoji = item.emoji
+                                if selectedMood == nil {
+                                    selectedMood = .neutral
+                                }
+                                spectrum.selectedMoodId = item.emoji
+                            }
+                        }
+                    },
+                    onEditCustom: { emoji in
+                        showingMoreMoodsSheet = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            editingCustomEmoji = emoji
+                        }
+                    },
+                    onRemoveCustom: { emoji in
+                        removeCustomEmoji(emoji)
+                    }
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showingDetailsSheet) {
+                AddDetailsSheet(
+                    isDark: isDarkMode,
+                    selectedTags: $selectedTags,
+                    note: $note,
+                    selectedPhotoData: $selectedPhotoData,
+                    recordedAudioData: $recordedAudioData,
+                    audioDuration: $audioDuration,
+                    isRecording: $isRecording,
+                    onToggleRecording: toggleRecording,
+                    onShowPhotoOptions: {
+                        showingDetailsSheet = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            showingPhotoOptions = true
+                        }
+                    },
+                    formatDuration: formatDuration
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(item: Binding(
+                get: { editingCustomEmoji.map { EditableEmojiID(id: $0) } },
+                set: { editingCustomEmoji = $0?.id }
+            )) { item in
+                CustomMoodEditorView(emoji: item.id, isDark: isDarkMode) { profile in
+                    customEmoji = profile.emoji
+                    selectedSpectrumMood = nil
+                    if selectedMood == nil {
+                        selectedMood = .neutral
+                    }
+                    spectrum.selectedMoodId = profile.emoji
+                }
             }
             }
             .onAppear {
                 // Update current date when view appears
                 currentDate = Date()
                 setupAudioSession()
+                NotificationManager.shared.updateRecentCustomEmojis(from: dataManager.entries)
+            }
+            .onChange(of: dataManager.entries.count) { _ in
+                NotificationManager.shared.updateRecentCustomEmojis(from: dataManager.entries)
                 // Refresh profile picture in case it was updated in Settings
                 profilePictureData = UserDefaults.standard.data(forKey: "profilePicture")
+            }
+        }
+        .overlay {
+            if showingWeeklyStory {
+                WeeklyStoryView(
+                    entries: dataManager.entries,
+                    isDark: isDarkMode,
+                    onDismiss: {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                            showingWeeklyStory = false
+                        }
+                    },
+                    onStartBreathing: { mood in
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                            showingWeeklyStory = false
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            reliefMood = mood
+                            showingReliefSheet = true
+                        }
+                    }
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
             }
         }
     }
@@ -486,6 +903,166 @@ struct HomeView: View {
 
     // MARK: - Functions
 
+    private var stackedTodayEntries: [MoodEntry] {
+        let count = todayEntries.count
+        guard count > 1 else { return todayEntries }
+        let start = ((topTimelineIndex % count) + count) % count
+        return Array(todayEntries[start...]) + Array(todayEntries[..<start])
+    }
+
+    private func cycleTimeline(by delta: Int) {
+        let count = todayEntries.count
+        guard count > 1 else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
+            cardSwipeOffset = 0
+            topTimelineIndex = ((topTimelineIndex + delta) % count + count) % count
+        }
+    }
+
+    private var currentWeekIdentifier: String {
+        let cal = Calendar.current
+        let week = cal.component(.weekOfYear, from: Date())
+        let year = cal.component(.yearForWeekOfYear, from: Date())
+        return "\(year)-W\(week)"
+    }
+
+    private var shouldShowWeeklyBanner: Bool {
+        let sevenDaysAgo = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
+        let hasWeeklyEntries = dataManager.entries.contains { $0.date >= sevenDaysAgo }
+        guard hasWeeklyEntries else { return false }
+        #if DEBUG
+        return !dismissedWeeklyBannerInDebug
+        #else
+        let weekday = Calendar.current.component(.weekday, from: Date())
+        let isWeekendOrEndOfWeek = (weekday == 1 || weekday == 6 || weekday == 7)
+        return isWeekendOrEndOfWeek && lastWatchedWeeklyStoryWeek != currentWeekIdentifier
+        #endif
+    }
+
+    private func markWeeklyStoryWatched() {
+        lastWatchedWeeklyStoryWeek = currentWeekIdentifier
+    }
+
+    private var effectiveStreak: Int {
+        debugStreakOverride ?? dataManager.currentStreak
+    }
+
+    private var moodPlantStage: (emoji: String, title: String) {
+        let streak = effectiveStreak
+        if dataManager.entries.isEmpty && debugStreakOverride == nil { return ("🌱", "Seed") }
+        switch streak {
+        case 0...1: return ("🌱", "Seedling")
+        case 2...4: return ("🌿", "Sprout")
+        case 5...9: return ("🪴", "Growing")
+        case 10...20: return ("🌷", "Blooming")
+        default: return ("🌳", "Radiant")
+        }
+    }
+
+    private func spectrumOrbOffset(for index: Int) -> CGSize {
+        let offsets: [CGSize] = [
+            CGSize(width: -102, height: -52), // Amazing
+            CGSize(width: -36,  height: -74), // Happy
+            CGSize(width: 42,   height: -74), // Calm
+            CGSize(width: 106,  height: -48), // Neutral
+            CGSize(width: 112,  height: 16),  // Sad
+            CGSize(width: 68,   height: 68),  // Anxious
+            CGSize(width: -66,  height: 68),  // Angry
+            CGSize(width: -112, height: 14)   // Tired
+        ]
+        return offsets[index % offsets.count]
+    }
+
+    private func defaultMoodOffset(for index: Int) -> CGSize {
+        let offsets: [CGSize] = [
+            CGSize(width: -95, height: -34), // happy
+            CGSize(width: 0, height: -44),   // neutral
+            CGSize(width: 92, height: -28),  // sad
+            CGSize(width: -58, height: 34),  // angry
+            CGSize(width: 52, height: 34)    // sleepy
+        ]
+        return offsets[index % offsets.count]
+    }
+
+    private static func clampOutsideOrb(_ offset: CGSize, minRadius: CGFloat = 76) -> CGSize {
+        var x = min(max(offset.width, -134), 134)
+        var y = min(max(offset.height, -80), 80)
+        let dist = hypot(x, y)
+        if dist < minRadius {
+            if dist < 1 {
+                y = -minRadius
+            } else {
+                let scale = minRadius / dist
+                x *= scale
+                y *= scale
+            }
+        }
+        return CGSize(width: x, height: y)
+    }
+
+    private func customEmojiOffset(for index: Int) -> CGSize {
+        let offsets: [CGSize] = [
+            CGSize(width: -124, height: -18),
+            CGSize(width: 124,  height: -18),
+            CGSize(width: 0,    height: -78),
+            CGSize(width: 0,    height: 78),
+            CGSize(width: -92,  height: 56),
+            CGSize(width: 92,   height: 56),
+            CGSize(width: -82,  height: -68)
+        ]
+        return offsets[index % offsets.count]
+    }
+
+    private static func loadCustomEmojiOffsets() -> [String: CGSize] {
+        guard let raw = UserDefaults.standard.dictionary(forKey: "customEmojiOffsets") as? [String: [Double]] else {
+            return [:]
+        }
+        var result: [String: CGSize] = [:]
+        for (k, v) in raw where v.count == 2 {
+            result[k] = CGSize(width: v[0], height: v[1])
+        }
+        return result
+    }
+
+    private func saveCustomEmojiOffsets() {
+        var raw: [String: [Double]] = [:]
+        for (k, v) in customEmojiOffsets {
+            raw[k] = [Double(v.width), Double(v.height)]
+        }
+        UserDefaults.standard.set(raw, forKey: "customEmojiOffsets")
+    }
+
+    private func addCustomEmoji(_ emoji: String) {
+        let coreEmojis = Set(SpectrumMood.allCases.map { $0.emoji })
+        if !coreEmojis.contains(emoji) && !savedCustomEmojis.contains(emoji) {
+            let nextIndex = savedCustomEmojis.count
+            savedCustomEmojis.append(emoji)
+            UserDefaults.standard.set(savedCustomEmojis, forKey: "savedCustomEmojis")
+            if customEmojiOffsets[emoji] == nil {
+                customEmojiOffsets[emoji] = customEmojiOffset(for: nextIndex)
+                saveCustomEmojiOffsets()
+            }
+        }
+        customEmoji = emoji
+        if selectedMood == nil {
+            selectedMood = .neutral
+        }
+    }
+
+    private func removeCustomEmoji(_ emoji: String) {
+        savedCustomEmojis.removeAll { $0 == emoji }
+        UserDefaults.standard.set(savedCustomEmojis, forKey: "savedCustomEmojis")
+        customEmojiOffsets.removeValue(forKey: emoji)
+        saveCustomEmojiOffsets()
+        if customEmoji == emoji {
+            customEmoji = nil
+            if selectedMood == .neutral {
+                selectedMood = nil
+            }
+        }
+    }
+
     private func logMood() {
         guard let mood = selectedMood else { return }
 
@@ -499,6 +1076,8 @@ struct HomeView: View {
 
         // CAPTURE VALUES IMMEDIATELY to avoid race conditions
         let capturedMood = mood
+        let capturedCustomEmoji = customEmoji
+        let capturedTags = selectedTags
         let capturedNote = note
         let capturedPhotoData = selectedPhotoData
         let capturedAudioData = recordedAudioData
@@ -517,7 +1096,7 @@ struct HomeView: View {
         showingToast = true
 
         // START FLYING EMOJI ANIMATION
-        flyingEmoji = capturedMood.emoji
+        flyingEmoji = capturedCustomEmoji ?? capturedMood.emoji
         emojiOpacity = 1.0
         emojiYOffset = 0 // Start at button position
         isAnimatingMood = true
@@ -539,7 +1118,9 @@ struct HomeView: View {
             // Add the entry with captured values
             dataManager.addEntry(
                 mood: capturedMood,
+                customEmoji: capturedCustomEmoji,
                 note: capturedNote,
+                tags: capturedTags,
                 photoData: capturedPhotoData,
                 audioData: capturedAudioData,
                 audioDuration: capturedAudioData != nil ? capturedAudioDuration : nil
@@ -547,6 +1128,7 @@ struct HomeView: View {
 
             // Get the new entry ID for highlight - with safety check
             DispatchQueue.main.async {
+                topTimelineIndex = 0
                 if let newEntry = dataManager.getEntriesToday().first {
                     newEntryID = newEntry.id
 
@@ -576,10 +1158,20 @@ struct HomeView: View {
             // Clear form after button animation
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 selectedMood = nil
+                selectedSpectrumMood = nil
+                customEmoji = nil
+                spectrum.selectedMoodId = nil
+                selectedTags = []
                 note = ""
                 selectedPhotoData = nil
                 recordedAudioData = nil
                 audioDuration = 0
+
+                // Offer Instant Emotional Relief only for heavy/stressed moods (Sad / Angry)
+                if capturedMood == .sad || capturedMood == .angry {
+                    reliefMood = capturedMood
+                    showingReliefSheet = true
+                }
             }
         }
     }
@@ -671,6 +1263,241 @@ struct HomeView: View {
     }
 }
 
+// MARK: - Notification-Style Opaque Stack Card
+struct NotificationStackCard: View {
+    let entry: MoodEntry
+    let depth: Int
+    let isHighlighted: Bool
+    let isDark: Bool
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
+    private var opaqueBackground: Color {
+        if isDark {
+            switch depth {
+            case 0: return Color(hex: "1B1D33")
+            case 1: return Color(hex: "151628")
+            default: return Color(hex: "10111F")
+            }
+        } else {
+            switch depth {
+            case 0: return Color.white
+            case 1: return Color(hex: "F3EEE6")
+            default: return Color(hex: "E8E1D6")
+            }
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            MoodEmojiView(emoji: entry.displayEmoji, size: 38)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(entry.mood.name)
+                        .font(.system(.subheadline, design: .rounded))
+                        .fontWeight(.bold)
+                        .foregroundColor(theme.textPrimary)
+
+                    Spacer()
+
+                    Text("\(entry.date.timeOfDay.emoji) \(entry.formattedTime)")
+                        .font(.system(.caption2, design: .rounded))
+                        .foregroundColor(theme.textSecondary)
+                }
+
+                if !entry.note.isEmpty {
+                    Text(entry.note)
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundColor(theme.textSecondary)
+                        .lineLimit(1)
+                } else if !entry.tags.isEmpty {
+                    Text(entry.tags.map { "\($0.icon) \($0.name)" }.joined(separator: " • "))
+                        .font(.system(.caption2, design: .rounded))
+                        .foregroundColor(theme.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+
+            if let photoData = entry.resolvedPhotoData {
+                AnimatedMediaView(data: photoData, contentMode: .fill)
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+        }
+        .opacity(depth == 0 ? 1 : 0)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .background(
+            HStack(spacing: 0) {
+                Rectangle()
+                    .fill(entry.mood.color)
+                    .frame(width: 4)
+                opaqueBackground
+            }
+        )
+        .cornerRadius(18)
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(
+                    isDark
+                        ? LinearGradient(
+                            colors: [Color(hex: "00F5D4").opacity(0.45), Color(hex: "9B5DE5").opacity(0.35)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        : LinearGradient(colors: [Color(hex: "E5DFD7"), Color(hex: "E5DFD7")], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1
+                )
+        )
+        .shadow(
+            color: isHighlighted ? entry.mood.color.opacity(0.45) : Color.black.opacity(isDark ? 0.35 : 0.10),
+            radius: isHighlighted ? 12 : 8,
+            x: 0,
+            y: 4
+        )
+    }
+}
+
+// MARK: - Expanded Connected Today's Timeline Sheet (Shot 1 Style)
+struct ExpandedTodayTimelineSheet: View {
+    let entries: [MoodEntry]
+    let isDark: Bool
+    let onSelectEntry: (MoodEntry) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
+    var body: some View {
+        ZStack {
+            (isDark ? Color.darkTheme.bgDarker : Color.lightTheme.bgLight)
+                .ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("Today's Timeline")
+                        .font(.system(.title2, design: .rounded))
+                        .fontWeight(.bold)
+                        .foregroundColor(theme.textPrimary)
+
+                    Spacer()
+
+                    Text("\(entries.count) \(entries.count == 1 ? "entry" : "entries") today")
+                        .font(.system(.caption, design: .rounded))
+                        .fontWeight(.semibold)
+                        .foregroundColor(theme.textSecondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill((isDark ? Color.white : Color.black).opacity(0.08)))
+
+                    Button(action: { dismiss() }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .foregroundColor(theme.textSecondary)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                            HStack(alignment: .top, spacing: 12) {
+                                // Left time + time-of-day icon
+                                VStack(spacing: 3) {
+                                    Text(entry.formattedTime)
+                                        .font(.system(.caption2, design: .rounded))
+                                        .fontWeight(.medium)
+                                        .foregroundColor(theme.textSecondary)
+                                    Text(entry.date.timeOfDay.emoji)
+                                        .font(.system(size: 16))
+                                }
+                                .frame(width: 54)
+                                .padding(.top, 10)
+
+                                // Connected vertical timeline line + colored dot
+                                VStack(spacing: 0) {
+                                    Circle()
+                                        .fill(entry.mood.color)
+                                        .frame(width: 10, height: 10)
+                                        .padding(.top, 14)
+
+                                    if index < entries.count - 1 {
+                                        Rectangle()
+                                            .fill(theme.textSecondary.opacity(0.3))
+                                            .frame(width: 2)
+                                            .frame(maxHeight: .infinity)
+                                    }
+                                }
+                                .frame(width: 14)
+
+                                // Compact horizontal mood card
+                                Button(action: { onSelectEntry(entry) }) {
+                                    HStack(spacing: 10) {
+                                        MoodEmojiView(emoji: entry.displayEmoji, size: 34)
+
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(entry.note.isEmpty ? entry.mood.name : "\(entry.mood.name) • \(entry.note)")
+                                                .font(.system(.subheadline, design: .rounded))
+                                                .fontWeight(.semibold)
+                                                .foregroundColor(theme.textPrimary)
+                                                .lineLimit(1)
+
+                                            if !entry.tags.isEmpty {
+                                                HStack(spacing: 6) {
+                                                    ForEach(entry.tags.prefix(3)) { tag in
+                                                        Text("\(tag.icon) \(tag.name)")
+                                                            .font(.system(size: 10, design: .rounded))
+                                                            .foregroundColor(theme.textSecondary)
+                                                            .padding(.horizontal, 6)
+                                                            .padding(.vertical, 2)
+                                                            .background(Capsule().fill((isDark ? Color.white : Color.black).opacity(0.08)))
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(minLength: 0)
+
+                                        if let photoData = entry.resolvedPhotoData {
+                                            AnimatedMediaView(data: photoData, contentMode: .fill)
+                                                .frame(width: 48, height: 48)
+                                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                                        }
+                                    }
+                                    .padding(12)
+                                    .background(
+                                        HStack(spacing: 0) {
+                                            Rectangle()
+                                                .fill(entry.mood.color)
+                                                .frame(width: 3)
+                                            (isDark ? Color.white.opacity(0.08) : Color.white)
+                                        }
+                                    )
+                                    .cornerRadius(14)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .stroke(isDark ? Color.white.opacity(0.1) : Color(hex: "E5DFD7"), lineWidth: 1)
+                                    )
+                                }
+                                .padding(.bottom, 12)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 24)
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Timeline Entry Card
 
 struct TimelineEntryCard: View {
@@ -702,8 +1529,7 @@ struct TimelineEntryCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 // Mood header
                 HStack(spacing: 10) {
-                    Text(entry.mood.emoji)
-                        .font(.system(size: 40))
+                    MoodEmojiView(emoji: entry.displayEmoji, size: 42)
 
                     Text(entry.mood.name)
                         .font(.system(.body, design: .rounded))
@@ -722,18 +1548,35 @@ struct TimelineEntryCard: View {
                         .lineLimit(2)
                 }
 
-                // Photo thumbnail (if available)
-                if let photoData = entry.photoData, let uiImage = UIImage(data: photoData) {
-                    Image(uiImage: uiImage)
-                        .resizable()
-                        .scaledToFill()
+                // Tags
+                if !entry.tags.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(entry.tags) { tag in
+                                Text("\(tag.icon) \(tag.name)")
+                                    .font(.system(.caption2, design: .rounded))
+                                    .foregroundColor(theme.textSecondary)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(
+                                        Capsule()
+                                            .fill(theme.accent.opacity(0.15))
+                                    )
+                            }
+                        }
+                    }
+                }
+
+                // Photo / GIF thumbnail (if available)
+                if let photoData = entry.resolvedPhotoData {
+                    AnimatedMediaView(data: photoData, contentMode: .fill)
                         .frame(height: 120)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
 
                 // Attachments indicator (voice only, photo is shown above)
                 HStack(spacing: 12) {
-                    if entry.audioData != nil {
+                    if entry.hasAudio {
                         HStack(spacing: 4) {
                             Image(systemName: "mic.fill")
                                 .font(.system(size: 12))
@@ -793,11 +1636,16 @@ struct EntryDetailSheet: View {
     let isDark: Bool
     let onDelete: () -> Void
 
+    @EnvironmentObject var dataManager: DataManager
     @Environment(\.dismiss) var dismiss
     @State private var showingDeleteAlert = false
     @State private var audioPlayer: AVAudioPlayer?
     @State private var isPlayingAudio = false
     @State private var showingPhoto = false
+    @State private var isEditing = false
+    @State private var editedMood: MoodType = .happy
+    @State private var editedNote: String = ""
+    @State private var editedTags: [MoodTag] = []
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
@@ -825,6 +1673,26 @@ struct EntryDetailSheet: View {
 
                     Spacer()
 
+                    Button(action: {
+                        if isEditing {
+                            dataManager.updateEntry(entry, mood: editedMood, note: editedNote, tags: editedTags)
+                            dismiss()
+                        } else {
+                            editedMood = entry.mood
+                            editedNote = entry.note
+                            editedTags = entry.tags
+                            isEditing = true
+                        }
+                    }) {
+                        Text(isEditing ? "Save" : "Edit")
+                            .font(.system(.subheadline, design: .rounded))
+                            .fontWeight(.semibold)
+                            .foregroundColor(theme.accent)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(theme.accent.opacity(0.15)))
+                    }
+
                     Button(action: { dismiss() }) {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title2)
@@ -838,59 +1706,154 @@ struct EntryDetailSheet: View {
                 ScrollView {
                     VStack(spacing: 20) {
                         // Mood card
-                        HStack(spacing: 15) {
-                            Text(entry.mood.emoji)
-                                .font(.system(size: 60))
+                        if isEditing {
+                            VStack(alignment: .leading, spacing: 14) {
+                                Text("Mood")
+                                    .font(.system(.caption, design: .rounded))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(theme.textSecondary)
+                                    .textCase(.uppercase)
 
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(entry.mood.name)
-                                    .font(.system(.title, design: .rounded))
-                                    .fontWeight(.bold)
-                                    .foregroundColor(theme.textPrimary)
-                            }
+                                HStack(spacing: 8) {
+                                    ForEach(MoodType.allCases, id: \.self) { m in
+                                        Button(action: { editedMood = m }) {
+                                            VStack(spacing: 4) {
+                                                Text(m.emoji).font(.system(size: 30))
+                                                Text(m.name)
+                                                    .font(.system(.caption2, design: .rounded))
+                                                    .foregroundColor(theme.textPrimary)
+                                            }
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 8)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .fill(editedMood == m ? m.color.opacity(0.3) : Color.clear)
+                                            )
+                                        }
+                                    }
+                                }
 
-                            Spacer()
-                        }
-                        .padding(20)
-                        .background(
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(entry.mood.color.opacity(0.15))
-                        )
+                                Text("Tags")
+                                    .font(.system(.caption, design: .rounded))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(theme.textSecondary)
+                                    .textCase(.uppercase)
 
-                        // Note
-                        if !entry.note.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 8) {
+                                        ForEach(MoodTag.allCases) { tag in
+                                            let selected = editedTags.contains(tag)
+                                            Button(action: {
+                                                if selected {
+                                                    editedTags.removeAll { $0 == tag }
+                                                } else {
+                                                    editedTags.append(tag)
+                                                }
+                                            }) {
+                                                Text("\(tag.icon) \(tag.name)")
+                                                    .font(.system(.caption, design: .rounded))
+                                                    .foregroundColor(selected ? .white : theme.textSecondary)
+                                                    .padding(.horizontal, 10)
+                                                    .padding(.vertical, 6)
+                                                    .background(
+                                                        Capsule().fill(selected ? theme.accent : (isDark ? Color.white : Color.black).opacity(0.08))
+                                                    )
+                                            }
+                                        }
+                                    }
+                                }
+
                                 Text("Note")
                                     .font(.system(.caption, design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textSecondary)
                                     .textCase(.uppercase)
 
-                                Text(entry.note)
-                                    .font(.system(.body, design: .rounded))
+                                TextField("Add a note...", text: $editedNote, axis: .vertical)
+                                    .textFieldStyle(.plain)
                                     .foregroundColor(theme.textPrimary)
+                                    .padding(12)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .fill((isDark ? Color.white : Color.black).opacity(0.06))
+                                    )
+                                    .lineLimit(3...6)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(20)
                             .background(
                                 RoundedRectangle(cornerRadius: 20)
                                     .fill((isDark ? Color.white : Color.black).opacity(0.05))
                             )
+                        } else {
+                            HStack(spacing: 15) {
+                                MoodEmojiView(emoji: entry.displayEmoji, size: 64)
+
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(entry.mood.name)
+                                        .font(.system(.title, design: .rounded))
+                                        .fontWeight(.bold)
+                                        .foregroundColor(theme.textPrimary)
+
+                                    if !entry.tags.isEmpty {
+                                        ScrollView(.horizontal, showsIndicators: false) {
+                                            HStack(spacing: 6) {
+                                                ForEach(entry.tags) { tag in
+                                                    Text("\(tag.icon) \(tag.name)")
+                                                        .font(.system(.caption, design: .rounded))
+                                                        .foregroundColor(theme.textSecondary)
+                                                        .padding(.horizontal, 8)
+                                                        .padding(.vertical, 4)
+                                                        .background(
+                                                            Capsule()
+                                                                .fill(theme.accent.opacity(0.18))
+                                                        )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Spacer()
+                            }
+                            .padding(20)
+                            .background(
+                                RoundedRectangle(cornerRadius: 20)
+                                    .fill(entry.mood.color.opacity(0.15))
+                            )
+
+                            // Note
+                            if !entry.note.isEmpty {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text("Note")
+                                        .font(.system(.caption, design: .rounded))
+                                        .fontWeight(.semibold)
+                                        .foregroundColor(theme.textSecondary)
+                                        .textCase(.uppercase)
+
+                                    Text(entry.note)
+                                        .font(.system(.body, design: .rounded))
+                                        .foregroundColor(theme.textPrimary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(20)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .fill((isDark ? Color.white : Color.black).opacity(0.05))
+                                )
+                            }
                         }
 
-                        // Photo
-                        if let photoData = entry.photoData, let uiImage = UIImage(data: photoData) {
+                        // Photo / GIF
+                        if let photoData = entry.resolvedPhotoData {
                             VStack(alignment: .leading, spacing: 10) {
-                                Text("Photo")
+                                Text(photoData.isGIF ? "GIF" : "Photo")
                                     .font(.system(.caption, design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textSecondary)
                                     .textCase(.uppercase)
 
                                 Button(action: { showingPhoto = true }) {
-                                    Image(uiImage: uiImage)
-                                        .resizable()
-                                        .scaledToFill()
+                                    AnimatedMediaView(data: photoData, contentMode: .fill)
                                         .frame(height: 200)
                                         .clipShape(RoundedRectangle(cornerRadius: 16))
                                 }
@@ -898,7 +1861,7 @@ struct EntryDetailSheet: View {
                         }
 
                         // Voice recording
-                        if entry.audioData != nil {
+                        if entry.hasAudio {
                             Button(action: toggleAudio) {
                                 HStack(spacing: 12) {
                                     Image(systemName: isPlayingAudio ? "pause.circle.fill" : "play.circle.fill")
@@ -951,7 +1914,7 @@ struct EntryDetailSheet: View {
             }
         }
         .sheet(isPresented: $showingPhoto) {
-            if let photoData = entry.photoData, let uiImage = UIImage(data: photoData) {
+            if let photoData = entry.resolvedPhotoData {
                 ZStack {
                     Color.black.ignoresSafeArea()
 
@@ -966,9 +1929,7 @@ struct EntryDetailSheet: View {
                             .padding()
                         }
 
-                        Image(uiImage: uiImage)
-                            .resizable()
-                            .scaledToFit()
+                        AnimatedMediaView(data: photoData, contentMode: .fit)
 
                         Spacer()
                     }
@@ -998,7 +1959,7 @@ struct EntryDetailSheet: View {
     }
 
     private func toggleAudio() {
-        guard let audioData = entry.audioData else { return }
+        guard let audioData = entry.resolvedAudioData else { return }
 
         if isPlayingAudio {
             audioPlayer?.stop()
@@ -1026,7 +1987,1383 @@ struct EntryDetailSheet: View {
     }
 }
 
+// MARK: - Floating Mood Button (Onboarding style + optional Drag)
+private struct EditableEmojiID: Identifiable {
+    let id: String
+}
+
+struct FloatingMoodButton: View {
+    let emoji: String
+    var symbolName: String? = nil
+    let label: String?
+    let accentColor: Color
+    let isSelected: Bool
+    let baseOffset: CGSize
+    let delay: Double
+    @Binding var isAnimating: Bool
+    let isDark: Bool
+    var onDragEnd: ((CGSize) -> Void)? = nil
+    let action: () -> Void
+
+    @State private var floatY: CGFloat = 0
+    @State private var pulseScale: CGFloat = 1.0
+    @State private var dragDelta: CGSize = .zero
+    @State private var isDragging: Bool = false
+
+    var body: some View {
+        let baseView = VStack(spacing: 2) {
+            Text(emoji)
+                .font(.system(size: isSelected ? 34 : 28))
+                .frame(width: 44, height: 44)
+                .background(
+                    Circle()
+                        .fill(isSelected ? accentColor.opacity(isDark ? 0.25 : 0.22) : Color.clear)
+                        .overlay(
+                            Circle()
+                                .stroke(isSelected ? accentColor.opacity(0.75) : Color.clear, lineWidth: 1.5)
+                        )
+                )
+        }
+        .padding(6)
+        .contentShape(Rectangle())
+        .scaleEffect(isDragging ? 1.22 : (isSelected ? 1.15 : pulseScale))
+        .animation(.spring(response: 0.25, dampingFraction: 0.65), value: isSelected)
+        .animation(.spring(response: 0.2, dampingFraction: 0.7), value: isDragging)
+        .offset(
+            x: baseOffset.width + dragDelta.width,
+            y: baseOffset.height + dragDelta.height + (isDragging ? 0 : floatY)
+        )
+        .onAppear {
+            withAnimation(
+                .easeInOut(duration: 2.2)
+                .repeatForever(autoreverses: true)
+                .delay(delay)
+            ) {
+                floatY = isAnimating ? -7 : 7
+            }
+            withAnimation(
+                .easeInOut(duration: 1.8 + (delay * 0.45))
+                .repeatForever(autoreverses: true)
+                .delay(delay * 0.7)
+            ) {
+                pulseScale = isAnimating ? 1.12 : 0.94
+            }
+        }
+        .onTapGesture {
+            action()
+        }
+
+        if let onDragEnd {
+            baseView.highPriorityGesture(
+                DragGesture(minimumDistance: 4)
+                    .onChanged { value in
+                        if !isDragging {
+                            isDragging = true
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        }
+                        dragDelta = value.translation
+                    }
+                    .onEnded { value in
+                        isDragging = false
+                        let rawX = baseOffset.width + value.translation.width
+                        let rawY = baseOffset.height + value.translation.height
+                        let clamped = CGSize(
+                            width: min(max(rawX, -135), 135),
+                            height: min(max(rawY, -62), 62)
+                        )
+                        dragDelta = .zero
+                        onDragEnd(clamped)
+                    }
+            )
+        } else {
+            baseView
+        }
+    }
+}
+
+// MARK: - Custom Emoji Picker Sheet (Telegram-style Categories)
+struct CustomEmojiPickerSheet: View {
+    let isDark: Bool
+    let savedEmojis: [String]
+    let onSelect: (String) -> Void
+    let onDelete: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var typedEmoji: String = ""
+    @State private var selectedCategory: EmojiCategory = .smileys
+
+    enum EmojiCategory: String, CaseIterable {
+        case smileys = "😀 Smileys"
+        case people = "🙋 People"
+        case hearts = "❤️ Love"
+        case gestures = "🙌 Hands"
+        case activities = "⚽️ Activity"
+        case nature = "🌿 Nature"
+        case food = "☕️ Food"
+        case symbols = "✨ Vibes"
+
+        var emojis: [String] {
+            switch self {
+            case .people:
+                return [
+                    "👶","👧","🧒","👦","👩","🧑","👨","👵","🧓","👴",
+                    "🤰","🫃","🫄","🤱","👩‍🍼","🧑‍🍼","👨‍🍼",
+                    "🙋‍♀️","🙋","🙋‍♂️","💁‍♀️","💁","💁‍♂️","🙆‍♀️","🙆","🙆‍♂️",
+                    "🙅‍♀️","🙅","🙅‍♂️","🤷‍♀️","🤷","🤷‍♂️","🤦‍♀️","🤦","🤦‍♂️",
+                    "🙇‍♀️","🙇","🙇‍♂️","🧏‍♀️","🧏","🧏‍♂️","💆‍♀️","💆","💆‍♂️",
+                    "💇‍♀️","💇","💇‍♂️","🧑‍💻","👩‍⚕️","👨‍⚕️","🧑‍🎓","👩‍🍳","🧑‍🎨",
+                    "🧑‍🚀","👰","🤵","🧚","🧜‍♀️","🧝","🫂","👫","👭","👬","👪"
+                ]
+            case .smileys:
+                return [
+                    "😀","😃","😄","😁","😆","😅","🤣","😂","🙂","🙃","😉","😊",
+                    "😇","🥰","😍","🤩","😘","😗","😚","😙","🥲","😋","😛","😜",
+                    "🤪","😝","🤑","🤗","🤭","🤫","🤔","🤐","🤨","😐","😑","😶",
+                    "😏","😒","🙄","😬","😮‍💨","🤥","😌","😔","😪","🤤","😴","😷",
+                    "🤒","🤕","🤢","🤮","🤧","🥵","🥶","🥴","😵","😵‍💫","🤯","🤠",
+                    "🥳","🥸","😎","🤓","🧐","😕","😟","🙁","😮","😯","😲","😳",
+                    "🥺","😦","😧","😨","😰","😥","😢","😭","😱","😖","😣","😞",
+                    "😓","😩","😫","🥱","😤","😡","😠","🤬","😈","👿","💀","🤡"
+                ]
+            case .hearts:
+                return [
+                    "❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💔","❤️‍🔥","❤️‍🩹",
+                    "💕","💞","💓","💗","💖","💘","💝","💟","🫶","🫂","💋","💌"
+                ]
+            case .gestures:
+                return [
+                    "👍","👎","👌","🤌","🤏","✌️","🤞","🤟","🤘","🤙","👈","👉",
+                    "👆","👇","☝️","👋","🤚","🖐️","✋","🖖","👏","🙌","🤲","🙏",
+                    "🤝","💪","🦾","✍️","🤳","💃","🕺","🧘","🏃","🚶"
+                ]
+            case .activities:
+                return [
+                    "⚽️","🏀","🏈","⚾️","🎾","🏐","🎱","🏓","🏸","🥊","🥋","⛳️",
+                    "🏋️","🚴","🏊","🧗","⛷️","🏂","🎮","🎲","🎯","🎨","🎬","🎤",
+                    "🎧","🎼","🎹","🎸","📚","✈️","🚗","🏖️","🏕️","🎉","🎊","🎁"
+                ]
+            case .nature:
+                return [
+                    "☀️","🌤️","⛅️","🌥️","🌦️","🌧️","⛈️","🌩️","❄️","🌬️","🌈","⭐",
+                    "🌟","✨","⚡","🔥","💧","🌊","🌸","🌺","🌻","🌹","🌷","🌱",
+                    "🌿","🍀","🍁","🍂","🌳","🌴","🦋","🐝","🐶","🐱","🦊","🐻"
+                ]
+            case .food:
+                return [
+                    "☕️","🍵","🧋","🥤","🍷","🍸","🍹","🍺","🥂","🍾","🥐","🥯",
+                    "🥞","🧇","🍳","🍕","🍔","🍟","🌮","🍣","🍜","🍝","🥗","🍎",
+                    "🍓","🍒","🍑","🍉","🥑","🍫","🍪","🍰","🧁","🍦","🍩","🍿"
+                ]
+            case .symbols:
+                return [
+                    "💯","💢","💥","💫","💦","💨","🕳️","💤","🎵","🎶","💭","💬",
+                    "🔔","🔕","📢","💡","🔋","🪫","🔑","🔒","💎","👑","🏆","🥇",
+                    "🚀","🛸","🔮","🧿","🪬","☮️","☯️","♾️","✅","❌","❗️","❓"
+                ]
+            }
+        }
+    }
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
+    var body: some View {
+        ZStack {
+            (isDark ? Color.darkTheme.bgDarker : Color.lightTheme.bgLight)
+                .ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Add Custom Emoji")
+                        .font(.system(.title3, design: .rounded))
+                        .fontWeight(.bold)
+                        .foregroundColor(theme.textPrimary)
+                    Spacer()
+                    Button(action: { dismiss() }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .foregroundColor(theme.textSecondary)
+                    }
+                }
+
+                // Saved custom emojis with 1-tap delete
+                if !savedEmojis.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Your Saved Emojis (tap × to remove)")
+                            .font(.system(.caption2, design: .rounded))
+                            .fontWeight(.medium)
+                            .foregroundColor(theme.textSecondary)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(savedEmojis, id: \.self) { emoji in
+                                    ZStack(alignment: .topTrailing) {
+                                        Button(action: { onSelect(emoji) }) {
+                                            Text(emoji)
+                                                .font(.system(size: 28))
+                                                .frame(width: 44, height: 44)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: 12)
+                                                        .fill(theme.accent.opacity(0.18))
+                                                )
+                                        }
+
+                                        Button(action: {
+                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                            onDelete(emoji)
+                                        }) {
+                                            Image(systemName: "xmark.circle.fill")
+                                                .font(.system(size: 15))
+                                                .foregroundColor(.red)
+                                                .background(Circle().fill(Color.white))
+                                        }
+                                        .offset(x: 5, y: -5)
+                                    }
+                                    .padding(.top, 5)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Type any emoji from keyboard
+                HStack(spacing: 10) {
+                    TextField("Type or paste any emoji...", text: $typedEmoji)
+                        .textFieldStyle(.plain)
+                        .foregroundColor(theme.textPrimary)
+                        .padding(10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill((isDark ? Color.white : Color.black).opacity(0.08))
+                        )
+
+                    Button("Add") {
+                        let trimmed = typedEmoji.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if let firstChar = trimmed.first {
+                            onSelect(String(firstChar))
+                        }
+                    }
+                    .font(.system(.subheadline, design: .rounded))
+                    .fontWeight(.semibold)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(theme.accent))
+                    .disabled(typedEmoji.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+
+                // Category Tabs (Telegram-style)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(EmojiCategory.allCases, id: \.self) { category in
+                            let selected = selectedCategory == category
+                            Button(action: {
+                                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                                selectedCategory = category
+                            }) {
+                                Text(category.rawValue)
+                                    .font(.system(.caption, design: .rounded))
+                                    .fontWeight(selected ? .semibold : .regular)
+                                    .foregroundColor(selected ? .white : theme.textSecondary)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(
+                                        Capsule()
+                                            .fill(selected ? theme.accent : (isDark ? Color.white : Color.black).opacity(0.08))
+                                    )
+                            }
+                        }
+                    }
+                }
+
+                // Scrollable Emoji Grid
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 10) {
+                        ForEach(selectedCategory.emojis, id: \.self) { emoji in
+                            Button(action: {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                onSelect(emoji)
+                            }) {
+                                Text(emoji)
+                                    .font(.system(size: 30))
+                                    .frame(width: 46, height: 46)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .fill((isDark ? Color.white : Color.black).opacity(0.06))
+                                    )
+                            }
+                        }
+                    }
+                    .padding(.bottom, 16)
+                }
+            }
+            .padding(20)
+        }
+    }
+}
+
+// MARK: - Mood Plant Garden Sheet (with 21-Day Time Capsule, Gold Theme & Debug Tools)
+struct MoodPlantGardenSheet: View {
+    let currentStreak: Int
+    let isDark: Bool
+    @Binding var debugStreakOverride: Int?
+
+    @EnvironmentObject var dataManager: DataManager
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("timeCapsuleNote") private var timeCapsuleNote: String = ""
+    @AppStorage("goldRewardThemeEnabled") private var goldRewardThemeEnabled: Bool = false
+    @State private var capsuleDraft: String = ""
+    @State private var seededNotice = false
+
+    private let stages: [(emoji: String, title: String, daysLabel: String, minDays: Int)] = [
+        ("🌱", "Seedling", "0-1d", 1),
+        ("🌿", "Sprout", "2-4d", 2),
+        ("🪴", "Growing", "5-9d", 5),
+        ("🌷", "Blooming", "10-20d", 10),
+        ("🌳", "Radiant", "21+d", 21)
+    ]
+
+    private var activeStageIndex: Int {
+        switch currentStreak {
+        case 0...1: return 0
+        case 2...4: return 1
+        case 5...9: return 2
+        case 10...20: return 3
+        default: return 4
+        }
+    }
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
+    var body: some View {
+        ZStack {
+            (isDark ? Color.darkTheme.bgDarker : Color.lightTheme.bgLight)
+                .ignoresSafeArea()
+
+            VStack(spacing: 18) {
+                HStack {
+                    Text("Your Mood Plant")
+                        .font(.system(.title3, design: .rounded))
+                        .fontWeight(.bold)
+                        .foregroundColor(theme.textPrimary)
+                    Spacer()
+                    Button(action: { dismiss() }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .foregroundColor(theme.textSecondary)
+                    }
+                }
+
+                // Active stage showcase
+                VStack(spacing: 6) {
+                    Text(stages[activeStageIndex].emoji)
+                        .font(.system(size: 68))
+                        .shadow(color: currentStreak >= 21 ? Color(hex: "F2A65A").opacity(0.65) : .clear, radius: 14)
+                    Text(stages[activeStageIndex].title)
+                        .font(.system(.headline, design: .rounded))
+                        .foregroundColor(theme.textPrimary)
+                    Text("\(currentStreak)-day streak")
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundColor(currentStreak >= 21 ? Color(hex: "F2A65A") : theme.accent)
+                }
+
+                // 21-Day Habit Master Reward: Time Capsule + Gold Aura Theme
+                if currentStreak >= 21 {
+                    VStack(spacing: 10) {
+                        HStack(spacing: 10) {
+                            Text("🏆")
+                                .font(.system(size: 24))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("21-Day Habit Master Unlocked!")
+                                    .font(.system(.caption, design: .rounded))
+                                    .fontWeight(.bold)
+                                    .foregroundColor(theme.textPrimary)
+                                Text("Time Capsule + Gold Aura Theme")
+                                    .font(.system(.caption2, design: .rounded))
+                                    .foregroundColor(theme.textSecondary)
+                            }
+                            Spacer()
+                            ShareLink(
+                                item: "🌳✨ I just completed a 21-day mindfulness & mood tracking streak on MoodFlex!"
+                            ) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.caption)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                    .padding(8)
+                                    .background(Circle().fill(Color(hex: "F2A65A")))
+                            }
+                        }
+
+                        Toggle("✨ 21-Day Gold Save Button", isOn: $goldRewardThemeEnabled)
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundColor(theme.textPrimary)
+                            .tint(Color(hex: "F2A65A"))
+
+                        if !timeCapsuleNote.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("💌 Your Day-1 Time Capsule:")
+                                    .font(.system(.caption2, design: .rounded))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(Color(hex: "F2A65A"))
+                                Text("“\(timeCapsuleNote)”")
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundColor(theme.textPrimary)
+                                Text(factual21DayStats)
+                                    .font(.system(.caption2, design: .rounded))
+                                    .foregroundColor(theme.textSecondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                            .background(RoundedRectangle(cornerRadius: 10).fill((isDark ? Color.black : Color.white).opacity(0.25)))
+                        }
+                    }
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14)
+                            .fill(Color(hex: "F2A65A").opacity(0.16))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(Color(hex: "F2A65A").opacity(0.5), lineWidth: 1)
+                    )
+                } else {
+                    // Seal a Time Capsule for Day 21
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(timeCapsuleNote.isEmpty ? "💌 21-Day Time Capsule (Unlocks at Day 21)" : "🔒 Time Capsule Sealed for Day 21")
+                            .font(.system(.caption, design: .rounded))
+                            .fontWeight(.semibold)
+                            .foregroundColor(theme.textPrimary)
+
+                        if timeCapsuleNote.isEmpty {
+                            HStack(spacing: 8) {
+                                TextField("Note to your future self...", text: $capsuleDraft)
+                                    .textFieldStyle(.plain)
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundColor(theme.textPrimary)
+                                    .padding(8)
+                                    .background(RoundedRectangle(cornerRadius: 10).fill((isDark ? Color.white : Color.black).opacity(0.08)))
+
+                                Button("Seal") {
+                                    let trimmed = capsuleDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    guard !trimmed.isEmpty else { return }
+                                    timeCapsuleNote = trimmed
+                                    capsuleDraft = ""
+                                }
+                                .font(.system(.caption, design: .rounded))
+                                .fontWeight(.bold)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(theme.accent))
+                            }
+                        } else {
+                            Text("Your note is safely locked until you reach a 21-day streak.")
+                                .font(.system(.caption2, design: .rounded))
+                                .foregroundColor(theme.textSecondary)
+                        }
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill((isDark ? Color.white : Color.black).opacity(0.05)))
+                }
+
+                // All 5 stages
+                HStack(spacing: 8) {
+                    ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
+                        let isUnlocked = index <= activeStageIndex
+                        VStack(spacing: 4) {
+                            Text(stage.emoji)
+                                .font(.system(size: 26))
+                                .opacity(isUnlocked ? 1.0 : 0.3)
+                            Text(stage.title)
+                                .font(.system(size: 10, design: .rounded))
+                                .fontWeight(index == activeStageIndex ? .bold : .regular)
+                                .foregroundColor(isUnlocked ? theme.textPrimary : theme.textSecondary.opacity(0.5))
+                            Text(stage.daysLabel)
+                                .font(.system(size: 9, design: .rounded))
+                                .foregroundColor(theme.textSecondary.opacity(0.7))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(index == activeStageIndex ? theme.accent.opacity(0.2) : (isDark ? Color.white : Color.black).opacity(0.05))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(index == activeStageIndex ? theme.accent : Color.clear, lineWidth: 1.5)
+                        )
+                    }
+                }
+
+                #if DEBUG
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Debug Stage Preview")
+                            .font(.system(.caption2, design: .rounded))
+                            .fontWeight(.semibold)
+                            .foregroundColor(theme.textSecondary)
+                        Spacer()
+                        if debugStreakOverride != nil {
+                            Button("Reset") {
+                                debugStreakOverride = nil
+                            }
+                            .font(.system(.caption2, design: .rounded))
+                            .foregroundColor(theme.accent)
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        ForEach(stages, id: \.title) { stage in
+                            Button(action: {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                debugStreakOverride = stage.minDays
+                            }) {
+                                Text("\(stage.emoji) \(stage.minDays)d")
+                                    .font(.system(size: 11, design: .rounded))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(debugStreakOverride == stage.minDays ? .white : theme.textPrimary)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 6)
+                                    .background(
+                                        Capsule()
+                                            .fill(debugStreakOverride == stage.minDays ? theme.accent : (isDark ? Color.white : Color.black).opacity(0.08))
+                                    )
+                            }
+                        }
+                    }
+
+                    Button(action: {
+                        dataManager.seedMultiMonthSampleData()
+                        seededNotice = true
+                    }) {
+                        Text(seededNotice ? "✓ Seeded 6 Months of Sample Entries!" : "📅 Seed 6 Months Sample Data (for Calendar/Memories)")
+                            .font(.system(size: 11, design: .rounded))
+                            .fontWeight(.semibold)
+                            .foregroundColor(theme.accent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(theme.accent.opacity(0.14)))
+                    }
+                }
+                .padding(.top, 4)
+                #endif
+
+                Spacer()
+            }
+            .padding(22)
+        }
+    }
+
+    private var factual21DayStats: String {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -21, to: Date()) ?? Date()
+        let recent = dataManager.entries.filter { $0.date >= cutoff }
+        guard !recent.isEmpty else { return "No entries recorded in the last 21 days yet." }
+        let happyCount = recent.filter { $0.mood == .happy }.count
+        let pct = Int((Double(happyCount) / Double(recent.count)) * 100)
+        return "Real stats (21d): \(recent.count) check-ins • \(pct)% Happy"
+    }
+}
+
+private struct SheetCornerRadiusModifier: ViewModifier {
+    let radius: CGFloat
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content.presentationCornerRadius(radius)
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - Instant Emotional Relief Sheet (Box Breathing + Gratitude)
+struct InstantReliefSheet: View {
+    let mood: MoodType
+    let isDark: Bool
+    let onSaveGratitude: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var isBreathing = false
+    @State private var phaseIndex = 0
+    @State private var secondsLeft = 4
+    @State private var completedCycles = 0
+    @State private var circleScale: CGFloat = 0.72
+    @State private var phaseProgress: CGFloat = 0
+    @State private var idleWobble = false
+    @State private var breathingTimer: Timer?
+    @State private var gratitudeText = ""
+    @State private var savedGratitude = false
+    @StateObject private var oceanAudio = OceanBreathAudioEngine()
+
+    private let phases = ["Breathe in", "Hold", "Breathe out", "Hold"]
+
+    private var companionEmoji: String {
+        if !isBreathing && completedCycles >= 3 {
+            return "😊"
+        }
+        if !isBreathing && completedCycles == 0 {
+            return "🥹"
+        }
+        if completedCycles >= 2 { return "😊" }
+        if completedCycles >= 1 { return "😌" }
+        switch phaseIndex {
+        case 0, 1: return "😌"
+        default: return "😊"
+        }
+    }
+
+    private var companionMessage: String {
+        if !isBreathing && completedCycles >= 3 {
+            return "Well done"
+        }
+        if !isBreathing && completedCycles == 0 {
+            return "Let's breathe together"
+        }
+        return phases[phaseIndex]
+    }
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
+    // Matte Scandinavian Sage Palette
+    private var reliefBgColor: Color { isDark ? Color(hex: "18201C") : Color(hex: "F3F6F2") }
+    private var reliefCircleColor: Color { isDark ? Color(hex: "28362F") : Color(hex: "D1E2D6") }
+    private var reliefRingColor: Color { Color(hex: "83A995") }
+    private var reliefTextColor: Color { isDark ? Color(hex: "E6EFE9") : Color(hex: "354C40") }
+    private var reliefSecondaryText: Color { isDark ? Color(hex: "9EB8AC") : Color(hex: "5E7669") }
+    private var reliefInactiveDot: Color { isDark ? Color(hex: "36443D") : Color(hex: "D3DDD6") }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            if !isBreathing {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Take a Gentle Moment")
+                            .font(.system(.headline, design: .serif))
+                            .fontWeight(.medium)
+                            .foregroundColor(reliefTextColor)
+                        Text("Reset after feeling \(mood.name.lowercased())")
+                            .font(.system(.caption, design: .default))
+                            .foregroundColor(reliefSecondaryText)
+                    }
+                    Spacer(minLength: 8)
+                    Button(action: { stopBreathing(); dismiss() }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title2)
+                            .foregroundColor(reliefSecondaryText)
+                    }
+                }
+                .padding(.top, 26)
+            } else {
+                Spacer(minLength: 14)
+            }
+
+            // 1. Large Animated Circle + Clay Emoji
+            ZStack {
+                Circle()
+                    .fill(reliefCircleColor)
+                    .frame(width: 140, height: 140)
+                    .scaleEffect(circleScale)
+
+                Circle()
+                    .stroke(reliefRingColor.opacity(0.28), lineWidth: 2)
+                    .frame(width: 140, height: 140)
+                    .scaleEffect(circleScale)
+
+                if isBreathing {
+                    Circle()
+                        .trim(from: 0, to: phaseProgress)
+                        .stroke(reliefRingColor, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                        .frame(width: 140, height: 140)
+                        .rotationEffect(.degrees(-90))
+                        .scaleEffect(circleScale)
+                }
+
+                MoodEmojiView(emoji: companionEmoji, size: 68)
+                    .scaleEffect(isBreathing ? (0.86 + circleScale * 0.22) : 1.0)
+                    .rotationEffect(.degrees(!isBreathing && idleWobble ? -3 : (!isBreathing ? 3 : 0)))
+                    .animation(.easeInOut(duration: 0.45), value: companionEmoji)
+            }
+            .frame(height: isBreathing ? 156 : 124)
+            .onTapGesture {
+                isBreathing ? stopBreathing() : startBreathing()
+            }
+
+            // 2. Single Clean Phrase right below the emoji (no background, no pill, no countdown)
+            Text(companionMessage)
+                .font(.system(size: 22, weight: .regular, design: .serif))
+                .foregroundColor(reliefTextColor)
+                .animation(.easeInOut(duration: 0.3), value: companionMessage)
+
+            if isBreathing {
+                // 3. Three Small Progress Dots (7pt)
+                HStack(spacing: 10) {
+                    ForEach(0..<3, id: \.self) { idx in
+                        Circle()
+                            .fill(idx <= completedCycles ? reliefRingColor : reliefInactiveDot)
+                            .frame(width: 7, height: 7)
+                            .animation(.easeInOut(duration: 0.3), value: completedCycles)
+                    }
+                }
+                .padding(.top, 2)
+
+                // 4. Minimal Pause / Play Icon Button
+                Button(action: { stopBreathing() }) {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundColor(reliefTextColor.opacity(0.75))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .accessibilityLabel("Pause breathing")
+
+                Spacer(minLength: 8)
+            } else {
+                Button(action: { startBreathing() }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 13))
+                        Text(completedCycles >= 3 ? "Breathe Again" : "Breathe Together")
+                            .font(.system(.subheadline, design: .default))
+                            .fontWeight(.semibold)
+                    }
+                    .foregroundColor(reliefBgColor)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 11)
+                    .background(Capsule().fill(reliefRingColor))
+                }
+                .padding(.top, 2)
+
+                Spacer(minLength: 0)
+
+                Divider()
+                    .background(reliefSecondaryText.opacity(0.22))
+                    .padding(.vertical, 2)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Or note one small good thing today:")
+                        .font(.system(.caption, design: .default))
+                        .foregroundColor(reliefSecondaryText)
+
+                    HStack(spacing: 8) {
+                        TextField(
+                            "",
+                            text: $gratitudeText,
+                            prompt: Text("I'm grateful for...").foregroundColor(reliefSecondaryText.opacity(0.75))
+                        )
+                        .textFieldStyle(.plain)
+                        .foregroundColor(reliefTextColor)
+                        .padding(10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(reliefCircleColor.opacity(0.65))
+                        )
+
+                        Button(savedGratitude ? "Saved ✓" : "Save") {
+                            let trimmed = gratitudeText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !trimmed.isEmpty else { return }
+                            onSaveGratitude(trimmed)
+                            savedGratitude = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                stopBreathing()
+                                dismiss()
+                            }
+                        }
+                        .font(.system(.caption, design: .default))
+                        .fontWeight(.semibold)
+                        .foregroundColor(reliefBgColor)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(reliefRingColor))
+                        .disabled(gratitudeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(reliefBgColor.ignoresSafeArea())
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) {
+                idleWobble = true
+            }
+        }
+        .onDisappear {
+            stopBreathing()
+        }
+    }
+
+    private func startBreathing() {
+        stopBreathing()
+        if completedCycles >= 3 { completedCycles = 0 }
+        isBreathing = true
+        phaseIndex = 0
+        secondsLeft = 4
+        oceanAudio.start()
+        animatePhase()
+
+        breathingTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
+            if secondsLeft > 1 {
+                secondsLeft -= 1
+            } else {
+                let next = (phaseIndex + 1) % phases.count
+                if next == 0 {
+                    completedCycles += 1
+                    if completedCycles >= 3 {
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        stopBreathing()
+                        return
+                    }
+                }
+                phaseIndex = next
+                secondsLeft = 4
+                animatePhase()
+            }
+        }
+    }
+
+    private func animatePhase() {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        oceanAudio.setPhase(phaseIndex)
+        phaseProgress = 0
+        withAnimation(.linear(duration: 4.0)) {
+            phaseProgress = 1.0
+        }
+        withAnimation(.easeInOut(duration: 3.9)) {
+            switch phaseIndex {
+            case 0, 1: circleScale = 1.12
+            default: circleScale = 0.72
+            }
+        }
+    }
+
+    private func stopBreathing() {
+        isBreathing = false
+        oceanAudio.stop()
+        breathingTimer?.invalidate()
+        breathingTimer = nil
+        phaseProgress = 0
+        secondsLeft = 4
+        withAnimation(.easeOut(duration: 0.3)) {
+            circleScale = 0.72
+        }
+    }
+}
+
+// MARK: - Interactive Weekly Mood Story (Centered Floating Card over Dimmed Page)
+struct WeeklyStoryView: View {
+    let entries: [MoodEntry]
+    let isDark: Bool
+    let onDismiss: () -> Void
+    let onStartBreathing: (MoodType) -> Void
+
+    @State private var isOrbiting = true
+    @State private var orbitAngle: Double = 0
+    @State private var revealStage: Int = 0
+    @State private var orbitTimer: Timer?
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
+    private var weekEntries: [MoodEntry] {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
+        return entries.filter { $0.date >= cutoff }
+    }
+
+    private var orbitEmojis: [String] {
+        let unique = Array(weekEntries.prefix(10).map(\.displayEmoji))
+        return unique.isEmpty ? ["😊", "😐", "😔", "😡", "😴"] : unique
+    }
+
+    private var dominantMoodInfo: (mood: MoodType, emoji: String, count: Int) {
+        guard !weekEntries.isEmpty else { return (.neutral, "😐", 0) }
+        var counts: [MoodType: Int] = [:]
+        for e in weekEntries { counts[e.mood, default: 0] += 1 }
+        let top = counts.max { $0.value < $1.value }?.key ?? .neutral
+        let topCustom = weekEntries.first { $0.mood == top }?.displayEmoji ?? top.emoji
+        return (top, topCustom, counts[top] ?? 0)
+    }
+
+    private var topTagInfo: (tag: MoodTag, count: Int)? {
+        var counts: [MoodTag: Int] = [:]
+        for e in weekEntries {
+            for t in e.tags { counts[t, default: 0] += 1 }
+        }
+        guard let best = counts.max(by: { $0.value < $1.value }), best.value >= 2 else { return nil }
+        return (best.key, best.value)
+    }
+
+    private var shortSuggestion: String {
+        switch dominantMoodInfo.mood {
+        case .sad, .angry:
+            return "Take 1 min to breathe & reset"
+        case .sleepy:
+            return "Rest earlier tonight"
+        case .happy, .neutral:
+            if let tag = topTagInfo?.tag {
+                return "Keep doing \(tag.icon) \(tag.name)"
+            }
+            return "Keep your daily rhythm"
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            // Softly frosted Home page underneath — tap anywhere outside to dismiss
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .opacity(0.65)
+                .overlay(Color.black.opacity(isDark ? 0.28 : 0.15))
+                .ignoresSafeArea()
+                .onTapGesture {
+                    stopOrbit()
+                    onDismiss()
+                }
+
+            // Centered Floating Card
+            VStack(spacing: 18) {
+                HStack {
+                    Spacer()
+                    Text("✨ Weekly Story")
+                        .font(.system(.subheadline, design: .rounded))
+                        .fontWeight(.bold)
+                        .foregroundColor(theme.accent)
+                    Spacer()
+                }
+
+                if isOrbiting {
+                    // Horizontal 3D-style Circular Emoji Carousel
+                    ZStack {
+                        ForEach(Array(orbitEmojis.enumerated()), id: \.offset) { idx, emoji in
+                            let step = (2.0 * .pi) / Double(max(orbitEmojis.count, 1))
+                            let angle = orbitAngle + Double(idx) * step
+                            let x = cos(angle) * 105
+                            let depth = sin(angle) // -1 (back) to +1 (front)
+                            let scale = 0.6 + ((depth + 1.0) / 2.0) * 0.65
+                            let opacity = 0.35 + ((depth + 1.0) / 2.0) * 0.65
+
+                            MoodEmojiView(emoji: emoji, size: 54)
+                                .scaleEffect(scale)
+                                .opacity(opacity)
+                                .offset(x: x, y: depth * 14)
+                                .zIndex(depth)
+                        }
+                    }
+                    .frame(height: 160)
+                } else {
+                    let top = dominantMoodInfo
+                    VStack(spacing: 16) {
+                        // Stage 1: Dominant Emoji Zoom-In
+                        ZStack {
+                            Circle()
+                                .fill(top.mood.color.opacity(0.32))
+                                .frame(width: 130, height: 130)
+                                .blur(radius: 18)
+
+                            MoodEmojiView(emoji: top.emoji, size: 88)
+                                .scaleEffect(revealStage >= 1 ? 1.0 : 0.3)
+                                .opacity(revealStage >= 1 ? 1.0 : 0)
+                        }
+
+                        // Stage 1: Short Headline
+                        if revealStage >= 1 {
+                            Text("Mostly \(top.mood.name) • \(top.count)/\(weekEntries.count)")
+                                .font(.system(.title3, design: .rounded))
+                                .fontWeight(.bold)
+                                .foregroundColor(theme.textPrimary)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+
+                        // Stage 2: Short Suggestion Pill (one by one)
+                        if revealStage >= 2 {
+                            Text(shortSuggestion)
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
+                                .foregroundColor(theme.accent)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .background(Capsule().fill(theme.accent.opacity(0.16)))
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+
+                        // Stage 3: Action CTA + Replay
+                        if revealStage >= 3 {
+                            VStack(spacing: 12) {
+                                if top.mood == .sad || top.mood == .angry || top.mood == .sleepy {
+                                    Button(action: { onStartBreathing(top.mood) }) {
+                                        Label("Start 1-Min Breathing", systemImage: "wind")
+                                            .font(.system(.subheadline, design: .rounded))
+                                            .fontWeight(.bold)
+                                            .foregroundColor(isDark ? Color(hex: "0B0B14") : .white)
+                                            .padding(.horizontal, 24)
+                                            .padding(.vertical, 11)
+                                            .background(Capsule().fill(theme.accent))
+                                    }
+                                } else {
+                                    ShareLink(item: "\(top.emoji) Mostly \(top.mood.name) this week (\(top.count)/\(weekEntries.count)) on MoodFlex!") {
+                                        Label("Share", systemImage: "square.and.arrow.up")
+                                            .font(.system(.subheadline, design: .rounded))
+                                            .fontWeight(.bold)
+                                            .foregroundColor(isDark ? Color(hex: "0B0B14") : .white)
+                                            .padding(.horizontal, 28)
+                                            .padding(.vertical, 11)
+                                            .background(Capsule().fill(theme.accent))
+                                    }
+                                }
+                            }
+                            .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                        }
+                    }
+                }
+            }
+            .padding(22)
+            .frame(maxWidth: 340)
+            .background(
+                RoundedRectangle(cornerRadius: 26)
+                    .fill(isDark ? Color(hex: "16182A").opacity(0.96) : Color.white)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 26)
+                            .stroke(
+                                LinearGradient(
+                                    colors: [Color(hex: "00F5D4").opacity(0.55), Color(hex: "9B5DE5").opacity(0.45)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1.5
+                            )
+                    )
+                    .shadow(color: Color(hex: "9B5DE5").opacity(0.35), radius: 24, x: 0, y: 10)
+            )
+            .padding(.horizontal, 24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            startOrbit()
+        }
+        .onDisappear {
+            stopOrbit()
+        }
+    }
+
+    private func startOrbit() {
+        stopOrbit()
+        isOrbiting = true
+        orbitAngle = 0
+        revealStage = 0
+
+        var elapsed = 0.0
+        orbitTimer = Timer.scheduledTimer(withTimeInterval: 0.03, repeats: true) { timer in
+            elapsed += 0.03
+            orbitAngle += 0.085
+            if elapsed >= 2.2 {
+                timer.invalidate()
+                orbitTimer = nil
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.68)) {
+                    isOrbiting = false
+                    revealStage = 1
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) {
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
+                        revealStage = 2
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation(.easeOut(duration: 0.35)) {
+                        revealStage = 3
+                    }
+                }
+            }
+        }
+    }
+
+    private func stopOrbit() {
+        orbitTimer?.invalidate()
+        orbitTimer = nil
+    }
+}
+
 #Preview {
     HomeView()
         .environmentObject(DataManager())
+}
+
+
+// MARK: - Add Details Bottom Sheet (Activities, Note, Photo, Voice)
+struct AddDetailsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let isDark: Bool
+    @Binding var selectedTags: [MoodTag]
+    @Binding var note: String
+    @Binding var selectedPhotoData: Data?
+    @Binding var recordedAudioData: Data?
+    @Binding var audioDuration: TimeInterval
+    @Binding var isRecording: Bool
+    let onToggleRecording: () -> Void
+    let onShowPhotoOptions: () -> Void
+    let formatDuration: (TimeInterval) -> String
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                (isDark ? Color(hex: "191E1C") : Color(hex: "F7F5F0"))
+                    .ignoresSafeArea()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        // Activities / Influence Tags
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("What's influencing your mood?")
+                                .font(.system(.subheadline, design: .serif))
+                                .fontWeight(.medium)
+                                .foregroundColor(theme.textPrimary)
+
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 8)], spacing: 8) {
+                                ForEach(MoodTag.allCases) { tag in
+                                    let isSelected = selectedTags.contains(tag)
+                                    Button(action: {
+                                        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                                        if isSelected {
+                                            selectedTags.removeAll { $0 == tag }
+                                        } else {
+                                            selectedTags.append(tag)
+                                        }
+                                    }) {
+                                        HStack(spacing: 5) {
+                                            Text(tag.icon)
+                                                .font(.system(size: 14))
+                                            Text(tag.name)
+                                                .font(.system(.caption, design: .default))
+                                                .fontWeight(isSelected ? .semibold : .regular)
+                                                .lineLimit(1)
+                                        }
+                                        .foregroundColor(isSelected ? tag.pillColor.accessibleForeground : theme.textSecondary)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 9)
+                                        .padding(.horizontal, 8)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 12)
+                                                .fill(isSelected ? tag.pillColor : tag.pillColor.opacity(isDark ? 0.14 : 0.16))
+                                        )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 12)
+                                                .stroke(isSelected ? tag.pillColor : tag.pillColor.opacity(0.28), lineWidth: 1)
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+
+                        // Telegram-style Unified Note + Camera + Voice Bar
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Note & Attachments")
+                                .font(.system(.subheadline, design: .serif))
+                                .fontWeight(.medium)
+                                .foregroundColor(theme.textPrimary)
+
+                            HStack(alignment: .center, spacing: 8) {
+                                TextField(
+                                    "",
+                                    text: $note,
+                                    prompt: Text("Write a few thoughts...").foregroundColor(theme.textSecondary.opacity(0.75)),
+                                    axis: .vertical
+                                )
+                                .lineLimit(1...5)
+                                .foregroundColor(theme.textPrimary)
+                                .padding(.leading, 4)
+
+                                Button(action: onShowPhotoOptions) {
+                                    Image(systemName: selectedPhotoData != nil ? "camera.fill" : "camera")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(selectedPhotoData != nil ? theme.accent : theme.textSecondary)
+                                        .frame(width: 36, height: 36)
+                                }
+
+                                Button(action: onToggleRecording) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: isRecording ? "stop.circle.fill" : (recordedAudioData != nil ? "waveform" : "mic"))
+                                            .font(.system(size: 18))
+                                            .foregroundColor(isRecording ? .red : (recordedAudioData != nil ? theme.accent : theme.textSecondary))
+                                        if isRecording {
+                                            Text(formatDuration(audioDuration))
+                                                .font(.system(size: 11, design: .default).monospacedDigit())
+                                                .foregroundColor(.red)
+                                        }
+                                    }
+                                    .frame(minWidth: 36, minHeight: 36)
+                                }
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .stroke(isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7"), lineWidth: 1)
+                                    )
+                            )
+
+                            if let photoData = selectedPhotoData, let uiImage = UIImage(data: photoData) {
+                                HStack(spacing: 10) {
+                                    Image(uiImage: uiImage)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 44, height: 44)
+                                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    Text("Photo attached")
+                                        .font(.system(.caption, design: .default))
+                                        .foregroundColor(theme.textPrimary)
+                                    Spacer()
+                                    Button(action: { selectedPhotoData = nil }) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundColor(theme.textSecondary)
+                                    }
+                                }
+                                .padding(10)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
+                                )
+                            }
+
+                            if recordedAudioData != nil {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "waveform")
+                                        .foregroundColor(theme.accent)
+                                    Text("Voice note (\(formatDuration(audioDuration)))")
+                                        .font(.system(.caption, design: .default))
+                                        .foregroundColor(theme.textPrimary)
+                                    Spacer()
+                                    Button(action: {
+                                        recordedAudioData = nil
+                                        audioDuration = 0
+                                    }) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundColor(theme.textSecondary)
+                                    }
+                                }
+                                .padding(10)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
+                                )
+                            }
+                        }
+                    }
+                    .padding(20)
+                }
+            }
+            .navigationTitle("Add Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
+        }
+    }
+}
+
+
+// MARK: - Real-Time Synthesized Ocean Waves + Breathing Sound Engine
+final class OceanBreathAudioEngine: ObservableObject {
+    private var engine: AVAudioEngine?
+    private var sourceNode: AVAudioSourceNode?
+    private var targetGain: Float = 0.08
+    private var currentGain: Float = 0.0
+    private var filterAlpha: Float = 0.04
+    private var lastSample: Float = 0.0
+    private var b0: Float = 0, b1: Float = 0, b2: Float = 0
+
+    func start() {
+        stop()
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            print("Ocean audio session error: \(error)")
+        }
+
+        let audioEngine = AVAudioEngine()
+        let format = audioEngine.outputNode.inputFormat(forBus: 0)
+        let sampleRate = Float(format.sampleRate > 0 ? format.sampleRate : 44100)
+        guard let monoFormat = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1) else { return }
+
+        let node = AVAudioSourceNode { [weak self] _, _, frameCount, audioBufferList -> OSStatus in
+            guard let self = self else { return noErr }
+            let ablPointer = UnsafeMutableAudioBufferListPointer(audioBufferList)
+            let gainStep = (self.targetGain - self.currentGain) / max(Float(frameCount), 1.0)
+
+            for frame in 0..<Int(frameCount) {
+                self.currentGain += gainStep * 0.08
+                // Pink-ish noise for warm ocean surf + airy breath
+                let white = Float.random(in: -1...1)
+                self.b0 = 0.99765 * self.b0 + white * 0.0990460
+                self.b1 = 0.96300 * self.b1 + white * 0.2965164
+                self.b2 = 0.57000 * self.b2 + white * 1.0526913
+                let pink = (self.b0 + self.b1 + self.b2 + white * 0.1848) * 0.05
+
+                // Gentle low-pass smoothing that opens on inhale and softens on exhale
+                self.lastSample += self.filterAlpha * (pink - self.lastSample)
+                let sample = max(-0.4, min(0.4, self.lastSample * self.currentGain))
+
+                for buf in ablPointer {
+                    let ptr = buf.mData?.assumingMemoryBound(to: Float.self)
+                    ptr?[frame] = sample
+                }
+            }
+            return noErr
+        }
+
+        audioEngine.attach(node)
+        audioEngine.connect(node, to: audioEngine.mainMixerNode, format: monoFormat)
+        do {
+            try audioEngine.start()
+            self.engine = audioEngine
+            self.sourceNode = node
+        } catch {
+            print("Ocean audio start error: \(error)")
+        }
+    }
+
+    func setPhase(_ phaseIndex: Int) {
+        switch phaseIndex {
+        case 0: // Breathe in -> ocean wave swells + gentle airy inhale
+            targetGain = 0.34
+            filterAlpha = 0.075
+        case 1: // Hold -> calm steady surf
+            targetGain = 0.16
+            filterAlpha = 0.035
+        case 2: // Breathe out -> warm receding wave exhale
+            targetGain = 0.26
+            filterAlpha = 0.045
+        default: // Hold -> quiet stillness
+            targetGain = 0.10
+            filterAlpha = 0.025
+        }
+    }
+
+    func stop() {
+        engine?.stop()
+        if let node = sourceNode {
+            engine?.detach(node)
+        }
+        sourceNode = nil
+        engine = nil
+        currentGain = 0
+    }
 }

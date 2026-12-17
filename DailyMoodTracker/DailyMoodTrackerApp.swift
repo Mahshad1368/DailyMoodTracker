@@ -7,15 +7,23 @@
 
 import SwiftUI
 import UserNotifications
+import LocalAuthentication
 
 @main
 struct DailyMoodTrackerApp: App {
     @StateObject private var dataManager = DataManager()
     @StateObject private var notificationManager = NotificationManager.shared
-    @State private var hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
+    @State private var hasCompletedOnboarding = CommandLine.arguments.contains("-resetOnboarding")
+        ? false
+        : UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
+    @AppStorage("biometricLockEnabled") private var biometricLockEnabled: Bool = false
+    @State private var isUnlocked = false
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        if CommandLine.arguments.contains("-resetCustomEmojis") {
+            UserDefaults.standard.removeObject(forKey: "savedCustomEmojis")
+        }
         // Set up notification delegate (DataManager will be connected in onAppear)
         setupNotificationDelegate()
     }
@@ -23,19 +31,40 @@ struct DailyMoodTrackerApp: App {
     var body: some Scene {
         WindowGroup {
             if hasCompletedOnboarding {
-                MainTabView()
-                    .environmentObject(dataManager)
-                    .environmentObject(notificationManager)
-                    .onAppear {
-                        // CRITICAL: Connect the SAME DataManager instance to NotificationManager
-                        // This ensures moods logged from notifications appear in the app
-                        notificationManager.setDataManager(dataManager)
+                ZStack {
+                    MainTabView()
+                        .environmentObject(dataManager)
+                        .environmentObject(notificationManager)
+                        .onAppear {
+                            // CRITICAL: Connect the SAME DataManager instance to NotificationManager
+                            // This ensures moods logged from notifications appear in the app
+                            notificationManager.setDataManager(dataManager)
 
-                        // Clear badge when app opens
-                        clearNotificationBadge()
+                            // Clear badge when app opens
+                            clearNotificationBadge()
 
-                        print("✅ NotificationManager connected to DataManager")
+                            if biometricLockEnabled && !isUnlocked {
+                                authenticate()
+                            } else {
+                                isUnlocked = true
+                            }
+
+                            print("✅ NotificationManager connected to DataManager")
+                        }
+
+                    if biometricLockEnabled && !isUnlocked {
+                        BiometricLockView(onUnlock: authenticate)
+                            .transition(.opacity)
                     }
+                    if notificationManager.shouldOpenWeeklyStory {
+                        WeeklyStoryView(
+                            entries: dataManager.entries,
+                            isDark: UserDefaults.standard.object(forKey: "darkModeEnabled") as? Bool ?? true,
+                            onDismiss: { notificationManager.shouldOpenWeeklyStory = false },
+                            onStartBreathing: { _ in notificationManager.shouldOpenWeeklyStory = false }
+                        )
+                    }
+                }
             } else {
                 OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
                     .onAppear {
@@ -48,6 +77,11 @@ struct DailyMoodTrackerApp: App {
             if newPhase == .active {
                 // Clear badge when app becomes active (opened from notification or foreground)
                 clearNotificationBadge()
+                if biometricLockEnabled && !isUnlocked {
+                    authenticate()
+                }
+            } else if newPhase == .background && biometricLockEnabled {
+                isUnlocked = false
             }
         }
     }
@@ -57,6 +91,25 @@ struct DailyMoodTrackerApp: App {
         // Set NotificationManager as the delegate for handling notification actions
         UNUserNotificationCenter.current().delegate = NotificationManager.shared
         print("✅ Notification delegate configured")
+    }
+
+    private func authenticate() {
+        let context = LAContext()
+        var error: NSError?
+
+        if context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
+            context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock your MoodFlex journal") { success, _ in
+                DispatchQueue.main.async {
+                    if success {
+                        withAnimation {
+                            isUnlocked = true
+                        }
+                    }
+                }
+            }
+        } else {
+            isUnlocked = true
+        }
     }
 
     private func clearNotificationBadge() {
@@ -72,29 +125,58 @@ struct DailyMoodTrackerApp: App {
 
 // MARK: - Main Tab View
 struct MainTabView: View {
+    @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
+    @ObservedObject private var themeManager = MoodThemeManager.shared
+
     init() {
-        // Configure tab bar appearance for dark theme
+        let dark = UserDefaults.standard.object(forKey: "darkModeEnabled") as? Bool ?? true
+        configureTabBar(isDark: dark, accent: dark ? Color.darkTheme.accent : Color.lightTheme.accent)
+    }
+
+    private func configureTabBar(isDark: Bool, accent: Color) {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(Color.darkTheme.bgDarker)
+        appearance.backgroundColor = UIColor(MoodThemeManager.shared.activeBackgroundColor(isDark: isDark))
 
-        // Unselected tab color
-        appearance.stackedLayoutAppearance.normal.iconColor = UIColor(Color.darkTheme.textSecondary)
-        appearance.stackedLayoutAppearance.normal.titleTextAttributes = [
-            .foregroundColor: UIColor(Color.darkTheme.textSecondary)
-        ]
+        let normalColor = UIColor(isDark ? Color(hex: "A9B2AB") : Color(hex: "686C68"))
+        let selectedColor = UIColor(accent)
 
-        // Selected tab color
-        appearance.stackedLayoutAppearance.selected.iconColor = UIColor(Color.darkTheme.accent)
-        appearance.stackedLayoutAppearance.selected.titleTextAttributes = [
-            .foregroundColor: UIColor(Color.darkTheme.accent)
-        ]
+        appearance.stackedLayoutAppearance.normal.iconColor = normalColor
+        appearance.stackedLayoutAppearance.normal.titleTextAttributes = [.foregroundColor: normalColor]
+
+        appearance.stackedLayoutAppearance.selected.iconColor = selectedColor
+        appearance.stackedLayoutAppearance.selected.titleTextAttributes = [.foregroundColor: selectedColor]
 
         UITabBar.appearance().standardAppearance = appearance
         UITabBar.appearance().scrollEdgeAppearance = appearance
+
+        // Update already-mounted UITabBar instances immediately on Light <-> Dark toggle
+        DispatchQueue.main.async {
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                for window in scene.windows {
+                    Self.updateTabBars(in: window.rootViewController, appearance: appearance, tint: selectedColor)
+                }
+            }
+        }
+    }
+
+    private static func updateTabBars(in vc: UIViewController?, appearance: UITabBarAppearance, tint: UIColor) {
+        guard let vc else { return }
+        if let tabVC = vc as? UITabBarController {
+            tabVC.tabBar.standardAppearance = appearance
+            tabVC.tabBar.scrollEdgeAppearance = appearance
+            tabVC.tabBar.tintColor = tint
+        }
+        for child in vc.children {
+            updateTabBars(in: child, appearance: appearance, tint: tint)
+        }
+        if let presented = vc.presentedViewController {
+            updateTabBars(in: presented, appearance: appearance, tint: tint)
+        }
     }
 
     var body: some View {
+        let activeAccent = themeManager.activeAccent(isDark: isDarkMode)
         TabView {
             HomeView()
                 .tabItem {
@@ -111,7 +193,43 @@ struct MainTabView: View {
                     Label("Insights", systemImage: "chart.bar.fill")
                 }
         }
-        .tint(Color.darkTheme.accent) // Purple accent for selected tab
+        .tint(activeAccent)
+        .preferredColorScheme(isDarkMode ? .dark : .light)
+        .onChange(of: isDarkMode) { newValue in
+            configureTabBar(isDark: newValue, accent: themeManager.activeAccent(isDark: newValue))
+        }
+        .onChange(of: themeManager.selectedMoodId) { _ in
+            configureTabBar(isDark: isDarkMode, accent: themeManager.activeAccent(isDark: isDarkMode))
+        }
+    }
+}
+
+// MARK: - Biometric Lock Overlay
+struct BiometricLockView: View {
+    let onUnlock: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.darkTheme.bgDarker.ignoresSafeArea()
+            VStack(spacing: 20) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.system(size: 56))
+                    .foregroundColor(Color.darkTheme.accent)
+                Text("MoodFlex is Locked")
+                    .font(.system(.title2, design: .rounded))
+                    .fontWeight(.bold)
+                    .foregroundColor(Color.darkTheme.textPrimary)
+                Button(action: onUnlock) {
+                    Label("Unlock with Face ID", systemImage: "faceid")
+                        .font(.system(.body, design: .rounded))
+                        .fontWeight(.semibold)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 12)
+                        .background(Capsule().fill(Color.darkTheme.accent))
+                }
+            }
+        }
     }
 }
 

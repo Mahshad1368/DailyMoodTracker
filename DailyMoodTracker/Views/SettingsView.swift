@@ -14,6 +14,8 @@ struct SettingsView: View {
     @EnvironmentObject var notificationManager: NotificationManager
     @Environment(\.dismiss) var dismiss
     @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
+    @State private var showingSpectrumCustomizer = false
+    @AppStorage("biometricLockEnabled") private var biometricLockEnabled: Bool = false
 
     // User preferences
     @State private var userName: String = UserDefaults.standard.string(forKey: "userName") ?? "User"
@@ -28,7 +30,7 @@ struct SettingsView: View {
         return Calendar.current.date(from: components) ?? Date()
     }()
     @State private var appearanceMode: AppearanceMode = {
-        let isDark = UserDefaults.standard.bool(forKey: "darkModeEnabled")
+        let isDark = UserDefaults.standard.object(forKey: "darkModeEnabled") as? Bool ?? true
         return isDark ? .dark : .light
     }()
 
@@ -55,29 +57,29 @@ struct SettingsView: View {
             DarkThemeBackground(isDark: isDarkMode)
 
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: 12) {
                     // Header
                     HStack {
                         Button(action: { dismiss() }) {
                             Image(systemName: "chevron.left")
-                                .font(.title3)
+                                .font(.headline)
                                 .foregroundColor(theme.textPrimary)
                         }
 
                         Text("Settings")
-                            .font(.system(.largeTitle, design: .rounded))
+                            .font(.system(.title2, design: .rounded))
                             .fontWeight(.bold)
                             .foregroundColor(theme.textPrimary)
 
                         Spacer()
                     }
-                    .padding(.horizontal, 25)
-                    .padding(.top, 20)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 10)
 
-                    // User Profile Section
-                    DarkThemeCard(padding: 20, isDark: isDarkMode) {
-                        VStack(spacing: 20) {
-                            // Profile Picture
+                    // Compact User Profile Section (horizontal)
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        HStack(spacing: 14) {
+                            // Profile Picture (64x64)
                             ZStack(alignment: .topTrailing) {
                                 PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                                     ZStack {
@@ -86,19 +88,19 @@ struct SettingsView: View {
                                             Image(uiImage: uiImage)
                                                 .resizable()
                                                 .scaledToFill()
-                                                .frame(width: 100, height: 100)
+                                                .frame(width: 64, height: 64)
                                                 .clipShape(Circle())
                                                 .overlay(
                                                     Circle()
-                                                        .stroke((isDarkMode ? Color.white : Color.gray).opacity(0.3), lineWidth: 3)
+                                                        .stroke((isDarkMode ? Color.white : Color.gray).opacity(0.3), lineWidth: 2)
                                                 )
                                         } else {
                                             Circle()
                                                 .fill((isDarkMode ? Color.white : Color.gray).opacity(0.1))
-                                                .frame(width: 100, height: 100)
+                                                .frame(width: 64, height: 64)
                                                 .overlay(
                                                     Text("👤")
-                                                        .font(.system(size: 50))
+                                                        .font(.system(size: 30))
                                                 )
                                         }
 
@@ -108,13 +110,13 @@ struct SettingsView: View {
                                             HStack {
                                                 Spacer()
                                                 Image(systemName: "camera.fill")
-                                                    .font(.system(size: 16))
-                                                    .foregroundColor(theme.textPrimary)
-                                                    .padding(8)
-                                                    .background(Circle().fill(Color(hex: "667EEA")))
+                                                    .font(.system(size: 11))
+                                                    .foregroundColor(.white)
+                                                    .padding(5)
+                                                    .background(Circle().fill(theme.accent))
                                             }
                                         }
-                                        .frame(width: 100, height: 100)
+                                        .frame(width: 64, height: 64)
                                     }
                                 }
                                 .onChange(of: selectedPhotoItem) { newItem in
@@ -129,51 +131,47 @@ struct SettingsView: View {
                                 // Delete button - only show when profile photo exists
                                 if profilePictureData != nil {
                                     Button(action: {
-                                        // Remove profile photo
                                         profilePictureData = nil
                                         UserDefaults.standard.removeObject(forKey: "profilePicture")
                                         selectedPhotoItem = nil
                                     }) {
                                         Image(systemName: "xmark.circle.fill")
-                                            .font(.system(size: 28))
+                                            .font(.system(size: 20))
                                             .foregroundColor(.red)
-                                            .background(
-                                                Circle()
-                                                    .fill(Color.white)
-                                                    .frame(width: 20, height: 20)
-                                            )
+                                            .background(Circle().fill(Color.white).frame(width: 14, height: 14))
                                     }
-                                    .offset(x: 8, y: -8)
+                                    .offset(x: 5, y: -5)
                                 }
                             }
 
-                            VStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 Text("Your Name")
-                                    .font(.system(.subheadline, design: .rounded))
+                                    .font(.system(.caption, design: .rounded))
                                     .foregroundColor(theme.textSecondary)
 
                                 TextField("Enter your name", text: $userName)
                                     .textFieldStyle(.plain)
-                                    .font(.system(.title3, design: .rounded))
+                                    .font(.system(.subheadline, design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textPrimary)
-                                    .multilineTextAlignment(.center)
-                                    .padding()
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 9)
                                     .background((isDarkMode ? Color.white : Color.gray).opacity(0.1))
-                                    .cornerRadius(12)
+                                    .cornerRadius(10)
                                     .onChange(of: userName) { newValue in
                                         UserDefaults.standard.set(newValue, forKey: "userName")
                                     }
                             }
                         }
                     }
-                    .padding(.horizontal, 25)
+                    .padding(.horizontal, 18)
 
                     // Notifications Section
-                    DarkThemeCard(padding: 20, isDark: isDarkMode) {
-                        VStack(alignment: .leading, spacing: 20) {
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        VStack(alignment: .leading, spacing: 11) {
                             Label("Notifications", systemImage: "bell.fill")
-                                .font(.system(.headline, design: .rounded))
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
                             // Daily Reminder Toggle
@@ -192,7 +190,7 @@ struct SettingsView: View {
 
                                 Toggle("", isOn: $dailyReminderEnabled)
                                     .labelsHidden()
-                                    .tint(Color(hex: "667EEA"))
+                                    .tint(theme.accent)
                                     .onChange(of: dailyReminderEnabled) { newValue in
                                         UserDefaults.standard.set(newValue, forKey: "dailyReminderEnabled")
                                         if newValue {
@@ -235,7 +233,7 @@ struct SettingsView: View {
                                 }) {
                                     HStack {
                                         Image(systemName: "bell.badge")
-                                            .foregroundColor(Color(hex: "667EEA"))
+                                            .foregroundColor(theme.accent)
                                         Text("Send Test Notification")
                                             .font(.system(.subheadline, design: .rounded))
                                             .foregroundColor(theme.textPrimary)
@@ -246,7 +244,7 @@ struct SettingsView: View {
                                     }
                                     .padding(.vertical, 12)
                                     .padding(.horizontal, 16)
-                                    .background(Color(hex: "667EEA").opacity(0.1))
+                                    .background(theme.accent.opacity(0.1))
                                     .cornerRadius(12)
                                 }
                                 .buttonStyle(.plain)
@@ -255,58 +253,153 @@ struct SettingsView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 25)
+                    .padding(.horizontal, 18)
 
                     // Appearance Section
-                    DarkThemeCard(padding: 20, isDark: isDarkMode) {
-                        VStack(alignment: .leading, spacing: 20) {
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        VStack(alignment: .leading, spacing: 11) {
                             Label("Appearance", systemImage: "paintbrush.fill")
-                                .font(.system(.headline, design: .rounded))
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Theme")
-                                    .font(.system(.subheadline, design: .rounded))
-                                    .foregroundColor(theme.textPrimary)
+                            // Light and Dark Mode Options
+                            HStack(spacing: 10) {
+                                ForEach(AppearanceMode.allCases, id: \.self) { mode in
+                                    Button(action: {
+                                        appearanceMode = mode
+                                        UserDefaults.standard.set(mode == .dark, forKey: "darkModeEnabled")
+                                        isDarkMode = (mode == .dark)
+                                    }) {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: mode == .light ? "sun.max.fill" : "moon.fill")
+                                                .font(.system(size: 16))
+                                                .foregroundColor(appearanceMode == mode ? theme.textPrimary : theme.textSecondary)
 
-                                // Light and Dark Mode Options
-                                HStack(spacing: 12) {
-                                    ForEach(AppearanceMode.allCases, id: \.self) { mode in
-                                        Button(action: {
-                                            appearanceMode = mode
-                                            UserDefaults.standard.set(mode == .dark, forKey: "darkModeEnabled")
-                                            isDarkMode = (mode == .dark)
-                                        }) {
-                                            HStack(spacing: 8) {
-                                                Image(systemName: mode == .light ? "sun.max.fill" : "moon.fill")
-                                                    .font(.system(size: 20))
-                                                    .foregroundColor(appearanceMode == mode ? theme.textPrimary : theme.textSecondary)
-
-                                                Text(mode.rawValue)
-                                                    .font(.system(.subheadline, design: .rounded))
-                                                    .fontWeight(appearanceMode == mode ? .semibold : .regular)
-                                                    .foregroundColor(appearanceMode == mode ? theme.textPrimary : theme.textSecondary)
-                                            }
-                                            .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 12)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: 10)
-                                                    .fill(appearanceMode == mode ? theme.accent : (isDarkMode ? Color.white : Color.gray).opacity(0.1))
-                                            )
+                                            Text(mode.rawValue)
+                                                .font(.system(.caption, design: .rounded))
+                                                .fontWeight(appearanceMode == mode ? .semibold : .regular)
+                                                .foregroundColor(appearanceMode == mode ? theme.textPrimary : theme.textSecondary)
                                         }
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 9)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 10)
+                                                .fill(appearanceMode == mode ? theme.accent : (isDarkMode ? Color.white : Color.gray).opacity(0.1))
+                                        )
                                     }
                                 }
                             }
+
+                            Button(action: { showingSpectrumCustomizer = true }) {
+                                HStack {
+                                    Image(systemName: "paintpalette.fill")
+                                        .foregroundColor(theme.accent)
+                                    Text("Customize Mood Spectrum Colors")
+                                        .font(.system(.caption, design: .rounded))
+                                        .fontWeight(.medium)
+                                        .foregroundColor(theme.textPrimary)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption2)
+                                        .foregroundColor(theme.textSecondary)
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .fill((isDarkMode ? Color.white : Color.gray).opacity(0.08))
+                                )
+                            }
                         }
                     }
-                    .padding(.horizontal, 25)
+                    .padding(.horizontal, 18)
 
                     // Data Management Section
-                    DarkThemeCard(padding: 20, isDark: isDarkMode) {
-                        VStack(alignment: .leading, spacing: 20) {
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        VStack(alignment: .leading, spacing: 11) {
                             Label("Data Management", systemImage: "externaldrive.fill")
-                                .font(.system(.headline, design: .rounded))
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
+
+                            // Cloud Sync Status & Manual Trigger
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Cloudflare Cloud Sync")
+                                        .font(.system(.subheadline, design: .rounded))
+                                        .foregroundColor(theme.textPrimary)
+
+                                    Text(dataManager.syncStatusText)
+                                        .font(.system(.caption, design: .rounded))
+                                        .foregroundColor(theme.textSecondary)
+                                }
+
+                                Spacer()
+
+                                Button(action: {
+                                    dataManager.syncWithCloud()
+                                }) {
+                                    if dataManager.isSyncing {
+                                        ProgressView()
+                                            .scaleEffect(0.8)
+                                    } else {
+                                        Label("Sync", systemImage: "icloud.and.arrow.up")
+                                            .font(.system(.caption, design: .rounded))
+                                            .fontWeight(.semibold)
+                                            .foregroundColor(theme.accent)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 5)
+                                            .background(Capsule().fill(theme.accent.opacity(0.15)))
+                                    }
+                                }
+                                .disabled(dataManager.isSyncing)
+                            }
+
+                            Divider()
+                                .background((isDarkMode ? Color.white : Color.gray).opacity(0.2))
+
+                            // Biometric App Lock Toggle
+                            Toggle(isOn: $biometricLockEnabled) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("App Lock (Face ID / Touch ID)")
+                                        .font(.system(.subheadline, design: .rounded))
+                                        .foregroundColor(theme.textPrimary)
+
+                                    Text("Require authentication when opening MoodFlex")
+                                        .font(.system(.caption, design: .rounded))
+                                        .foregroundColor(theme.textSecondary)
+                                }
+                            }
+                            .tint(theme.accent)
+
+                            Divider()
+                                .background((isDarkMode ? Color.white : Color.gray).opacity(0.2))
+
+                            // CSV Export ShareLink
+                            if let csvURL = dataManager.exportCSVURL() {
+                                ShareLink(item: csvURL) {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text("Export CSV Report")
+                                                .font(.system(.subheadline, design: .rounded))
+                                                .foregroundColor(theme.textPrimary)
+
+                                            Text("Share spreadsheet of moods, tags & notes")
+                                                .font(.system(.caption, design: .rounded))
+                                                .foregroundColor(theme.textSecondary)
+                                        }
+
+                                        Spacer()
+
+                                        Image(systemName: "doc.text")
+                                            .foregroundColor(theme.accent)
+                                    }
+                                }
+
+                                Divider()
+                                    .background((isDarkMode ? Color.white : Color.gray).opacity(0.2))
+                            }
 
                             // Export Data Button
                             Button(action: { showingExportSheet = true }) {
@@ -324,7 +417,7 @@ struct SettingsView: View {
                                     Spacer()
 
                                     Image(systemName: "square.and.arrow.up")
-                                        .foregroundColor(Color(hex: "667EEA"))
+                                        .foregroundColor(theme.accent)
                                 }
                             }
 
@@ -361,7 +454,7 @@ struct SettingsView: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("Insert Mock Data")
                                             .font(.system(.subheadline, design: .rounded))
-                                            .foregroundColor(Color(hex: "667EEA"))
+                                            .foregroundColor(theme.accent)
 
                                         Text("Add 3 months of test entries (debug)")
                                             .font(.system(.caption, design: .rounded))
@@ -371,7 +464,7 @@ struct SettingsView: View {
                                     Spacer()
 
                                     Image(systemName: "wand.and.stars")
-                                        .foregroundColor(Color(hex: "667EEA"))
+                                        .foregroundColor(theme.accent)
                                 }
                             }
 
@@ -384,7 +477,7 @@ struct SettingsView: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("Reset Onboarding")
                                             .font(.system(.subheadline, design: .rounded))
-                                            .foregroundColor(Color(hex: "667EEA"))
+                                            .foregroundColor(theme.accent)
 
                                         Text("View onboarding pages again (debug)")
                                             .font(.system(.caption, design: .rounded))
@@ -394,19 +487,20 @@ struct SettingsView: View {
                                     Spacer()
 
                                     Image(systemName: "arrow.counterclockwise")
-                                        .foregroundColor(Color(hex: "667EEA"))
+                                        .foregroundColor(theme.accent)
                                 }
                             }
                             #endif
                         }
                     }
-                    .padding(.horizontal, 25)
+                    .padding(.horizontal, 18)
 
                     // About Section
-                    DarkThemeCard(padding: 20, isDark: isDarkMode) {
-                        VStack(alignment: .leading, spacing: 20) {
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        VStack(alignment: .leading, spacing: 11) {
                             Label("About", systemImage: "info.circle.fill")
-                                .font(.system(.headline, design: .rounded))
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
                             // Version
@@ -463,9 +557,9 @@ struct SettingsView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 25)
+                    .padding(.horizontal, 18)
                 }
-                .padding(.bottom, 40)
+                .padding(.bottom, 24)
             }
         }
         .navigationBarHidden(true)
@@ -481,6 +575,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showingExportSheet) {
             ExportDataView(entries: dataManager.entries, isDark: isDarkMode)
+        }
+        .sheet(isPresented: $showingSpectrumCustomizer) {
+            MoodSpectrumCustomizerSheet(isDark: isDarkMode)
         }
     }
 

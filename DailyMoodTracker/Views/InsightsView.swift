@@ -8,10 +8,22 @@
 import SwiftUI
 import Charts
 
+struct MilestoneBadgeInfo: Identifiable {
+    let id = UUID()
+    let emoji: String
+    let title: String
+    let unlocked: Bool
+    let message: String
+}
+
 struct InsightsView: View {
     @EnvironmentObject var dataManager: DataManager
     @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
     @State private var timePeriod: TimePeriod = .week
+    @State private var weeklyStory: WeeklyStoryResponse?
+    @State private var isLoadingStory = false
+    @State private var showingWeeklyStory = false
+    @State private var selectedBadge: MilestoneBadgeInfo?
 
     enum TimePeriod: String, CaseIterable {
         case week = "Week"
@@ -29,26 +41,26 @@ struct InsightsView: View {
             DarkThemeBackground(isDark: isDarkMode)
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 25) {
+                VStack(spacing: 14) {
                     // Header
                     Text("Insights")
-                        .font(.system(.largeTitle, design: .rounded))
+                        .font(.system(.title2, design: .rounded))
                         .fontWeight(.bold)
                         .foregroundColor(theme.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 25)
-                        .padding(.top, 20)
+                        .padding(.horizontal, 18)
+                        .padding(.top, 10)
 
-                    // Statistics Overview Cards
-                    VStack(spacing: 15) {
-                        // Top row: Total Entries, Current Streak
-                        HStack(spacing: 15) {
+                    // Compact Statistics Overview Cards
+                    VStack(spacing: 10) {
+                        HStack(spacing: 10) {
                             StatCard(
                                 title: "Total Entries",
                                 value: "\(dataManager.entries.count)",
                                 icon: "calendar",
                                 subtitle: "all time",
-                                isDark: isDarkMode
+                                isDark: isDarkMode,
+                                accentColor: Color(hex: "00F5D4")
                             )
 
                             StatCard(
@@ -56,18 +68,19 @@ struct InsightsView: View {
                                 value: "\(getCurrentStreak())",
                                 icon: "flame.fill",
                                 subtitle: getCurrentStreak() == 1 ? "day" : "days",
-                                isDark: isDarkMode
+                                isDark: isDarkMode,
+                                accentColor: Color(hex: "F15BB5")
                             )
                         }
 
-                        // Second row: Longest Streak, This Week
-                        HStack(spacing: 15) {
+                        HStack(spacing: 10) {
                             StatCard(
                                 title: "Longest Streak",
                                 value: "\(getLongestStreak())",
                                 icon: "⭐",
                                 subtitle: getLongestStreak() == 1 ? "day" : "days",
-                                isDark: isDarkMode
+                                isDark: isDarkMode,
+                                accentColor: Color(hex: "FFB703")
                             )
 
                             StatCard(
@@ -75,11 +88,12 @@ struct InsightsView: View {
                                 value: "\(getThisWeekCount())",
                                 icon: "chart.bar.fill",
                                 subtitle: getThisWeekCount() == 1 ? "entry" : "entries",
-                                isDark: isDarkMode
+                                isDark: isDarkMode,
+                                accentColor: Color(hex: "9B5DE5")
                             )
                         }
 
-                        // Third row: Most Common Mood (All Time)
+                        // Compact Most Common Mood Strip
                         StatCard(
                             title: "Most Common Mood",
                             value: getMostCommonMoodAllTime().emoji,
@@ -89,7 +103,7 @@ struct InsightsView: View {
                             isDark: isDarkMode
                         )
                     }
-                    .padding(.horizontal, 25)
+                    .padding(.horizontal, 18)
 
                     // Time Period Toggle
                     HStack(spacing: 0) {
@@ -98,44 +112,44 @@ struct InsightsView: View {
                                 Text(period.rawValue)
                                     .font(.system(.caption, design: .rounded))
                                     .fontWeight(timePeriod == period ? .semibold : .regular)
-                                    .foregroundColor(timePeriod == period ? theme.textPrimary : theme.textSecondary)
+                                    .foregroundColor(timePeriod == period ? (isDarkMode ? Color(hex: "0B0B14") : .white) : theme.textSecondary)
                                     .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
+                                    .padding(.vertical, 8)
                                     .background(
                                         timePeriod == period ?
                                         theme.accent : Color.clear
                                     )
-                                    .cornerRadius(10)
+                                    .cornerRadius(9)
                             }
                         }
                     }
-                    .padding(4)
+                    .padding(3)
                     .background((isDarkMode ? Color.black : Color.gray).opacity(0.2))
-                    .cornerRadius(12)
-                    .padding(.horizontal, 25)
+                    .cornerRadius(11)
+                    .padding(.horizontal, 18)
 
                     // Mood Distribution Section
-                    DarkThemeCard(padding: 20, isDark: isDarkMode) {
-                        VStack(alignment: .leading, spacing: 20) {
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        VStack(alignment: .leading, spacing: 12) {
                             Text("Mood Distribution")
-                                .font(.system(.title3, design: .rounded))
+                                .font(.system(.headline, design: .rounded))
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
                             if getFilteredEntries().isEmpty {
-                                VStack(spacing: 10) {
+                                VStack(spacing: 8) {
                                     Image(systemName: "chart.pie")
-                                        .font(.system(size: 40))
+                                        .font(.system(size: 30))
                                         .foregroundColor(theme.textSecondary.opacity(0.5))
 
                                     Text("No data for this period")
-                                        .font(.system(.subheadline, design: .rounded))
+                                        .font(.system(.caption, design: .rounded))
                                         .foregroundColor(theme.textSecondary)
                                 }
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 30)
+                                .padding(.vertical, 16)
                             } else {
-                                VStack(spacing: 15) {
+                                VStack(spacing: 10) {
                                     ForEach(MoodType.allCases, id: \.self) { mood in
                                         MoodDistributionBar(
                                             mood: mood,
@@ -149,61 +163,320 @@ struct InsightsView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 25)
+                    .padding(.horizontal, 18)
 
                     // Mood Patterns Chart
                     if #available(iOS 16.0, *) {
-                        DarkThemeCard(padding: 20, isDark: isDarkMode) {
-                            VStack(alignment: .leading, spacing: 15) {
+                        DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                            VStack(alignment: .leading, spacing: 10) {
                                 Text("Mood Patterns")
-                                    .font(.system(.title3, design: .rounded))
+                                    .font(.system(.headline, design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textPrimary)
 
                                 MoodPatternsChart(entries: getFilteredEntries())
-                                    .frame(height: 200)
+                                    .frame(height: 150)
                                     .id("chart-\(timePeriod.rawValue)")
 
                                 // Peak happiness insight
-                                HStack(spacing: 8) {
+                                HStack(spacing: 6) {
                                     Text("☀️")
-                                        .font(.system(size: 20))
+                                        .font(.system(size: 16))
 
                                     Text("Peak happiness: \(getPeakHappinessTime())")
-                                        .font(.system(.subheadline, design: .rounded))
-                                        .foregroundColor(Color.darkTheme.textSecondary)
+                                        .font(.system(.caption, design: .rounded))
+                                        .foregroundColor(theme.textSecondary)
                                 }
                             }
                         }
-                        .padding(.horizontal, 25)
+                        .padding(.horizontal, 18)
                     }
 
-                    // Insight Card
-                    DarkThemeCard(padding: 20, isDark: isDarkMode) {
-                        HStack(alignment: .top, spacing: 15) {
-                            Text("💡")
-                                .font(.system(size: 40))
-
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Insight of the \(timePeriod.rawValue)")
+                    // Tag & Activity Correlations Card
+                    if !getTagStats().isEmpty {
+                        DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("Activity & Mood Impact")
                                     .font(.system(.headline, design: .rounded))
                                     .foregroundColor(theme.textPrimary)
 
-                                Text(generateInsight())
-                                    .font(.system(.subheadline, design: .rounded))
-                                    .foregroundColor(theme.textSecondary)
-                                    .lineSpacing(4)
+                                ForEach(getTagStats().prefix(5), id: \.tag) { stat in
+                                    HStack(spacing: 10) {
+                                        Text(stat.tag.icon)
+                                            .font(.system(size: 18))
+                                        Text(stat.tag.name)
+                                            .font(.system(.subheadline, design: .rounded))
+                                            .fontWeight(.medium)
+                                            .foregroundColor(theme.textPrimary)
+                                        Text("(\(stat.count))")
+                                            .font(.system(.caption2, design: .rounded))
+                                            .foregroundColor(theme.textSecondary)
+                                        Spacer()
+                                        Text("\(Int(stat.happyPercent))% Happy")
+                                            .font(.system(.caption2, design: .rounded))
+                                            .fontWeight(.semibold)
+                                            .foregroundColor(.green)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 4)
+                                            .background(Capsule().fill(Color.green.opacity(0.15)))
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 18)
+                    }
+
+                    // AI Weekly Wrapped Story Card (Clickable -> Launches Interactive Weekly Story!)
+                    Button(action: { showingWeeklyStory = true }) {
+                        DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Label(weeklyStory?.headline ?? "Your Weekly Reflection", systemImage: "sparkles")
+                                        .font(.system(.subheadline, design: .rounded))
+                                        .fontWeight(.bold)
+                                        .foregroundColor(theme.accent)
+                                    Spacer()
+                                    Text("Watch ▶")
+                                        .font(.system(size: 11, design: .rounded))
+                                        .fontWeight(.bold)
+                                        .foregroundColor(isDarkMode ? Color(hex: "0B0B14") : .white)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(Capsule().fill(theme.accent))
+                                }
+
+                                Text(weeklyStory?.summary ?? "Tap to watch your interactive weekly emoji replay & highlights.")
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundColor(theme.textPrimary)
+                                    .multilineTextAlignment(.leading)
+                                    .lineSpacing(3)
                             }
                         }
                     }
-                    .padding(.horizontal, 25)
+                    .padding(.horizontal, 18)
+
+                    // Milestone Badges
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Milestones & Badges")
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
+                                .foregroundColor(theme.textPrimary)
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 10) {
+                                    ForEach(milestoneBadges) { badge in
+                                        Button(action: {
+                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                                selectedBadge = badge
+                                            }
+                                        }) {
+                                            VStack(spacing: 4) {
+                                                Text(badge.emoji)
+                                                    .font(.system(size: 24))
+                                                    .opacity(badge.unlocked ? 1.0 : 0.28)
+                                                Text(badge.title)
+                                                    .font(.system(size: 10, design: .rounded))
+                                                    .fontWeight(badge.unlocked ? .semibold : .regular)
+                                                    .foregroundColor(badge.unlocked ? theme.textPrimary : theme.textSecondary.opacity(0.5))
+                                                    .lineLimit(1)
+                                            }
+                                            .frame(width: 72, height: 62)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .fill(badge.unlocked ? theme.accent.opacity(0.16) : (isDarkMode ? Color.white : Color.black).opacity(0.04))
+                                            )
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .stroke(badge.unlocked ? theme.accent.opacity(0.45) : Color.clear, lineWidth: 1)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 18)
+
+                    // Insight Card
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        HStack(alignment: .top, spacing: 12) {
+                            Text("💡")
+                                .font(.system(size: 28))
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Insight of the \(timePeriod.rawValue)")
+                                    .font(.system(.subheadline, design: .rounded))
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(theme.textPrimary)
+
+                                Text(generateInsight())
+                                    .font(.system(.caption, design: .rounded))
+                                    .foregroundColor(theme.textSecondary)
+                                    .lineSpacing(3)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 18)
                 }
-                .padding(.bottom, 30)
+                .padding(.bottom, 20)
             }
         }
         .onAppear {
             timePeriod = .week
+            if weeklyStory == nil {
+                loadWeeklyStory()
+            }
         }
+        .overlay {
+            if showingWeeklyStory {
+                WeeklyStoryView(
+                    entries: dataManager.entries,
+                    isDark: isDarkMode,
+                    onDismiss: { showingWeeklyStory = false },
+                    onStartBreathing: { _ in showingWeeklyStory = false }
+                )
+            } else if let badge = selectedBadge {
+                ZStack {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .opacity(0.65)
+                        .overlay(Color.black.opacity(isDarkMode ? 0.28 : 0.15))
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.85)) {
+                                selectedBadge = nil
+                            }
+                        }
+
+                    VStack(spacing: 14) {
+                        Text(badge.emoji)
+                            .font(.system(size: 64))
+                            .opacity(badge.unlocked ? 1.0 : 0.5)
+
+                        Text(badge.title)
+                            .font(.system(.title3, design: .rounded))
+                            .fontWeight(.bold)
+                            .foregroundColor(theme.textPrimary)
+
+                        Text(badge.unlocked ? "✅ Unlocked" : "🔒 Locked")
+                            .font(.system(.caption, design: .rounded))
+                            .fontWeight(.bold)
+                            .foregroundColor(badge.unlocked ? (isDarkMode ? Color(hex: "0B0B14") : .white) : theme.textSecondary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(badge.unlocked ? theme.accent : (isDarkMode ? Color.white : Color.black).opacity(0.1)))
+
+                        Text(badge.message)
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundColor(theme.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: 300)
+                    .background(
+                        RoundedRectangle(cornerRadius: 24)
+                            .fill(isDarkMode ? Color(hex: "16182A").opacity(0.96) : Color.white)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 24)
+                                    .stroke(theme.accent.opacity(0.45), lineWidth: 1.2)
+                            )
+                    )
+                    .padding(.horizontal, 24)
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+            }
+        }
+    }
+
+    private var milestoneBadges: [MilestoneBadgeInfo] {
+        let longest = getLongestStreak()
+        let photoCount = dataManager.entries.filter { $0.hasPhoto }.count
+        let audioCount = dataManager.entries.filter { $0.hasAudio }.count
+        let taggedCount = dataManager.entries.filter { !$0.tags.isEmpty }.count
+        return [
+            MilestoneBadgeInfo(
+                emoji: "🌱",
+                title: "First Log",
+                unlocked: !dataManager.entries.isEmpty,
+                message: dataManager.entries.isEmpty
+                    ? "Log your first mood on Home to unlock this badge."
+                    : "Unlocked! You've logged \(dataManager.entries.count) total check-ins."
+            ),
+            MilestoneBadgeInfo(
+                emoji: "🔥",
+                title: "3-Day Streak",
+                unlocked: longest >= 3,
+                message: longest >= 3
+                    ? "Unlocked! Your longest streak is \(longest) days."
+                    : "Log a mood 3 days in a row. Current best: \(longest) / 3 days."
+            ),
+            MilestoneBadgeInfo(
+                emoji: "🏆",
+                title: "7-Day Streak",
+                unlocked: longest >= 7,
+                message: longest >= 7
+                    ? "Unlocked! You kept a full 7-day habit streak."
+                    : "Log a mood 7 days in a row. Current best: \(longest) / 7 days."
+            ),
+            MilestoneBadgeInfo(
+                emoji: "🌳",
+                title: "21-Day Master",
+                unlocked: longest >= 21,
+                message: longest >= 21
+                    ? "Unlocked! You reached the 21-Day Habit Master milestone."
+                    : "Log a mood 21 days in a row. Current best: \(longest) / 21 days."
+            ),
+            MilestoneBadgeInfo(
+                emoji: "📷",
+                title: "Memory Snap",
+                unlocked: photoCount > 0,
+                message: photoCount > 0
+                    ? "Unlocked! You've saved \(photoCount) photo/GIF memories."
+                    : "Attach a photo or GIF to any mood entry to unlock."
+            ),
+            MilestoneBadgeInfo(
+                emoji: "🎤",
+                title: "Voice Note",
+                unlocked: audioCount > 0,
+                message: audioCount > 0
+                    ? "Unlocked! You've recorded \(audioCount) voice notes."
+                    : "Record a voice note with any mood entry to unlock."
+            ),
+            MilestoneBadgeInfo(
+                emoji: "🏷️",
+                title: "Tag Explorer",
+                unlocked: taggedCount > 0,
+                message: taggedCount > 0
+                    ? "Unlocked! You've tagged \(taggedCount) mood entries."
+                    : "Add an activity tag (like Work or Exercise) to unlock."
+            )
+        ]
+    }
+
+    private func loadWeeklyStory() {
+        isLoadingStory = true
+        Task {
+            let story = await CloudSyncService.shared.fetchWeeklyStory()
+            await MainActor.run {
+                self.weeklyStory = story
+                self.isLoadingStory = false
+            }
+        }
+    }
+
+    private func getTagStats() -> [(tag: MoodTag, count: Int, happyPercent: Double)] {
+        let filtered = getFilteredEntries()
+        var results: [(tag: MoodTag, count: Int, happyPercent: Double)] = []
+        for tag in MoodTag.allCases {
+            let matching = filtered.filter { $0.tags.contains(tag) }
+            guard !matching.isEmpty else { continue }
+            let happyCount = matching.filter { $0.mood == .happy }.count
+            let percent = (Double(happyCount) / Double(matching.count)) * 100.0
+            results.append((tag: tag, count: matching.count, happyPercent: percent))
+        }
+        return results.sorted { $0.happyPercent > $1.happyPercent }
     }
 
     // MARK: - Streak Calculations
@@ -371,45 +644,84 @@ struct StatCard: View {
     var subtitle: String = ""
     var isWide: Bool = false
     var isDark: Bool = true
+    var accentColor: Color? = nil
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
     }
 
+    private var effectiveAccent: Color {
+        accentColor ?? theme.accent
+    }
+
     var body: some View {
-        DarkThemeCard(padding: 16, isDark: isDark) {
-            VStack(spacing: 10) {
-                // Check if icon is emoji or SF Symbol
-                if icon.count <= 2 {
-                    // Emoji (single character or emoji with modifier)
-                    Text(icon)
-                        .font(.system(size: isWide ? 40 : 32))
-                } else {
-                    // SF Symbol
-                    Image(systemName: icon)
-                        .font(.system(size: isWide ? 36 : 28))
-                        .foregroundColor(theme.accent)
+        DarkThemeCard(padding: 12, isDark: isDark) {
+            if isWide {
+                HStack(spacing: 12) {
+                    MoodEmojiView(emoji: value, size: 36)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundColor(theme.textSecondary)
+                        Text(subtitle)
+                            .font(.system(.subheadline, design: .rounded))
+                            .fontWeight(.bold)
+                            .foregroundColor(theme.textPrimary)
+                    }
+
+                    Spacer()
                 }
+            } else {
+                HStack(spacing: 10) {
+                    if icon.count <= 2 {
+                        Text(icon)
+                            .font(.system(size: 24))
+                    } else {
+                        Image(systemName: icon)
+                            .font(.system(size: 20))
+                            .foregroundColor(isDark ? effectiveAccent : theme.accent)
+                            .frame(width: 28)
+                    }
 
-                Text(value)
-                    .font(.system(isWide ? .title : .title2, design: .rounded))
-                    .fontWeight(.bold)
-                    .foregroundColor(theme.textPrimary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(value)
+                                .font(.system(.title3, design: .rounded))
+                                .fontWeight(.bold)
+                                .foregroundColor(theme.textPrimary)
+                            if !subtitle.isEmpty {
+                                Text(subtitle)
+                                    .font(.system(.caption2, design: .rounded))
+                                    .foregroundColor(theme.textSecondary.opacity(0.75))
+                            }
+                        }
 
-                Text(title)
-                    .font(.system(.caption, design: .rounded))
-                    .foregroundColor(theme.textSecondary)
-                    .multilineTextAlignment(.center)
+                        Text(title)
+                            .font(.system(.caption2, design: .rounded))
+                            .foregroundColor(theme.textSecondary)
+                            .lineLimit(1)
+                    }
 
-                if !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(.system(.caption2, design: .rounded))
-                        .foregroundColor(theme.textSecondary.opacity(0.7))
+                    Spacer(minLength: 0)
                 }
             }
-            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: isWide ? .infinity : nil)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(
+                    RadialGradient(
+                        colors: isDark && accentColor != nil
+                            ? [effectiveAccent.opacity(0.16), Color.clear]
+                            : [Color.clear],
+                        center: .top,
+                        startRadius: 4,
+                        endRadius: 90
+                    )
+                )
+                .allowsHitTesting(false)
+        )
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -427,39 +739,38 @@ struct MoodDistributionBar: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 5) {
             HStack {
-                Text(mood.emoji)
-                    .font(.system(size: 24))
+                MoodEmojiView(emoji: mood.emoji, size: 22)
 
                 Text(mood.name)
-                    .font(.system(.subheadline, design: .rounded))
+                    .font(.system(.caption, design: .rounded))
                     .fontWeight(.medium)
                     .foregroundColor(theme.textPrimary)
-                    .frame(width: 70, alignment: .leading)
+                    .frame(width: 60, alignment: .leading)
 
                 Spacer()
 
                 Text("\(count)")
-                    .font(.system(.caption, design: .rounded))
+                    .font(.system(.caption2, design: .rounded))
                     .foregroundColor(theme.textSecondary)
 
                 Text("\(Int(percentage * 100))%")
-                    .font(.system(.subheadline, design: .rounded))
+                    .font(.system(.caption, design: .rounded))
                     .fontWeight(.semibold)
                     .foregroundColor(theme.textPrimary)
-                    .frame(width: 45, alignment: .trailing)
+                    .frame(width: 40, alignment: .trailing)
             }
 
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     // Background bar
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: 6)
                         .fill((isDark ? Color.white : Color.gray).opacity(0.1))
-                        .frame(height: 12)
+                        .frame(height: 8)
 
                     // Filled bar with gradient
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: 6)
                         .fill(
                             LinearGradient(
                                 colors: mood.gradientColors,
@@ -467,7 +778,7 @@ struct MoodDistributionBar: View {
                                 endPoint: .trailing
                             )
                         )
-                        .frame(width: geometry.size.width * animatedPercentage, height: 12)
+                        .frame(width: geometry.size.width * animatedPercentage, height: 8)
                 }
             }
             .frame(height: 12)
