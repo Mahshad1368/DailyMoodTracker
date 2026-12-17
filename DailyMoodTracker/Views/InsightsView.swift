@@ -13,7 +13,12 @@ struct InsightsView: View {
     @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
     @ObservedObject private var themeManager = MoodThemeManager.shared
 
-    @State private var selectedRange: AnalyticsDateRange = .sevenDays
+    @State private var selectedRange: AnalyticsDateRange = {
+        if CommandLine.arguments.contains("-insightsRange30D") { return .thirtyDays }
+        if CommandLine.arguments.contains("-insightsRange3M") { return .threeMonths }
+        if CommandLine.arguments.contains("-insightsRange1Y") { return .oneYear }
+        return .sevenDays
+    }()
     @State private var selectedCategoryStat: MoodOverviewCategoryStat? = nil
     @State private var weeklyStory: WeeklyStoryResponse?
     @State private var isLoadingStory = false
@@ -83,31 +88,16 @@ struct InsightsView: View {
                                     }
                                 }
 
-                                // 5. Mood Over Time
+                                // 5. Mood Over Time (100% Stacked Bar Chart)
                                 if #available(iOS 16.0, *) {
                                     InsightsSurfaceCard(isDark: isDarkMode) {
-                                        VStack(alignment: .leading, spacing: 12) {
-                                            InsightsSectionHeader(
-                                                title: "Mood Over Time",
-                                                subtitle: selectedRange.shortLabel,
-                                                isDark: isDarkMode
-                                            )
-
-                                            MoodPatternsChart(entries: dataset.currentEntries, isDark: isDarkMode)
-                                                .frame(height: 150)
-                                                .id("chart-\(selectedRange.rawValue)")
-
-                                            InsightsChartLegend(
-                                                items: [
-                                                    InsightsChartLegendItem(
-                                                        id: "avg",
-                                                        label: "Daily Mood Balance",
-                                                        color: Color(hex: "8EAD9C")
-                                                    )
-                                                ],
-                                                isDark: isDarkMode
-                                            )
-                                        }
+                                        MoodOverTimeChartCard(
+                                            buckets: dataset.moodOverTimeBuckets(),
+                                            range: selectedRange,
+                                            isDark: isDarkMode
+                                        )
+                                        .environmentObject(dataManager)
+                                        .id("mood-over-time-\(selectedRange.rawValue)")
                                     }
                                 }
 

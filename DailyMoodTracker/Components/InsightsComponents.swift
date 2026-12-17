@@ -478,87 +478,303 @@ struct MoodDistributionBar: View {
     }
 }
 
-// MARK: - Mood Patterns Chart (Light & Dark Adaptive, Muted Palette)
+// MARK: - Mood Over Time (100% Stacked Bar Chart using Native Swift Charts)
 @available(iOS 16.0, *)
-struct MoodPatternsChart: View {
-    let entries: [MoodEntry]
-    var isDark: Bool = true
+struct MoodOverTimeChartCard: View {
+    let buckets: [MoodOverTimeBucket]
+    let range: AnalyticsDateRange
+    let isDark: Bool
+
+    @EnvironmentObject var dataManager: DataManager
+    @ObservedObject private var themeManager = MoodThemeManager.shared
+    @State private var selectedBucketIndex: Int? = nil
+    @State private var detailBucket: MoodOverTimeBucket? = nil
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
     }
 
-    private let lineColor = Color(hex: "8EAD9C") // Muted Eucalyptus
+    private func color(for category: SpectrumMoodCategory) -> Color {
+        if let sm = SpectrumMood(rawValue: category.rawValue) {
+            return themeManager.color(for: sm)
+        }
+        return category.v1MoodType.color
+    }
 
-    var body: some View {
-        if entries.isEmpty {
-            VStack(spacing: 8) {
-                Image(systemName: "chart.line.uptrend.xyaxis")
-                    .font(.system(size: 30))
-                    .foregroundColor(theme.textSecondary.opacity(0.45))
-
-                Text("Not enough data for this period")
-                    .font(.system(.caption, design: .default))
-                    .foregroundColor(theme.textSecondary)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 140)
-        } else {
-            Chart {
-                ForEach(aggregatedData(), id: \.date) { data in
-                    LineMark(
-                        x: .value("Date", data.date),
-                        y: .value("Score", data.averageScore)
-                    )
-                    .foregroundStyle(lineColor)
-                    .interpolationMethod(.catmullRom)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-
-                    AreaMark(
-                        x: .value("Date", data.date),
-                        y: .value("Score", data.averageScore)
-                    )
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [lineColor.opacity(0.24), Color.clear],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                }
-            }
-            .chartYScale(domain: 1...5)
-            .chartXAxis {
-                AxisMarks(values: .automatic) { _ in
-                    AxisValueLabel()
-                        .foregroundStyle(theme.textSecondary)
-                }
-            }
-            .chartYAxis {
-                AxisMarks(values: .automatic) { _ in
-                    AxisValueLabel()
-                        .foregroundStyle(theme.textSecondary)
-                }
-            }
+    private var legendItems: [InsightsChartLegendItem] {
+        let present = Set(buckets.flatMap { $0.segments.map(\.category) })
+        return SpectrumMoodCategory.allCases.compactMap { cat in
+            guard present.contains(cat) else { return nil }
+            return InsightsChartLegendItem(id: cat.rawValue, label: cat.displayName, color: color(for: cat))
         }
     }
 
-    private func aggregatedData() -> [MoodDataPoint] {
-        let calendar = Calendar.current
-        let grouped = Dictionary(grouping: entries) { entry in
-            calendar.startOfDay(for: entry.date)
-        }
+    var body: some View {
+        let hasAnyData = buckets.contains { !$0.isEmpty }
 
-        return grouped.map { date, entries in
-            let scores = entries.map { Double($0.resolvedMood.positivityScore) }
-            let average = scores.reduce(0, +) / Double(scores.count)
-            return MoodDataPoint(date: date, averageScore: average)
+        VStack(alignment: .leading, spacing: 12) {
+            InsightsSectionHeader(
+                title: "Mood Over Time",
+                subtitle: "Logged check-ins",
+                isDark: isDark
+            )
+
+            if !hasAnyData {
+                VStack(spacing: 8) {
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.system(size: 28))
+                        .foregroundColor(theme.textSecondary.opacity(0.45))
+
+                    Text("No logged check-ins in this period")
+                        .font(.system(.caption, design: .default))
+                        .foregroundColor(theme.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 140)
+            } else {
+                Chart {
+                    ForEach(Array(buckets.enumerated()), id: \.element.id) { idx, bucket in
+                        let xKey = "\(idx)"
+                        if bucket.isEmpty {
+                            // Empty date / bucket position (explicitly distinct from Neutral)
+                            BarMark(
+                                x: .value("Bucket", xKey),
+                                yStart: .value("Start", 0),
+                                yEnd: .value("End", 2.5),
+                                width: .ratio(range == .thirtyDays ? 0.62 : 0.56)
+                            )
+                            .foregroundStyle((isDark ? Color.white : Color.black).opacity(0.08))
+                            .cornerRadius(2)
+                        } else {
+                            ForEach(bucket.segments) { seg in
+                                BarMark(
+                                    x: .value("Bucket", xKey),
+                                    yStart: .value("Start", seg.startPercent),
+                                    yEnd: .value("End", seg.endPercent),
+                                    width: .ratio(range == .thirtyDays ? 0.62 : 0.56)
+                                )
+                                .foregroundStyle(color(for: seg.category))
+                                .opacity(selectedBucketIndex == nil || selectedBucketIndex == idx ? 1.0 : 0.45)
+                            }
+                        }
+                    }
+                }
+                .chartYScale(domain: 0...100)
+                .chartXAxis {
+                    let strideStep: Int = {
+                        switch range {
+                        case .sevenDays: return 1
+                        case .thirtyDays: return 5
+                        case .threeMonths: return 2
+                        case .oneYear: return 2
+                        }
+                    }()
+                    let axisKeys = stride(from: 0, to: buckets.count, by: strideStep).map { "\($0)" }
+                    AxisMarks(values: axisKeys) { value in
+                        if let key = value.as(String.self), let idx = Int(key), buckets.indices.contains(idx) {
+                            AxisValueLabel {
+                                Text(buckets[idx].label)
+                                    .font(.system(size: 10))
+                                    .foregroundColor(theme.textSecondary)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                            }
+                        }
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(values: [0, 50, 100]) { value in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
+                            .foregroundStyle(theme.textSecondary.opacity(0.22))
+                        AxisValueLabel {
+                            if let v = value.as(Int.self) {
+                                Text("\(v)%")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(theme.textSecondary)
+                            }
+                        }
+                    }
+                }
+                .frame(height: 165)
+                .chartOverlay { proxy in
+                    GeometryReader { geo in
+                        Rectangle()
+                            .fill(Color.clear)
+                            .contentShape(Rectangle())
+                            .onTapGesture { location in
+                                let origin = geo[proxy.plotAreaFrame].origin
+                                let relX = location.x - origin.x
+                                if let key: String = proxy.value(atX: relX), let idx = Int(key), buckets.indices.contains(idx) {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    withAnimation(.easeInOut(duration: 0.2)) {
+                                        selectedBucketIndex = (selectedBucketIndex == idx) ? nil : idx
+                                    }
+                                }
+                            }
+                    }
+                }
+
+                // Selected bucket callout (date/period, total check-ins, breakdown, entry access)
+                if let idx = selectedBucketIndex, buckets.indices.contains(idx) {
+                    let bucket = buckets[idx]
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(bucket.rangeLabel)
+                                .font(.system(.caption, design: .serif))
+                                .fontWeight(.semibold)
+                                .foregroundColor(theme.textPrimary)
+
+                            if bucket.totalCount > 0 && bucket.totalCount <= 2 {
+                                Text("Low sample")
+                                    .font(.system(size: 9, weight: .medium))
+                                    .foregroundColor(theme.textSecondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill((isDark ? Color.white : Color.black).opacity(0.08)))
+                            }
+
+                            Spacer()
+
+                            Text("\(bucket.totalCount) \(bucket.totalCount == 1 ? "check-in" : "check-ins")")
+                                .font(.system(.caption2, design: .default))
+                                .foregroundColor(theme.textSecondary)
+                        }
+
+                        if bucket.isEmpty {
+                            Text("No check-ins recorded for this period.")
+                                .font(.system(.caption2, design: .default))
+                                .foregroundColor(theme.textSecondary)
+                        } else {
+                            HStack(spacing: 10) {
+                                ForEach(bucket.segments) { seg in
+                                    HStack(spacing: 4) {
+                                        MoodEmojiView(emoji: seg.category.emoji, style: .clay, size: 18)
+                                        Text("\(seg.count) (\(seg.percentage)%)")
+                                            .font(.system(size: 11, weight: .medium))
+                                            .foregroundColor(theme.textPrimary)
+                                    }
+                                }
+                                Spacer()
+                                Button("Entries") {
+                                    detailBucket = bucket
+                                }
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(themeManager.activeAccent(isDark: isDark))
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill((isDark ? Color.white : Color.black).opacity(0.06))
+                    )
+                }
+
+                // Compact Legend
+                if !legendItems.isEmpty {
+                    InsightsChartLegend(items: legendItems, isDark: isDark)
+                }
+
+                Text("Each column shows the share of logged check-ins, not emotional duration. Tap a column for details.")
+                    .font(.system(size: 10, design: .default))
+                    .foregroundColor(theme.textSecondary.opacity(0.8))
+            }
         }
-        .sorted { $0.date < $1.date }
+        .sheet(item: $detailBucket) { bucket in
+            MoodBucketEntriesSheet(bucket: bucket, isDark: isDark)
+                .environmentObject(dataManager)
+        }
     }
 }
 
-struct MoodDataPoint {
-    let date: Date
-    let averageScore: Double
+struct MoodBucketEntriesSheet: View {
+    let bucket: MoodOverTimeBucket
+    let isDark: Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var dataManager: DataManager
+    @State private var selectedEntry: MoodEntry? = nil
+
+    private var theme: ThemeColors {
+        isDark ? Color.darkTheme : Color.lightTheme
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                DarkThemeBackground(isDark: isDark)
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(bucket.rangeLabel)
+                                .font(.system(.title3, design: .serif))
+                                .fontWeight(.semibold)
+                                .foregroundColor(theme.textPrimary)
+                            Text("\(bucket.totalCount) \(bucket.totalCount == 1 ? "check-in" : "check-ins")")
+                                .font(.system(.caption, design: .default))
+                                .foregroundColor(theme.textSecondary)
+                        }
+
+                        if !bucket.segments.isEmpty {
+                            InsightsSurfaceCard(isDark: isDark, padding: 12) {
+                                VStack(spacing: 8) {
+                                    ForEach(bucket.segments) { seg in
+                                        HStack(spacing: 10) {
+                                            MoodEmojiView(emoji: seg.category.emoji, style: .clay, size: 22)
+                                            Text(seg.category.displayName)
+                                                .font(.system(.subheadline, design: .default))
+                                                .foregroundColor(theme.textPrimary)
+                                            Spacer()
+                                            Text("\(seg.count) (\(seg.percentage)%)")
+                                                .font(.system(.caption, design: .default))
+                                                .fontWeight(.semibold)
+                                                .foregroundColor(theme.textSecondary)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        ForEach(bucket.entries) { entry in
+                            Button(action: { selectedEntry = entry }) {
+                                InsightsSurfaceCard(isDark: isDark, padding: 12) {
+                                    HStack(spacing: 12) {
+                                        MoodEmojiView(emoji: entry.displayEmoji, style: .clay, size: 28)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(entry.resolvedMood.displayName)
+                                                .font(.system(.subheadline, design: .default))
+                                                .fontWeight(.medium)
+                                                .foregroundColor(theme.textPrimary)
+                                            Text(entry.formattedDateTime)
+                                                .font(.system(.caption2, design: .default))
+                                                .foregroundColor(theme.textSecondary)
+                                        }
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption2.bold())
+                                            .foregroundColor(theme.textSecondary.opacity(0.6))
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(20)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .sheet(item: $selectedEntry) { entry in
+                EntryDetailSheet(entry: entry, isDark: isDark) {
+                    dataManager.deleteEntry(entry)
+                }
+                .environmentObject(dataManager)
+            }
+        }
+    }
 }

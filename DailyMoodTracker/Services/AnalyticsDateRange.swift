@@ -212,6 +212,189 @@ struct AnalyticsPeriodDataset {
     func moodOverview() -> MoodOverviewSummary {
         MoodOverviewSummary.build(from: currentEntries, daysLogged: daysLogged)
     }
+
+    func moodOverTimeBuckets() -> [MoodOverTimeBucket] {
+        MoodOverTimeBuilder.build(
+            entries: currentEntries,
+            range: range,
+            bounds: bounds,
+            calendar: calendar
+        )
+    }
+}
+
+// MARK: - Mood Over Time (100% Stacked Composition, Zero Arbitrary Scoring)
+struct MoodOverTimeSegment: Identifiable, Equatable {
+    let category: SpectrumMoodCategory
+    let count: Int
+    let percentage: Int
+    let startPercent: Double
+    let endPercent: Double
+    var id: String { category.rawValue }
+}
+
+struct MoodOverTimeBucket: Identifiable {
+    let bucketStart: Date
+    let bucketEnd: Date
+    let label: String
+    let rangeLabel: String
+    let entries: [MoodEntry]
+    let segments: [MoodOverTimeSegment]
+
+    var id: Date { bucketStart }
+    var totalCount: Int { entries.count }
+    var isEmpty: Bool { entries.isEmpty }
+}
+
+enum MoodOverTimeBuilder {
+    static func build(
+        entries: [MoodEntry],
+        range: AnalyticsDateRange,
+        bounds: DateRangeBounds,
+        calendar: Calendar
+    ) -> [MoodOverTimeBucket] {
+        let bucketIntervals = generateIntervals(range: range, bounds: bounds, calendar: calendar)
+        let shortDayFmt = DateFormatter()
+        shortDayFmt.calendar = calendar
+        shortDayFmt.timeZone = calendar.timeZone
+        shortDayFmt.dateFormat = range == .sevenDays ? "EEE" : "d"
+
+        let monthFmt = DateFormatter()
+        monthFmt.calendar = calendar
+        monthFmt.timeZone = calendar.timeZone
+        monthFmt.dateFormat = "MMM"
+
+        let fullDateFmt = DateFormatter()
+        fullDateFmt.calendar = calendar
+        fullDateFmt.timeZone = calendar.timeZone
+        fullDateFmt.dateStyle = .medium
+        fullDateFmt.timeStyle = .none
+
+        let monthYearFmt = DateFormatter()
+        monthYearFmt.calendar = calendar
+        monthYearFmt.timeZone = calendar.timeZone
+        monthYearFmt.dateFormat = "MMM yyyy"
+
+        return bucketIntervals.map { interval in
+            let bucketEntries = entries.filter { entry in
+                entry.date >= interval.start && entry.date < interval.end
+            }
+            let segments = buildSegments(for: bucketEntries)
+
+            let label: String
+            let rangeLabel: String
+            switch range {
+            case .sevenDays, .thirtyDays:
+                label = shortDayFmt.string(from: interval.start)
+                rangeLabel = fullDateFmt.string(from: interval.start)
+            case .threeMonths:
+                label = shortDayFmt.string(from: interval.start)
+                let displayEnd = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start
+                rangeLabel = "\(fullDateFmt.string(from: interval.start)) – \(fullDateFmt.string(from: max(interval.start, displayEnd)))"
+            case .oneYear:
+                label = monthFmt.string(from: interval.start)
+                rangeLabel = monthYearFmt.string(from: interval.start)
+            }
+
+            return MoodOverTimeBucket(
+                bucketStart: interval.start,
+                bucketEnd: interval.end,
+                label: label,
+                rangeLabel: rangeLabel,
+                entries: bucketEntries,
+                segments: segments
+            )
+        }
+    }
+
+    private static func generateIntervals(
+        range: AnalyticsDateRange,
+        bounds: DateRangeBounds,
+        calendar: Calendar
+    ) -> [(start: Date, end: Date)] {
+        var intervals: [(start: Date, end: Date)] = []
+        let endExclusive = bounds.end.addingTimeInterval(0.001)
+
+        switch range {
+        case .sevenDays, .thirtyDays:
+            var cursor = calendar.startOfDay(for: bounds.start)
+            let todayStart = calendar.startOfDay(for: bounds.end)
+            while cursor <= todayStart {
+                let next = calendar.date(byAdding: .day, value: 1, to: cursor) ?? cursor.addingTimeInterval(86400)
+                intervals.append((start: cursor, end: min(next, endExclusive)))
+                cursor = next
+            }
+
+        case .threeMonths:
+            // Weekly buckets overlapping [bounds.start, bounds.end], preserving partial start/end weeks
+            var cursor = bounds.start
+            while cursor <= bounds.end {
+                let weekInterval = calendar.dateInterval(of: .weekOfYear, for: cursor)
+                let weekEnd = weekInterval?.end ?? (calendar.date(byAdding: .day, value: 7, to: cursor) ?? cursor.addingTimeInterval(7 * 86400))
+                let clampedEnd = min(weekEnd, endExclusive)
+                intervals.append((start: cursor, end: clampedEnd))
+                cursor = weekEnd
+            }
+
+        case .oneYear:
+            // Monthly buckets overlapping [bounds.start, bounds.end], preserving partial start/end months
+            var cursor = bounds.start
+            while cursor <= bounds.end {
+                let monthInterval = calendar.dateInterval(of: .month, for: cursor)
+                let monthEnd = monthInterval?.end ?? (calendar.date(byAdding: .month, value: 1, to: cursor) ?? cursor.addingTimeInterval(30 * 86400))
+                let clampedEnd = min(monthEnd, endExclusive)
+                intervals.append((start: cursor, end: clampedEnd))
+                cursor = monthEnd
+            }
+        }
+
+        return intervals
+    }
+
+    private static func buildSegments(for entries: [MoodEntry]) -> [MoodOverTimeSegment] {
+        guard !entries.isEmpty else { return [] }
+        let total = entries.count
+        let grouped = Dictionary(grouping: entries) { $0.resolvedMood.spectrumCategory }
+
+        // Stable category stacking order
+        let nonEmpty = SpectrumMoodCategory.allCases.compactMap { cat -> (category: SpectrumMoodCategory, count: Int)? in
+            let c = grouped[cat]?.count ?? 0
+            return c > 0 ? (cat, c) : nil
+        }
+
+        var floored = nonEmpty.map { Int(floor((Double($0.count) / Double(total)) * 100.0)) }
+        let remainders = nonEmpty.enumerated().map { idx, item -> (index: Int, remainder: Double, count: Int) in
+            let exact = (Double(item.count) / Double(total)) * 100.0
+            return (idx, exact - Double(floored[idx]), item.count)
+        }
+        var deficit = max(0, 100 - floored.reduce(0, +))
+        let sorted = remainders.sorted { lhs, rhs in
+            if abs(lhs.remainder - rhs.remainder) > 1e-9 { return lhs.remainder > rhs.remainder }
+            if lhs.count != rhs.count { return lhs.count > rhs.count }
+            return lhs.index < rhs.index
+        }
+        var ptr = 0
+        while deficit > 0 && !sorted.isEmpty {
+            floored[sorted[ptr % sorted.count].index] += 1
+            deficit -= 1
+            ptr += 1
+        }
+
+        var running: Double = 0
+        return nonEmpty.enumerated().map { idx, item in
+            let pct = floored[idx]
+            let start = running
+            let end = running + Double(pct)
+            running = end
+            return MoodOverTimeSegment(
+                category: item.category,
+                count: item.count,
+                percentage: pct,
+                startPercent: start,
+                endPercent: end
+            )
+        }
+    }
 }
 
 // MARK: - Mood Overview Models & Largest-Remainder Rounding
