@@ -15,6 +15,8 @@
 		A1MOODCONNCARD0001 /* MoodConnectionsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODCONNCARD0001 /* MoodConnectionsCard.swift */; };
 		A1MOODPATENG00001 /* MoodPatternsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODPATENG00001 /* MoodPatternsEngine.swift */; };
 		A1MOODPATCARD0001 /* MoodPatternsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODPATCARD0001 /* MoodPatternsCard.swift */; };
+		A1WEEKLYENG000001 /* WeeklyStoryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2WEEKLYENG000001 /* WeeklyStoryEngine.swift */; };
+		A1WEEKLYVIEW00001 /* WeeklyStoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2WEEKLYVIEW00001 /* WeeklyStoryView.swift */; };
 		A1000005000000000000001 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000005000000000000001 /* HomeView.swift */; };
 		A1000006000000000000001 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000006000000000000001 /* HistoryView.swift */; };
 		A1000007000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000007000000000000001 /* Assets.xcassets */; };
@@ -64,6 +66,7 @@
 		A2000099000000000000001 /* AnalyticsDateRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsDateRange.swift; sourceTree = "<group>"; };
 		A2MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodConnectionsAnalyzer.swift; sourceTree = "<group>"; };
 		A2MOODPATENG00001 /* MoodPatternsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodPatternsEngine.swift; sourceTree = "<group>"; };
+		A2WEEKLYENG000001 /* WeeklyStoryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoryEngine.swift; sourceTree = "<group>"; };
 		A2000005000000000000001 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		A2000006000000000000001 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		A2000007000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -90,6 +93,7 @@
 		A2INSIGHTSCOMP000001 /* InsightsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsComponents.swift; sourceTree = "<group>"; };
 		A2MOODCONNCARD0001 /* MoodConnectionsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodConnectionsCard.swift; sourceTree = "<group>"; };
 		A2MOODPATCARD0001 /* MoodPatternsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodPatternsCard.swift; sourceTree = "<group>"; };
+		A2WEEKLYVIEW00001 /* WeeklyStoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoryView.swift; sourceTree = "<group>"; };
 		A2NOTIFMGR0000000000001 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		A2PHOTOPICKER000001 /* PhotoPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoPickerView.swift; sourceTree = "<group>"; };
 		A2SETTINGSVIEW000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -190,6 +194,7 @@
 				A2000099000000000000001 /* AnalyticsDateRange.swift */,
 				A2MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift */,
 				A2MOODPATENG00001 /* MoodPatternsEngine.swift */,
+				A2WEEKLYENG000001 /* WeeklyStoryEngine.swift */,
 				A2NOTIFMGR0000000000001 /* NotificationManager.swift */,
 			);
 			path = Services;
@@ -205,6 +210,7 @@
 				A2INSIGHTSCOMP000001 /* InsightsComponents.swift */,
 				A2MOODCONNCARD0001 /* MoodConnectionsCard.swift */,
 				A2MOODPATCARD0001 /* MoodPatternsCard.swift */,
+				A2WEEKLYVIEW00001 /* WeeklyStoryView.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -336,6 +342,8 @@
 				A1MOODCONNCARD0001 /* MoodConnectionsCard.swift in Sources */,
 				A1MOODPATENG00001 /* MoodPatternsEngine.swift in Sources */,
 				A1MOODPATCARD0001 /* MoodPatternsCard.swift in Sources */,
+				A1WEEKLYENG000001 /* WeeklyStoryEngine.swift in Sources */,
+				A1WEEKLYVIEW00001 /* WeeklyStoryView.swift in Sources */,
 				A1NOTIFMGR0000000000001 /* NotificationManager.swift in Sources */,
 				A1000005000000000000001 /* HomeView.swift in Sources */,
 				A1000006000000000000001 /* HistoryView.swift in Sources */,

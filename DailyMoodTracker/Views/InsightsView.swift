@@ -126,12 +126,14 @@ struct InsightsView: View {
                                 .id("your-patterns")
                             }
 
-                            // 8. Weekly Stories Access
+                            // 8. Your Weekly Story Access
+                            let localWeeklyReport = WeeklyStoryEngine.build(allEntries: dataManager.entries)
+                            let validatedServerStory = WeeklyStoryEngine.validateBackendSummary(weeklyStory, against: localWeeklyReport)
                             Button(action: { showingWeeklyStory = true }) {
                                 InsightsSurfaceCard(isDark: isDarkMode) {
                                     VStack(alignment: .leading, spacing: 8) {
                                         HStack {
-                                            Label(weeklyStory?.headline ?? "Weekly Stories", systemImage: "sparkles")
+                                            Label("Your Weekly Story", systemImage: "sparkles")
                                                 .font(.system(.subheadline, design: .serif))
                                                 .fontWeight(.semibold)
                                                 .foregroundColor(activeAccent)
@@ -145,7 +147,7 @@ struct InsightsView: View {
                                                 .background(Capsule().fill(activeAccent))
                                         }
 
-                                        Text(weeklyStory?.summary ?? "Tap to watch your interactive weekly mood replay.")
+                                        Text(validatedServerStory?.summary ?? localWeeklyReport.summarySubtitle)
                                             .font(.system(.caption, design: .default))
                                             .foregroundColor(theme.textSecondary)
                                             .multilineTextAlignment(.leading)
@@ -190,6 +192,9 @@ struct InsightsView: View {
         .onAppear {
             if weeklyStory == nil {
                 loadWeeklyStory()
+            }
+            if CommandLine.arguments.contains("-openWeeklyStory") {
+                showingWeeklyStory = true
             }
         }
         .sheet(item: $selectedCategoryStat) { stat in

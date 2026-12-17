@@ -51,8 +51,21 @@ struct InsightsSurfaceCard<Content: View>: View {
                     RoundedRectangle(cornerRadius: 16)
                         .fill(.ultraThinMaterial)
                     RoundedRectangle(cornerRadius: 16)
-                        .fill((isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9")).opacity(0.68))
+                        .fill((isDark ? Color(hex: "2E3732") : Color.white).opacity(isDark ? 0.65 : 0.76))
                 }
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: isDark
+                                ? [Color.white.opacity(0.28), Color.white.opacity(0.08), Color.white.opacity(0.18)]
+                                : [Color.white.opacity(0.92), Color(hex: "D5D0C6").opacity(0.65)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
             )
     }
 }
