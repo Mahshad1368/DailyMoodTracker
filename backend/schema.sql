@@ -16,6 +16,10 @@ CREATE TABLE IF NOT EXISTS entries (
   photo_file_name TEXT,
   audio_file_name TEXT,
   audio_duration REAL,
+  spectrum_mood TEXT,
+  custom_mood_name TEXT,
+  custom_color_hex TEXT,
+  custom_shape TEXT,
   updated_at TEXT NOT NULL,
   deleted_at TEXT
 );

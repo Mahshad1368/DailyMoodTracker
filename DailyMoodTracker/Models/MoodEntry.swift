@@ -83,11 +83,163 @@ enum MoodTag: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Participation & consistency milestone for Mood Garden
+struct PersonalMilestone: Identifiable, Equatable {
+    let id: String
+    let emoji: String
+    let title: String
+    let unlocked: Bool
+    let detail: String
+}
+
+/// V2 eight-category Spectrum mood identifier (decoupled from UI views for persistence & analytics)
+enum SpectrumMoodCategory: String, Codable, CaseIterable, Identifiable {
+    case amazing = "amazing"
+    case happy = "happy"
+    case calm = "calm"
+    case neutral = "neutral"
+    case sad = "sad"
+    case anxious = "anxious"
+    case angry = "angry"
+    case tired = "tired"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .amazing: return "Amazing"
+        case .happy: return "Happy"
+        case .calm: return "Calm"
+        case .neutral: return "Neutral"
+        case .sad: return "Sad"
+        case .anxious: return "Anxious"
+        case .angry: return "Angry"
+        case .tired: return "Tired"
+        }
+    }
+
+    var emoji: String {
+        switch self {
+        case .amazing: return "🤩"
+        case .happy: return "😊"
+        case .calm: return "😌"
+        case .neutral: return "😐"
+        case .sad: return "😔"
+        case .anxious: return "😰"
+        case .angry: return "😡"
+        case .tired: return "😴"
+        }
+    }
+
+    var v1MoodType: MoodType {
+        switch self {
+        case .amazing, .happy: return .happy
+        case .calm, .tired: return .sleepy
+        case .neutral: return .neutral
+        case .sad, .anxious: return .sad
+        case .angry: return .angry
+        }
+    }
+
+    var positivityScore: Int {
+        switch self {
+        case .amazing: return 5
+        case .happy: return 5
+        case .calm: return 4
+        case .neutral: return 3
+        case .tired: return 3
+        case .sad: return 2
+        case .anxious: return 2
+        case .angry: return 1
+        }
+    }
+
+    static func fromLegacyV1(_ mood: MoodType) -> SpectrumMoodCategory {
+        switch mood {
+        case .happy: return .happy
+        case .neutral: return .neutral
+        case .sad: return .sad
+        case .angry: return .angry
+        case .sleepy: return .tired
+        }
+    }
+}
+
+/// Centralized, immutable mood resolution result for analytics, history, and display
+struct ResolvedMood: Equatable {
+    let v1Mood: MoodType
+    let spectrumCategory: SpectrumMoodCategory
+    let displayName: String
+    let displayEmoji: String
+    let colorHex: String?
+    let shapeRaw: String?
+    let isLegacyV1: Bool
+    let isCustomEmoji: Bool
+    let positivityScore: Int
+}
+
+/// Centralized mood resolution engine preserving V1 historical meaning and V2 snapshots
+enum MoodResolver {
+    static func resolve(entry: MoodEntry) -> ResolvedMood {
+        let hasCustomEmoji = (entry.customEmoji?.isEmpty == false)
+
+        // 1. V2 entry with explicit Spectrum mood identity (known 8-case identifier)
+        if let raw = entry.spectrumMood, let category = SpectrumMoodCategory(rawValue: raw) {
+            let name: String
+            if hasCustomEmoji {
+                if let snapName = entry.customMoodName, !snapName.isEmpty {
+                    name = snapName
+                } else {
+                    name = category.displayName
+                }
+            } else {
+                name = category.displayName
+            }
+            return ResolvedMood(
+                v1Mood: entry.mood,
+                spectrumCategory: category,
+                displayName: name,
+                displayEmoji: entry.displayEmoji,
+                colorHex: entry.customColorHex,
+                shapeRaw: entry.customShape,
+                isLegacyV1: false,
+                isCustomEmoji: hasCustomEmoji,
+                positivityScore: category.positivityScore
+            )
+        }
+
+        // 2. Entry with unknown/future spectrumMood string OR V1 legacy entry (spectrumMood == nil)
+        // Never rewrite V1 historical meaning: preserve entry.mood and its V1 name
+        let fallbackCategory = SpectrumMoodCategory.fromLegacyV1(entry.mood)
+        let name: String
+        if hasCustomEmoji, let snapName = entry.customMoodName, !snapName.isEmpty {
+            name = snapName
+        } else {
+            name = entry.mood.name
+        }
+        return ResolvedMood(
+            v1Mood: entry.mood,
+            spectrumCategory: fallbackCategory,
+            displayName: name,
+            displayEmoji: entry.displayEmoji,
+            colorHex: entry.customColorHex,
+            shapeRaw: entry.customShape,
+            isLegacyV1: entry.spectrumMood == nil && !hasCustomEmoji,
+            isCustomEmoji: hasCustomEmoji,
+            positivityScore: entry.mood.positivityScore
+        )
+    }
+}
+
 struct MoodEntry: Identifiable, Codable {
     let id: UUID
     let date: Date
     let mood: MoodType
     let customEmoji: String?
+    let spectrumMood: String?
+    let customMoodName: String?
+    let customColorHex: String?
+    let customShape: String?
     let note: String
     let tags: [MoodTag]
     let photoFileName: String?  // File name in MediaStorage
@@ -118,7 +270,9 @@ struct MoodEntry: Identifiable, Codable {
     }()
 
     enum CodingKeys: String, CodingKey {
-        case id, date, mood, customEmoji, note, tags
+        case id, date, mood, customEmoji
+        case spectrumMood, customMoodName, customColorHex, customShape
+        case note, tags
         case photoFileName, audioFileName
         case photoData, audioData, audioDuration
     }
@@ -128,6 +282,10 @@ struct MoodEntry: Identifiable, Codable {
         date: Date = Date(),
         mood: MoodType,
         customEmoji: String? = nil,
+        spectrumMood: String? = nil,
+        customMoodName: String? = nil,
+        customColorHex: String? = nil,
+        customShape: String? = nil,
         note: String = "",
         tags: [MoodTag] = [],
         photoFileName: String? = nil,
@@ -140,6 +298,10 @@ struct MoodEntry: Identifiable, Codable {
         self.date = date
         self.mood = mood
         self.customEmoji = customEmoji
+        self.spectrumMood = spectrumMood
+        self.customMoodName = customMoodName
+        self.customColorHex = customColorHex
+        self.customShape = customShape
         self.note = note
         self.tags = tags
         self.photoFileName = photoFileName
@@ -155,13 +317,22 @@ struct MoodEntry: Identifiable, Codable {
         date = try container.decode(Date.self, forKey: .date)
         mood = try container.decode(MoodType.self, forKey: .mood)
         customEmoji = try container.decodeIfPresent(String.self, forKey: .customEmoji)
-        note = try container.decode(String.self, forKey: .note)
+        spectrumMood = try container.decodeIfPresent(String.self, forKey: .spectrumMood)
+        customMoodName = try container.decodeIfPresent(String.self, forKey: .customMoodName)
+        customColorHex = try container.decodeIfPresent(String.self, forKey: .customColorHex)
+        customShape = try container.decodeIfPresent(String.self, forKey: .customShape)
+        note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
         tags = try container.decodeIfPresent([MoodTag].self, forKey: .tags) ?? []
         photoFileName = try container.decodeIfPresent(String.self, forKey: .photoFileName)
         audioFileName = try container.decodeIfPresent(String.self, forKey: .audioFileName)
         photoData = try container.decodeIfPresent(Data.self, forKey: .photoData)
         audioData = try container.decodeIfPresent(Data.self, forKey: .audioData)
         audioDuration = try container.decodeIfPresent(TimeInterval.self, forKey: .audioDuration)
+    }
+
+    /// Centralized resolved mood identity (V1 + V2 compatible)
+    var resolvedMood: ResolvedMood {
+        MoodResolver.resolve(entry: self)
     }
 
     /// Returns custom emoji if set, otherwise the base mood emoji

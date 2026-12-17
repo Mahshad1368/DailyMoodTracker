@@ -283,14 +283,16 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
             // Custom emoji action from smart Watch/Alarm shortcuts
             if actionIdentifier.hasPrefix(Self.customEmojiPrefix) {
                 let emoji = String(actionIdentifier.dropFirst(Self.customEmojiPrefix.count))
-                let inferredMood: MoodType = {
-                    if ["🥰", "😍", "🥳", "🤩", "😇", "🤗", "😎", "🥹"].contains(emoji) { return .happy }
-                    if ["😢", "😭", "😔", "😰", "🥺"].contains(emoji) { return .sad }
-                    if ["😡", "😤", "🤬", "🤯"].contains(emoji) { return .angry }
-                    if ["😴", "🥱", "😌"].contains(emoji) { return .sleepy }
-                    return .neutral
-                }()
-                dataManager?.addEntry(mood: inferredMood, customEmoji: emoji, note: "Logged from Apple Watch")
+                let profile = MoodThemeManager.shared.profile(forCustomEmoji: emoji)
+                dataManager?.addEntry(
+                    mood: profile.baseMood,
+                    customEmoji: emoji,
+                    spectrumMood: profile.baseSpectrumMood.rawValue,
+                    customMoodName: profile.name.isEmpty ? nil : profile.name,
+                    customColorHex: profile.colorHex,
+                    customShape: profile.shapeType.rawValue,
+                    note: "Logged from Apple Watch"
+                )
                 center.setBadgeCount(0) { _ in }
             } else if let action = ActionIdentifier(rawValue: actionIdentifier) {
                 let mood = action.moodType
@@ -298,7 +300,11 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
                 print("✅ Logging mood from notification: \(mood.name)")
 
                 // Save the mood entry
-                dataManager?.addEntry(mood: mood, note: "Logged from Apple Watch")
+                dataManager?.addEntry(
+                    mood: mood,
+                    spectrumMood: SpectrumMoodCategory.fromLegacyV1(mood).rawValue,
+                    note: "Logged from Apple Watch"
+                )
 
                 // Clear the badge
                 center.setBadgeCount(0) { _ in }
