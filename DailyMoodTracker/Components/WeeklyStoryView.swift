@@ -26,6 +26,26 @@ struct WeeklyStoryView: View {
         themeManager.activeAccent(isDark: isDark)
     }
 
+    private func slideColor(for slide: WeeklyStorySlide) -> Color {
+        if let topDist = slide.distribution.first?.category {
+            return categoryColor(topDist)
+        }
+        if let metricCat = slide.metrics.first(where: { $0.category != nil })?.category {
+            return categoryColor(metricCat)
+        }
+        if let emoji = slide.highlightEmoji,
+           let matched = SpectrumMoodCategory.allCases.first(where: { $0.emoji == emoji }) {
+            return categoryColor(matched)
+        }
+        if slide.kind == .reflection {
+            return categoryColor(.calm)
+        }
+        if let dom = report.dominantCategory {
+            return categoryColor(dom)
+        }
+        return activeAccent
+    }
+
     private func categoryColor(_ category: SpectrumMoodCategory) -> Color {
         if let sm = SpectrumMood(rawValue: category.rawValue) {
             return themeManager.color(for: sm)
@@ -41,9 +61,22 @@ struct WeeklyStoryView: View {
         let slides = report.slides
         let safeIndex = min(max(0, currentIndex), max(0, slides.count - 1))
         let slide = slides[safeIndex]
+        let currentSlideColor = slideColor(for: slide)
 
         ZStack {
             DarkThemeBackground(isDark: isDark)
+
+            currentSlideColor
+                .opacity(isDark ? 0.22 : 0.14)
+                .ignoresSafeArea()
+
+            RadialGradient(
+                colors: [currentSlideColor.opacity(isDark ? 0.34 : 0.24), .clear],
+                center: .top,
+                startRadius: 20,
+                endRadius: 420
+            )
+            .ignoresSafeArea()
 
             VStack(spacing: 20) {
                 // Progress Bars + Header
@@ -52,7 +85,7 @@ struct WeeklyStoryView: View {
                     HStack(spacing: 5) {
                         ForEach(0..<slides.count, id: \.self) { idx in
                             Capsule()
-                                .fill(idx <= safeIndex ? activeAccent : theme.textPrimary.opacity(0.16))
+                                .fill(idx <= safeIndex ? currentSlideColor : theme.textPrimary.opacity(0.16))
                                 .frame(height: 3.5)
                         }
                     }
@@ -83,8 +116,23 @@ struct WeeklyStoryView: View {
 
                 // Slide Body (full-screen airy layout with left/right tap navigation)
                 ZStack {
+                    if slide.kind == .reflection && safeIndex > 0 {
+                        // Tapping empty space on the left goes back without blocking the reflection TextField
+                        GeometryReader { geo in
+                            HStack(spacing: 0) {
+                                Color.clear
+                                    .contentShape(Rectangle())
+                                    .frame(width: geo.size.width * 0.45)
+                                    .onTapGesture {
+                                        go(to: safeIndex - 1, total: slides.count)
+                                    }
+                                Spacer()
+                            }
+                        }
+                    }
+
                     ScrollView(showsIndicators: false) {
-                        slideContent(slide)
+                        slideContent(slide, accent: currentSlideColor)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 12)
                     }
@@ -111,23 +159,27 @@ struct WeeklyStoryView: View {
                                     .accessibilityLabel("Next slide")
                             }
                         }
+                    } else if safeIndex > 0 {
+                        // Left edge strip stays tappable even over ScrollView
+                        HStack {
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .frame(width: 44)
+                                .onTapGesture {
+                                    go(to: safeIndex - 1, total: slides.count)
+                                }
+                                .accessibilityLabel("Previous slide")
+                            Spacer()
+                        }
                     }
                 }
 
                 // Footer Navigation
                 HStack(spacing: 10) {
                     if slide.kind == .reflection {
-                        if safeIndex > 0 {
-                            Button(action: { go(to: safeIndex - 1, total: slides.count) }) {
-                                Text("Back")
-                                    .font(.system(.subheadline, design: .default))
-                                    .fontWeight(.medium)
-                                    .foregroundColor(theme.textSecondary)
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 10)
-                                    .background(Capsule().fill(theme.textPrimary.opacity(0.08)))
-                            }
-                        }
+                        Text("Tap left to go back")
+                            .font(.system(.caption, design: .default))
+                            .foregroundColor(theme.textSecondary.opacity(0.7))
 
                         Spacer()
 
@@ -151,10 +203,10 @@ struct WeeklyStoryView: View {
                             Text("Done")
                                 .font(.system(.subheadline, design: .default))
                                 .fontWeight(.semibold)
-                                .foregroundColor(activeAccent.accessibleForeground)
+                                .foregroundColor(currentSlideColor.accessibleForeground)
                                 .padding(.horizontal, 22)
                                 .padding(.vertical, 10)
-                                .background(Capsule().fill(activeAccent))
+                                .background(Capsule().fill(currentSlideColor))
                         }
                     } else {
                         Text("Tap left or right")
@@ -182,13 +234,14 @@ struct WeeklyStoryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: safeIndex)
         .onAppear {
             reflectionText = UserDefaults.standard.string(forKey: reflectionStorageKey) ?? ""
         }
     }
 
     @ViewBuilder
-    private func slideContent(_ slide: WeeklyStorySlide) -> some View {
+    private func slideContent(_ slide: WeeklyStorySlide, accent: Color) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             if let emoji = slide.highlightEmoji, slide.kind == .weekInReview || slide.kind == .whatChanged || slide.kind == .connections {
                 HStack {
@@ -204,7 +257,7 @@ struct WeeklyStoryView: View {
                     Text(subtitle)
                         .font(.system(.caption, design: .default))
                         .fontWeight(.semibold)
-                        .foregroundColor(activeAccent)
+                        .foregroundColor(accent)
                 }
 
                 Text(slide.title)
