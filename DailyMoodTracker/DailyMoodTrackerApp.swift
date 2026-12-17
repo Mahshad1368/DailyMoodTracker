@@ -127,6 +127,7 @@ struct DailyMoodTrackerApp: App {
 struct MainTabView: View {
     @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
     @ObservedObject private var themeManager = MoodThemeManager.shared
+    @State private var selectedTab: Int = CommandLine.arguments.contains("-openInsights") ? 2 : 0
 
     init() {
         let dark = UserDefaults.standard.object(forKey: "darkModeEnabled") as? Bool ?? true
@@ -177,21 +178,24 @@ struct MainTabView: View {
 
     var body: some View {
         let activeAccent = themeManager.activeAccent(isDark: isDarkMode)
-        TabView {
+        TabView(selection: $selectedTab) {
             HomeView()
                 .tabItem {
                     Label("Home", systemImage: "house.fill")
                 }
+                .tag(0)
 
             HistoryView()
                 .tabItem {
                     Label("History", systemImage: "calendar")
                 }
+                .tag(1)
 
             InsightsView()
                 .tabItem {
                     Label("Insights", systemImage: "chart.bar.fill")
                 }
+                .tag(2)
         }
         .tint(activeAccent)
         .preferredColorScheme(isDarkMode ? .dark : .light)
