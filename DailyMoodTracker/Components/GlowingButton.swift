@@ -121,12 +121,14 @@ struct EnhancedMoodButton: View {
     }
 }
 
-// MARK: - 3D Clay Emoji View (with fallback to system emoji)
-struct MoodEmojiView: View {
-    let emoji: String
-    var size: CGFloat = 44
+// MARK: - Centralized Emoji Presentation Architecture (Native vs. Clay)
+enum MoodEmojiStyle: Equatable {
+    case native
+    case clay
+}
 
-    private static let assetMap: [String: String] = [
+enum ClayEmojiAssetResolver {
+    static let assetMap: [String: String] = [
         "😊": "mood_happy",
         "😐": "mood_neutral",
         "😴": "mood_sleepy",
@@ -147,16 +149,38 @@ struct MoodEmojiView: View {
         "😤": "mood_frustrated"
     ]
 
+    /// Normalizes Unicode variation selector-16 (\u{FE0F}) for reliable lookup without altering stored emoji identity
+    static func assetName(for emoji: String) -> String? {
+        if let exact = assetMap[emoji] {
+            return exact
+        }
+        let stripped = emoji.replacingOccurrences(of: "\u{FE0F}", with: "")
+        if let match = assetMap.first(where: { $0.key.replacingOccurrences(of: "\u{FE0F}", with: "") == stripped }) {
+            return match.value
+        }
+        return nil
+    }
+}
+
+/// Centralized Emoji View supporting `.native` (interactive Home) and `.clay` (secondary & analytics screens)
+struct MoodEmojiView: View {
+    let emoji: String
+    var style: MoodEmojiStyle = .clay
+    var size: CGFloat = 44
+
     var body: some View {
-        if let assetName = Self.assetMap[emoji] {
+        if style == .clay, let assetName = ClayEmojiAssetResolver.assetName(for: emoji) {
             Image(assetName)
                 .resizable()
+                .renderingMode(.original)
                 .scaledToFit()
                 .frame(width: size, height: size)
+                .accessibilityLabel(emoji)
         } else {
             Text(emoji)
                 .font(.system(size: size * 0.88))
                 .frame(width: size, height: size)
+                .accessibilityLabel(emoji)
         }
     }
 }
