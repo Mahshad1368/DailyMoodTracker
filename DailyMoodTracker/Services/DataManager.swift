@@ -227,6 +227,7 @@ class DataManager: ObservableObject {
 
             // Force synchronize to ensure data is written immediately
             let success = sharedDefaults.synchronize()
+            WeeklyStoryArchiveStore.shared.reconcile(with: entries)
 
             if success {
                 print("✅ Successfully saved \(entries.count) entries (\(data.count) bytes)")

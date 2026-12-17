@@ -1,0 +1,219 @@
+import Foundation
+import Combine
+
+struct ArchivedWeeklyStory: Identifiable, Codable, Equatable {
+    static let currentCalculationVersion = 1
+
+    /// Stable weekly report identifier (e.g., "2026-W51").
+    let id: String
+    let intervalStart: Date
+    let intervalEnd: Date
+    let formattedInterval: String
+    let entryCount: Int
+    let distinctDaysCount: Int
+    let distinctEmotionsCount: Int
+    let dominantCategoryRaw: String?
+    let dominantEmoji: String?
+    let summarySubtitle: String
+    let calculationVersion: Int
+    let generatedAt: Date
+
+    var anchorDate: Date {
+        intervalEnd
+    }
+
+    var dominantCategory: SpectrumMoodCategory? {
+        guard let raw = dominantCategoryRaw else { return nil }
+        return SpectrumMoodCategory(rawValue: raw)
+    }
+
+    func monthYearKey(calendar: Calendar = .current) -> String {
+        let comps = calendar.dateComponents([.year, .month], from: intervalEnd)
+        let y = comps.year ?? 2026
+        let m = comps.month ?? 1
+        return String(format: "%04d-%02d", y, m)
+    }
+
+    func monthYearTitle(calendar: Calendar = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = calendar.locale ?? .current
+        formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
+        return formatter.string(from: intervalEnd)
+    }
+}
+
+struct WeeklyStoryArchiveGroup: Identifiable {
+    let id: String
+    let title: String
+    let stories: [ArchivedWeeklyStory]
+}
+
+final class WeeklyStoryArchiveStore: ObservableObject {
+    static let shared = WeeklyStoryArchiveStore()
+
+    @Published private(set) var stories: [ArchivedWeeklyStory] = []
+
+    private let storageURL: URL
+    private let defaults: UserDefaults
+
+    init(storageURL: URL? = nil, defaults: UserDefaults = .standard) {
+        if let storageURL {
+            self.storageURL = storageURL
+        } else {
+            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+                ?? URL(fileURLWithPath: NSTemporaryDirectory())
+            self.storageURL = docs.appendingPathComponent("weekly_stories_archive.json")
+        }
+        self.defaults = defaults
+        load()
+    }
+
+    /// Archives a generated WeeklyStoryReport if it contains at least one check-in.
+    /// Upserts by stable weekIdentifier so duplicate generation attempts never create duplicate entries.
+    func recordIfEligible(report: WeeklyStoryReport, now: Date = Date()) {
+        guard report.entryCount > 0 else { return }
+
+        let item = ArchivedWeeklyStory(
+            id: report.weekIdentifier,
+            intervalStart: report.intervalStart,
+            intervalEnd: report.intervalEnd,
+            formattedInterval: report.formattedInterval,
+            entryCount: report.entryCount,
+            distinctDaysCount: report.distinctDaysCount,
+            distinctEmotionsCount: report.distinctEmotionsCount,
+            dominantCategoryRaw: report.dominantCategory?.rawValue,
+            dominantEmoji: report.dominantCategory?.emoji,
+            summarySubtitle: report.summarySubtitle,
+            calculationVersion: ArchivedWeeklyStory.currentCalculationVersion,
+            generatedAt: now
+        )
+
+        if let idx = stories.firstIndex(where: { $0.id == item.id }) {
+            stories[idx] = item
+        } else {
+            stories.append(item)
+        }
+        sortAndPersist()
+    }
+
+    /// Reconciles archived summaries against current source entries after historical edits or deletions.
+    /// - Preserves original reporting intervals without silently shifting them.
+    /// - Removes archived reports (and their personal reflections) if all source entries in that interval were deleted.
+    /// - Regenerates summaries when entries within the interval were edited or partially deleted.
+    func reconcile(
+        with allEntries: [MoodEntry],
+        userName: String = "",
+        calendar: Calendar = .current
+    ) {
+        var updated: [ArchivedWeeklyStory] = []
+        var didChange = false
+
+        for existing in stories {
+            let matching = allEntries.filter { $0.date >= existing.intervalStart && $0.date <= existing.intervalEnd }
+            if matching.isEmpty {
+                // Source entries were deleted: remove archived report and any personal reflection for that week
+                defaults.removeObject(forKey: reflectionKey(for: existing.id))
+                didChange = true
+                continue
+            }
+
+            let regenerated = WeeklyStoryEngine.build(
+                allEntries: allEntries,
+                userName: userName,
+                referenceDate: existing.anchorDate,
+                calendar: calendar
+            )
+
+            let refreshed = ArchivedWeeklyStory(
+                id: existing.id,
+                intervalStart: existing.intervalStart,
+                intervalEnd: existing.intervalEnd,
+                formattedInterval: existing.formattedInterval,
+                entryCount: regenerated.entryCount,
+                distinctDaysCount: regenerated.distinctDaysCount,
+                distinctEmotionsCount: regenerated.distinctEmotionsCount,
+                dominantCategoryRaw: regenerated.dominantCategory?.rawValue,
+                dominantEmoji: regenerated.dominantCategory?.emoji,
+                summarySubtitle: regenerated.summarySubtitle,
+                calculationVersion: ArchivedWeeklyStory.currentCalculationVersion,
+                generatedAt: existing.generatedAt
+            )
+
+            if refreshed != existing {
+                didChange = true
+            }
+            updated.append(refreshed)
+        }
+
+        if didChange {
+            stories = updated
+            sortAndPersist()
+        }
+    }
+
+    func groupedStories(calendar: Calendar = .current) -> [WeeklyStoryArchiveGroup] {
+        let sorted = stories.sorted { $0.intervalStart > $1.intervalStart }
+        var groupOrder: [String] = []
+        var titles: [String: String] = [:]
+        var buckets: [String: [ArchivedWeeklyStory]] = [:]
+
+        for story in sorted {
+            let key = story.monthYearKey(calendar: calendar)
+            if buckets[key] == nil {
+                groupOrder.append(key)
+                titles[key] = story.monthYearTitle(calendar: calendar)
+            }
+            buckets[key, default: []].append(story)
+        }
+
+        return groupOrder.map { key in
+            WeeklyStoryArchiveGroup(
+                id: key,
+                title: titles[key] ?? key,
+                stories: buckets[key] ?? []
+            )
+        }
+    }
+
+    func hasReflection(for weekIdentifier: String) -> Bool {
+        guard let text = defaults.string(forKey: reflectionKey(for: weekIdentifier)) else {
+            return false
+        }
+        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func reflectionKey(for weekIdentifier: String) -> String {
+        "weeklyStoryReflection_\(weekIdentifier)"
+    }
+
+    private func sortAndPersist() {
+        stories.sort { $0.intervalStart > $1.intervalStart }
+        do {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            let data = try encoder.encode(stories)
+            try data.write(to: storageURL, options: [.atomic])
+        } catch {
+            print("⚠️ Failed to persist weekly stories archive: \(error)")
+        }
+    }
+
+    private func load() {
+        guard FileManager.default.fileExists(atPath: storageURL.path) else {
+            stories = []
+            return
+        }
+        do {
+            let data = try Data(contentsOf: storageURL)
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            let loaded = try decoder.decode([ArchivedWeeklyStory].self, from: data)
+            stories = loaded.sorted { $0.intervalStart > $1.intervalStart }
+        } catch {
+            print("⚠️ Failed to decode weekly stories archive: \(error)")
+            stories = []
+        }
+    }
+}

@@ -23,6 +23,8 @@ struct WeeklyStorySlide: Identifiable {
 
 struct WeeklyStoryReport {
     let weekIdentifier: String
+    let intervalStart: Date
+    let intervalEnd: Date
     let formattedInterval: String
     let currentEntries: [MoodEntry]
     let previousEntries: [MoodEntry]
@@ -248,6 +250,8 @@ enum WeeklyStoryEngine {
 
         return WeeklyStoryReport(
             weekIdentifier: weekId,
+            intervalStart: dataset.bounds.start,
+            intervalEnd: dataset.bounds.end,
             formattedInterval: interval,
             currentEntries: current,
             previousEntries: previous,

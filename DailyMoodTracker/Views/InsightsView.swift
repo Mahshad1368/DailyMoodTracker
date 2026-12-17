@@ -23,6 +23,7 @@ struct InsightsView: View {
     @State private var weeklyStory: WeeklyStoryResponse?
     @State private var isLoadingStory = false
     @State private var showingWeeklyStory = false
+    @State private var showingWeeklyStoriesArchive = false
 
     private var theme: ThemeColors {
         isDarkMode ? Color.darkTheme : Color.lightTheme
@@ -156,6 +157,26 @@ struct InsightsView: View {
                                 }
                             }
                             .buttonStyle(.plain)
+
+                            // 9. Weekly Stories Archive Row
+                            Button(action: { showingWeeklyStoriesArchive = true }) {
+                                InsightsSurfaceCard(isDark: isDarkMode, padding: 14) {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: "archivebox")
+                                            .font(.system(size: 15, weight: .medium))
+                                            .foregroundColor(activeAccent)
+                                        Text("Weekly Stories")
+                                            .font(.system(.subheadline, design: .serif))
+                                            .fontWeight(.medium)
+                                            .foregroundColor(theme.textPrimary)
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption2.bold())
+                                            .foregroundColor(theme.textSecondary.opacity(0.6))
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
                         .padding(.horizontal, 20)
                         .padding(.bottom, 24)
@@ -195,6 +216,8 @@ struct InsightsView: View {
             }
             if CommandLine.arguments.contains("-openWeeklyStory") {
                 showingWeeklyStory = true
+            } else if CommandLine.arguments.contains("-openWeeklyArchive") {
+                showingWeeklyStoriesArchive = true
             }
         }
         .sheet(item: $selectedCategoryStat) { stat in
@@ -205,6 +228,10 @@ struct InsightsView: View {
                 isDark: isDarkMode
             )
             .environmentObject(dataManager)
+        }
+        .sheet(isPresented: $showingWeeklyStoriesArchive) {
+            WeeklyStoriesArchiveView(isDark: isDarkMode)
+                .environmentObject(dataManager)
         }
         .overlay {
             if showingWeeklyStory {

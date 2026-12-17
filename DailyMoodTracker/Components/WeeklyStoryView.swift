@@ -3,6 +3,7 @@ import SwiftUI
 struct WeeklyStoryView: View {
     let entries: [MoodEntry]
     let isDark: Bool
+    var referenceDate: Date = Date()
     let onDismiss: () -> Void
     let onStartBreathing: (MoodType) -> Void
 
@@ -19,7 +20,7 @@ struct WeeklyStoryView: View {
     }
 
     private var report: WeeklyStoryReport {
-        WeeklyStoryEngine.build(allEntries: entries, userName: userName)
+        WeeklyStoryEngine.build(allEntries: entries, userName: userName, referenceDate: referenceDate)
     }
 
     private var activeAccent: Color {
@@ -237,6 +238,7 @@ struct WeeklyStoryView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: safeIndex)
         .onAppear {
             reflectionText = UserDefaults.standard.string(forKey: reflectionStorageKey) ?? ""
+            WeeklyStoryArchiveStore.shared.recordIfEligible(report: report)
         }
     }
 
