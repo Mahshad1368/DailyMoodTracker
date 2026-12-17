@@ -43,20 +43,22 @@ struct WeeklyStoryView: View {
         let slide = slides[safeIndex]
 
         ZStack {
-            // Softly frosted page underneath — tap outside to dismiss
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .opacity(0.75)
-                .overlay(Color.black.opacity(isDark ? 0.36 : 0.16))
-                .ignoresSafeArea()
-                .onTapGesture {
-                    saveReflectionIfNeeded()
-                    onDismiss()
-                }
+            DarkThemeBackground(isDark: isDark)
 
-            VStack(spacing: 16) {
-                // Header + Progress Bars
-                VStack(spacing: 12) {
+            VStack(spacing: 20) {
+                // Progress Bars + Header
+                VStack(spacing: 14) {
+                    // Segmented Progress Indicator
+                    HStack(spacing: 5) {
+                        ForEach(0..<slides.count, id: \.self) { idx in
+                            Capsule()
+                                .fill(idx <= safeIndex ? activeAccent : theme.textPrimary.opacity(0.16))
+                                .frame(height: 3.5)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Slide \(safeIndex + 1) of \(slides.count)")
+
                     HStack {
                         Text("Your Weekly Story")
                             .font(.system(.subheadline, design: .serif))
@@ -70,33 +72,21 @@ struct WeeklyStoryView: View {
                             onDismiss()
                         }) {
                             Image(systemName: "xmark")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(size: 14, weight: .semibold))
                                 .foregroundColor(theme.textSecondary)
-                                .frame(width: 30, height: 30)
+                                .frame(width: 34, height: 34)
                                 .background(Circle().fill(theme.textPrimary.opacity(0.08)))
                         }
                         .accessibilityLabel("Close Weekly Story")
                     }
-
-                    // Segmented Progress Indicator
-                    HStack(spacing: 5) {
-                        ForEach(0..<slides.count, id: \.self) { idx in
-                            Capsule()
-                                .fill(idx <= safeIndex ? activeAccent : theme.textPrimary.opacity(0.14))
-                                .frame(height: 3.5)
-                        }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Slide \(safeIndex + 1) of \(slides.count)")
                 }
 
-                // Slide Body
+                // Slide Body (full-screen airy layout)
                 ScrollView(showsIndicators: false) {
                     slideContent(slide)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 12)
                 }
-                .frame(maxHeight: 340)
 
                 // Footer Navigation
                 HStack(spacing: 10) {
@@ -166,31 +156,10 @@ struct WeeklyStoryView: View {
                     }
                 }
             }
-            .padding(22)
-            .frame(maxWidth: 360)
-            .background(
-                ZStack {
-                    RoundedRectangle(cornerRadius: 24)
-                        .fill(.ultraThinMaterial)
-                    RoundedRectangle(cornerRadius: 24)
-                        .fill((isDark ? Color(hex: "2B332F") : Color(hex: "FFFDF9")).opacity(isDark ? 0.88 : 0.94))
-                }
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 24)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: isDark
-                                ? [Color.white.opacity(0.28), Color.white.opacity(0.08)]
-                                : [Color.white.opacity(0.95), Color(hex: "D5D0C6").opacity(0.7)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-            )
-            .shadow(color: Color.black.opacity(isDark ? 0.35 : 0.12), radius: 20, x: 0, y: 10)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
@@ -204,10 +173,10 @@ struct WeeklyStoryView: View {
             if let emoji = slide.highlightEmoji, slide.kind == .weekInReview || slide.kind == .whatChanged || slide.kind == .connections {
                 HStack {
                     Spacer()
-                    MoodEmojiView(emoji: emoji, style: .clay, size: 68)
+                    MoodEmojiView(emoji: emoji, style: .clay, size: 84)
                     Spacer()
                 }
-                .padding(.top, 4)
+                .padding(.vertical, 12)
             }
 
             VStack(alignment: .leading, spacing: 4) {
