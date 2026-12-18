@@ -1286,12 +1286,12 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     ) {
         let w = size.width
         let h = size.height
-        let target: CGFloat = dynamicTypeSize.isAccessibilitySize ? 58 : 62
-        let objectSize = min(max(min(w, h) * 0.36, 96), 124)
+        let target: CGFloat = dynamicTypeSize.isAccessibilitySize ? 68 : 72
+        let objectSize = min(max(min(w, h) * 0.34, 92), 118)
 
         // Reserve space for center object + label underneath (~22pt)
         let centerMaxRadius = (objectSize * 1.07) / 2.0
-        let minR1 = centerMaxRadius + (target / 2.0) + 14.0
+        let minR1 = centerMaxRadius + (target / 2.0) + 10.0
         let maxHalfW = (w / 2.0) - (target / 2.0) - 4.0
         let maxHalfH = (h / 2.0) - (target / 2.0) - 4.0
 
@@ -1424,11 +1424,11 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     @ViewBuilder
     private func emojiButton(_ item: MoodSelectorItem, isSelected: Bool, index: Int) -> some View {
         let pulseScale: CGFloat = reduceMotion ? 1.0 : (isSelected ? 1.12 : (heartbeatPhase ? (index.isMultiple(of: 2) ? 1.07 : 0.96) : (index.isMultiple(of: 2) ? 0.96 : 1.06)))
-        let emojiFontSize: CGFloat = items.count <= 8 ? 48 : 42
+        let emojiFontSize: CGFloat = items.count <= 8 ? 58 : 50
         let base = Button(action: { onSelect(item) }) {
             Text(item.emoji)
                 .font(.system(size: emojiFontSize))
-                .frame(width: 62, height: 62)
+                .frame(width: 72, height: 72)
                 .background(
                     Circle()
                         .fill(isSelected ? item.accentColor.opacity(isDark ? 0.28 : 0.24) : Color.clear)
