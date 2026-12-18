@@ -7,13 +7,15 @@
 
 import Foundation
 import SwiftUI
+import XCTest
+@testable import DailyMoodTracker
 
-@main
-struct AnalyticsDateRangeTestRunner {
+final class AnalyticsDateRangeTests: XCTestCase {
     static var passed = 0
     static var failed = 0
 
     static func check(_ condition: Bool, _ name: String) {
+        XCTAssertTrue(condition, name)
         if condition {
             passed += 1
             print("✅ PASS: \(name)")
@@ -41,21 +43,21 @@ struct AnalyticsDateRangeTestRunner {
         return berlinCalendar.date(from: comps)!
     }
 
-    static func main() {
-        testMidnightBoundaries()
-        testMonthAndYearTransitions()
-        testLeapYears()
-        testDaylightSavingTransitionsBerlin()
-        testEmptyDataset()
-        testMultipleEntriesSameDayAndFutureExclusion()
-        testPreviousPeriodComparisons()
-        testClayEmojiAssetResolverCoverage()
+    func testAll() {
+        Self.passed = 0
+        Self.failed = 0
+        Self.testMidnightBoundaries()
+        Self.testMonthAndYearTransitions()
+        Self.testLeapYears()
+        Self.testDaylightSavingTransitionsBerlin()
+        Self.testEmptyDataset()
+        Self.testMultipleEntriesSameDayAndFutureExclusion()
+        Self.testPreviousPeriodComparisons()
+        Self.testClayEmojiAssetResolverCoverage()
 
         print("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        print("Analytics & Clay Test Summary: \(passed) passed, \(failed) failed")
-        if failed > 0 {
-            exit(1)
-        }
+        print("Analytics & Clay Test Summary: \(Self.passed) passed, \(Self.failed) failed")
+        XCTAssertEqual(Self.failed, 0)
     }
 
     // 1. Midnight boundaries

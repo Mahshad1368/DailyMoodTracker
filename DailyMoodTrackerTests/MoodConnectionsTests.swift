@@ -7,13 +7,15 @@
 
 import Foundation
 import SwiftUI
+import XCTest
+@testable import DailyMoodTracker
 
-@main
-struct MoodConnectionsTestRunner {
-    static var passed = 0
-    static var failed = 0
+final class MoodConnectionsTests: XCTestCase {
+    var passed = 0
+    var failed = 0
 
-    static func check(_ condition: Bool, _ name: String) {
+    func check(_ condition: Bool, _ name: String) {
+        XCTAssertTrue(condition, name)
         if condition {
             passed += 1
             print("✅ PASS: \(name)")
@@ -23,7 +25,7 @@ struct MoodConnectionsTestRunner {
         }
     }
 
-    static func makeDate(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12, calendar: Calendar) -> Date {
+    func makeDate(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12, calendar: Calendar) -> Date {
         var comp = DateComponents()
         comp.year = year
         comp.month = month
@@ -33,7 +35,7 @@ struct MoodConnectionsTestRunner {
         return calendar.date(from: comp)!
     }
 
-    static func makeEntry(
+    func makeEntry(
         date: Date,
         mood: MoodType = .neutral,
         spectrum: SpectrumMoodCategory,
@@ -50,7 +52,9 @@ struct MoodConnectionsTestRunner {
         )
     }
 
-    static func main() {
+    func testAll() {
+        passed = 0
+        failed = 0
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
         let refDate = makeDate(2026, 12, 17, hour: 18, calendar: calendar)
@@ -214,6 +218,6 @@ struct MoodConnectionsTestRunner {
         check(customConns.count == 2 && customConns.allSatisfy { $0.sufficiencyTier == .descriptiveComparison }, "Configurable thresholds control sufficiency tiers")
 
         print("SUMMARY: \(passed) passed, \(failed) failed")
-        if failed > 0 { exit(1) }
+        XCTAssertEqual(failed, 0)
     }
 }

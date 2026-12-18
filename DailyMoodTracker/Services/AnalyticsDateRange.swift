@@ -167,18 +167,6 @@ struct AnalyticsPeriodDataset {
         return counts.max(by: { $0.value < $1.value })?.key
     }
 
-    func averagePositivityScore() -> Double? {
-        guard !currentEntries.isEmpty else { return nil }
-        let total = currentEntries.reduce(0) { $0 + $1.resolvedMood.positivityScore }
-        return Double(total) / Double(currentEntries.count)
-    }
-
-    func previousAveragePositivityScore() -> Double? {
-        guard !previousEntries.isEmpty else { return nil }
-        let total = previousEntries.reduce(0) { $0 + $1.resolvedMood.positivityScore }
-        return Double(total) / Double(previousEntries.count)
-    }
-
     func moodConnections(thresholds: MoodConnectionThresholds = .default) -> [MoodConnectionSummary] {
         MoodConnectionsAnalyzer.analyze(
             entries: currentEntries,

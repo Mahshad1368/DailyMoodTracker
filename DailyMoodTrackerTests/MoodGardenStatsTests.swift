@@ -7,13 +7,15 @@
 
 import Foundation
 import SwiftUI
+import XCTest
+@testable import DailyMoodTracker
 
-@main
-struct MoodGardenStatsTestRunner {
+final class MoodGardenStatsTests: XCTestCase {
     static var passed = 0
     static var failed = 0
 
     static func check(_ condition: Bool, _ name: String) {
+        XCTAssertTrue(condition, name)
         if condition {
             passed += 1
             print("✅ PASS: \(name)")
@@ -23,17 +25,17 @@ struct MoodGardenStatsTestRunner {
         }
     }
 
-    static func main() {
-        testFirstTimeUser()
-        testEstablishedUser()
-        testInterruptedStreakUser()
-        testNoEmotionalStateBiasInMilestones()
+    func testAll() {
+        Self.passed = 0
+        Self.failed = 0
+        Self.testFirstTimeUser()
+        Self.testEstablishedUser()
+        Self.testInterruptedStreakUser()
+        Self.testNoEmotionalStateBiasInMilestones()
 
         print("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        print("Mood Garden Stats Summary: \(passed) passed, \(failed) failed")
-        if failed > 0 {
-            exit(1)
-        }
+        print("Mood Garden Stats Summary: \(Self.passed) passed, \(Self.failed) failed")
+        XCTAssertEqual(Self.failed, 0)
     }
 
     // 1. First-time user (0 entries)

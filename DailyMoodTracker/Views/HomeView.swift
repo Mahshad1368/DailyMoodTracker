@@ -1331,7 +1331,7 @@ struct NotificationStackCard: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text(entry.mood.name)
+                    Text(entry.resolvedMood.displayName)
                         .font(.system(.subheadline, design: .rounded))
                         .fontWeight(.bold)
                         .foregroundColor(theme.textPrimary)
@@ -1369,7 +1369,7 @@ struct NotificationStackCard: View {
         .background(
             HStack(spacing: 0) {
                 Rectangle()
-                    .fill(entry.mood.color)
+                    .fill(entry.resolvedMood.displayColor)
                     .frame(width: 4)
                 opaqueBackground
             }
@@ -1389,7 +1389,7 @@ struct NotificationStackCard: View {
                 )
         )
         .shadow(
-            color: isHighlighted ? entry.mood.color.opacity(0.45) : Color.black.opacity(isDark ? 0.35 : 0.10),
+            color: isHighlighted ? entry.resolvedMood.displayColor.opacity(0.45) : Color.black.opacity(isDark ? 0.35 : 0.10),
             radius: isHighlighted ? 12 : 8,
             x: 0,
             y: 4
@@ -1468,7 +1468,7 @@ struct ExpandedTodayTimelineSheet: View {
                                 // Connected vertical timeline line + colored dot
                                 VStack(spacing: 0) {
                                     Circle()
-                                        .fill(entry.mood.color)
+                                        .fill(entry.resolvedMood.displayColor)
                                         .frame(width: 10, height: 10)
                                         .padding(.top, 14)
 
@@ -1487,7 +1487,8 @@ struct ExpandedTodayTimelineSheet: View {
                                         MoodEmojiView(emoji: entry.displayEmoji, size: 34)
 
                                         VStack(alignment: .leading, spacing: 4) {
-                                            Text(entry.note.isEmpty ? entry.mood.name : "\(entry.mood.name) • \(entry.note)")
+                                            let resolved = entry.resolvedMood
+                                            Text(entry.note.isEmpty ? resolved.displayName : "\(resolved.displayName) • \(entry.note)")
                                                 .font(.system(.subheadline, design: .rounded))
                                                 .fontWeight(.semibold)
                                                 .foregroundColor(theme.textPrimary)
@@ -1519,7 +1520,7 @@ struct ExpandedTodayTimelineSheet: View {
                                     .background(
                                         HStack(spacing: 0) {
                                             Rectangle()
-                                                .fill(entry.mood.color)
+                                                .fill(entry.resolvedMood.displayColor)
                                                 .frame(width: 3)
                                             (isDark ? Color.white.opacity(0.08) : Color.white)
                                         }
@@ -1575,7 +1576,7 @@ struct TimelineEntryCard: View {
                 HStack(spacing: 10) {
                     MoodEmojiView(emoji: entry.displayEmoji, size: 42)
 
-                    Text(entry.mood.name)
+                    Text(entry.resolvedMood.displayName)
                         .font(.system(.body, design: .rounded))
                         .fontWeight(.semibold)
                         .foregroundColor(theme.textPrimary)
@@ -1637,7 +1638,7 @@ struct TimelineEntryCard: View {
                 HStack(spacing: 0) {
                     // Colored left accent
                     Rectangle()
-                        .fill(entry.mood.color)
+                        .fill(entry.resolvedMood.displayColor)
                         .frame(width: 3)
 
                     Color.white.opacity(isHighlighted ? 0.15 : 0.08)
@@ -1645,7 +1646,7 @@ struct TimelineEntryCard: View {
             )
             .cornerRadius(20)
             .shadow(
-                color: isHighlighted ? entry.mood.color.opacity(0.4) : Color.black.opacity(0.2),
+                color: isHighlighted ? entry.resolvedMood.displayColor.opacity(0.4) : Color.black.opacity(0.2),
                 radius: isHighlighted ? 12 : 8,
                 x: 0,
                 y: isHighlighted ? 6 : 4
@@ -1687,7 +1688,8 @@ struct EntryDetailSheet: View {
     @State private var isPlayingAudio = false
     @State private var showingPhoto = false
     @State private var isEditing = false
-    @State private var editedMood: MoodType = .happy
+    @State private var editedCategory: SpectrumMoodCategory = .happy
+    @State private var didChangeMood = false
     @State private var editedNote: String = ""
     @State private var editedTags: [MoodTag] = []
 
@@ -1719,10 +1721,28 @@ struct EntryDetailSheet: View {
 
                     Button(action: {
                         if isEditing {
-                            dataManager.updateEntry(entry, mood: editedMood, note: editedNote, tags: editedTags)
+                            if didChangeMood {
+                                dataManager.updateEntry(
+                                    entry,
+                                    mood: editedCategory.v1MoodType,
+                                    spectrumMood: editedCategory.rawValue,
+                                    clearCustomFields: true,
+                                    note: editedNote,
+                                    tags: editedTags
+                                )
+                            } else {
+                                dataManager.updateEntry(
+                                    entry,
+                                    mood: entry.mood,
+                                    spectrumMood: entry.spectrumMood,
+                                    note: editedNote,
+                                    tags: editedTags
+                                )
+                            }
                             dismiss()
                         } else {
-                            editedMood = entry.mood
+                            editedCategory = entry.resolvedMood.spectrumCategory
+                            didChangeMood = false
                             editedNote = entry.note
                             editedTags = entry.tags
                             isEditing = true
@@ -1758,20 +1778,24 @@ struct EntryDetailSheet: View {
                                     .foregroundColor(theme.textSecondary)
                                     .textCase(.uppercase)
 
-                                HStack(spacing: 8) {
-                                    ForEach(MoodType.allCases, id: \.self) { m in
-                                        Button(action: { editedMood = m }) {
+                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                                    ForEach(SpectrumMoodCategory.allCases) { category in
+                                        Button(action: {
+                                            editedCategory = category
+                                            didChangeMood = true
+                                        }) {
                                             VStack(spacing: 4) {
-                                                Text(m.emoji).font(.system(size: 30))
-                                                Text(m.name)
+                                                Text(category.emoji).font(.system(size: 28))
+                                                Text(category.displayName)
                                                     .font(.system(.caption2, design: .rounded))
                                                     .foregroundColor(theme.textPrimary)
+                                                    .lineLimit(1)
                                             }
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 8)
                                             .background(
                                                 RoundedRectangle(cornerRadius: 12)
-                                                    .fill(editedMood == m ? m.color.opacity(0.3) : Color.clear)
+                                                    .fill(editedCategory == category ? category.mutedAccentColor.opacity(0.3) : Color.clear)
                                             )
                                         }
                                     }
@@ -1833,7 +1857,7 @@ struct EntryDetailSheet: View {
                                 MoodEmojiView(emoji: entry.displayEmoji, size: 64)
 
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(entry.mood.name)
+                                    Text(entry.resolvedMood.displayName)
                                         .font(.system(.title, design: .rounded))
                                         .fontWeight(.bold)
                                         .foregroundColor(theme.textPrimary)
@@ -1862,7 +1886,7 @@ struct EntryDetailSheet: View {
                             .padding(20)
                             .background(
                                 RoundedRectangle(cornerRadius: 20)
-                                    .fill(entry.mood.color.opacity(0.15))
+                                    .fill(entry.resolvedMood.displayColor.opacity(0.15))
                             )
 
                             // Note

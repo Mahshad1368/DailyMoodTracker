@@ -25,7 +25,7 @@ struct HistoryView: View {
     @State private var isYearlyCalendar = false
     @State private var viewMode: ViewMode = .calendar
     @State private var searchText: String = ""
-    @State private var filterMood: MoodType? = nil
+    @State private var filterMood: SpectrumMoodCategory? = nil
     @State private var filterTag: MoodTag? = nil
 
     enum ViewMode {
@@ -49,13 +49,16 @@ struct HistoryView: View {
     }
 
     private var filteredEntries: [MoodEntry] {
-        dataManager.entries.filter { entry in
-            let matchesMood = filterMood == nil || entry.mood == filterMood
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return dataManager.entries.filter { entry in
+            let resolved = entry.resolvedMood
+            let matchesMood = filterMood == nil || resolved.spectrumCategory == filterMood
             let matchesTag = filterTag == nil || entry.tags.contains(filterTag!)
-            let matchesText = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || entry.note.localizedCaseInsensitiveContains(searchText)
-                || entry.mood.name.localizedCaseInsensitiveContains(searchText)
-                || entry.tags.contains { $0.name.localizedCaseInsensitiveContains(searchText) }
+            let matchesText = trimmed.isEmpty
+                || entry.note.localizedCaseInsensitiveContains(trimmed)
+                || resolved.displayName.localizedCaseInsensitiveContains(trimmed)
+                || resolved.spectrumCategory.displayName.localizedCaseInsensitiveContains(trimmed)
+                || entry.tags.contains { $0.name.localizedCaseInsensitiveContains(trimmed) }
             return matchesMood && matchesTag && matchesText
         }
     }
@@ -343,18 +346,18 @@ struct HistoryView: View {
                                 // Mood Filter Chips
                                 ScrollView(.horizontal, showsIndicators: false) {
                                     HStack(spacing: 8) {
-                                        ForEach(MoodType.allCases, id: \.self) { mood in
-                                            let selected = filterMood == mood
+                                        ForEach(SpectrumMoodCategory.allCases) { category in
+                                            let selected = filterMood == category
                                             Button(action: {
-                                                filterMood = selected ? nil : mood
+                                                filterMood = selected ? nil : category
                                             }) {
-                                                Text("\(mood.emoji) \(mood.name)")
+                                                Text("\(category.emoji) \(category.displayName)")
                                                     .font(.system(.caption, design: .rounded))
                                                     .foregroundColor(selected ? .white : theme.textSecondary)
                                                     .padding(.horizontal, 10)
                                                     .padding(.vertical, 6)
                                                     .background(
-                                                        Capsule().fill(selected ? mood.color : (isDarkMode ? Color.white : Color.black).opacity(0.08))
+                                                        Capsule().fill(selected ? category.mutedAccentColor : (isDarkMode ? Color.white : Color.black).opacity(0.08))
                                                     )
                                             }
                                         }
@@ -379,7 +382,7 @@ struct HistoryView: View {
 
                                                         VStack(alignment: .leading, spacing: 3) {
                                                             HStack {
-                                                                Text(entry.mood.name)
+                                                                Text(entry.resolvedMood.displayName)
                                                                     .font(.system(.subheadline, design: .rounded))
                                                                     .fontWeight(.semibold)
                                                                     .foregroundColor(theme.textPrimary)
@@ -422,7 +425,7 @@ struct HistoryView: View {
                                                     .font(.system(.caption, design: .rounded))
                                                     .fontWeight(.bold)
                                                     .foregroundColor(theme.accent)
-                                                Text(flashback.note.isEmpty ? flashback.mood.name : flashback.note)
+                                                Text(flashback.note.isEmpty ? flashback.resolvedMood.displayName : flashback.note)
                                                     .font(.system(.subheadline, design: .rounded))
                                                     .foregroundColor(theme.textPrimary)
                                                     .lineLimit(2)
@@ -622,9 +625,9 @@ struct YearCalendarView: View {
                             // Mini day grid for the month
                             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
                                 ForEach(1...daysInMonth(year: year, month: month), id: \.self) { day in
-                                    let dayMood = dominantMood(year: year, month: month, day: day)
+                                    let dayColor = dominantMoodColor(year: year, month: month, day: day)
                                     Circle()
-                                        .fill(dayMood?.color ?? (isDark ? Color.white : Color.black).opacity(0.12))
+                                        .fill(dayColor ?? (isDark ? Color.white : Color.black).opacity(0.12))
                                         .frame(width: 5, height: 5)
                                 }
                             }
@@ -668,13 +671,22 @@ struct YearCalendarView: View {
         }
     }
 
-    private func dominantMood(year: Int, month: Int, day: Int) -> MoodType? {
+    private func dominantMood(year: Int, month: Int, day: Int) -> SpectrumMoodCategory? {
         let dayEntries = entries.filter {
             calendar.component(.year, from: $0.date) == year &&
             calendar.component(.month, from: $0.date) == month &&
             calendar.component(.day, from: $0.date) == day
         }
-        return dayEntries.first?.mood
+        return dayEntries.first?.resolvedMood.spectrumCategory
+    }
+
+    private func dominantMoodColor(year: Int, month: Int, day: Int) -> Color? {
+        let dayEntries = entries.filter {
+            calendar.component(.year, from: $0.date) == year &&
+            calendar.component(.month, from: $0.date) == month &&
+            calendar.component(.day, from: $0.date) == day
+        }
+        return dayEntries.first?.resolvedMood.displayColor
     }
 }
 
@@ -799,7 +811,7 @@ struct EnhancedCalendarDayView: View {
             HStack(spacing: 2) {
                 ForEach(entries.prefix(3)) { entry in
                     Circle()
-                        .fill(entry.mood.color)
+                        .fill(entry.resolvedMood.displayColor)
                         .frame(width: 6, height: 6)
                 }
             }
@@ -900,6 +912,7 @@ struct EnhancedEntryCard: View {
     @State private var showingFullEntry = false
     @State private var showingFullPhoto = false
     @State private var audioPlayer: AVAudioPlayer?
+    @State private var audioDelegate: AudioPlayerDelegate?
     @State private var isPlayingAudio = false
 
     private var theme: ThemeColors {
@@ -926,7 +939,7 @@ struct EnhancedEntryCard: View {
                 HStack(spacing: 10) {
                     MoodEmojiView(emoji: entry.displayEmoji, size: 34)
 
-                    Text(entry.mood.name)
+                    Text(entry.resolvedMood.displayName)
                         .font(.system(.headline, design: .rounded))
                         .foregroundColor(theme.textPrimary)
 
@@ -1026,7 +1039,7 @@ struct EnhancedEntryCard: View {
                 HStack(spacing: 0) {
                     // Colored left border
                     Rectangle()
-                        .fill(entry.mood.color)
+                        .fill(entry.resolvedMood.displayColor)
                         .frame(width: 4)
 
                     Color.white.opacity(0.08)
@@ -1096,10 +1109,14 @@ struct EnhancedEntryCard: View {
         guard let audioData = entry.resolvedAudioData else { return }
 
         do {
-            audioPlayer = try AVAudioPlayer(data: audioData)
-            audioPlayer?.delegate = AudioPlayerDelegate(onFinish: {
-                isPlayingAudio = false
+            let delegate = AudioPlayerDelegate(onFinish: {
+                DispatchQueue.main.async {
+                    self.isPlayingAudio = false
+                }
             })
+            audioDelegate = delegate
+            audioPlayer = try AVAudioPlayer(data: audioData)
+            audioPlayer?.delegate = delegate
             audioPlayer?.play()
             isPlayingAudio = true
         } catch {
@@ -1110,6 +1127,7 @@ struct EnhancedEntryCard: View {
     private func stopAudio() {
         audioPlayer?.stop()
         audioPlayer = nil
+        audioDelegate = nil
         isPlayingAudio = false
     }
 

@@ -46,7 +46,26 @@
 		A1PHOTOPICKER000001 /* PhotoPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2PHOTOPICKER000001 /* PhotoPickerView.swift */; };
 		A1SETTINGSVIEW000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2SETTINGSVIEW000001 /* SettingsView.swift */; };
 		A1TOASTVIEW000000001 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2TOASTVIEW000000001 /* ToastView.swift */; };
+		T1000001000000000000001 /* AnalyticsDateRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000001000000000000001 /* AnalyticsDateRangeTests.swift */; };
+		T1000002000000000000001 /* MoodConnectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000002000000000000001 /* MoodConnectionsTests.swift */; };
+		T1000003000000000000001 /* MoodDataArchitectureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000003000000000000001 /* MoodDataArchitectureTests.swift */; };
+		T1000004000000000000001 /* MoodGardenStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000004000000000000001 /* MoodGardenStatsTests.swift */; };
+		T1000005000000000000001 /* MoodOverTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000005000000000000001 /* MoodOverTimeTests.swift */; };
+		T1000006000000000000001 /* MoodOverviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000006000000000000001 /* MoodOverviewTests.swift */; };
+		T1000007000000000000001 /* MoodPatternsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000007000000000000001 /* MoodPatternsTests.swift */; };
+		T1000008000000000000001 /* WeeklyStoriesArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000008000000000000001 /* WeeklyStoriesArchiveTests.swift */; };
+		T1000009000000000000001 /* WeeklyStoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000009000000000000001 /* WeeklyStoryTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		T0PROXY0000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A0000001000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6000001000000000000001;
+			remoteInfo = DailyMoodTracker;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		C2WIDGET00000000000001 /* Embed Foundation Extensions */ = {
@@ -110,6 +129,16 @@
 		A2WIDGET00000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A2WIDGET00000000000007 /* MoodTrackerWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MoodTrackerWidget.entitlements; sourceTree = "<group>"; };
 		A3000001000000000000001 /* DailyMoodTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyMoodTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		T2000001000000000000001 /* AnalyticsDateRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsDateRangeTests.swift; sourceTree = "<group>"; };
+		T2000002000000000000001 /* MoodConnectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodConnectionsTests.swift; sourceTree = "<group>"; };
+		T2000003000000000000001 /* MoodDataArchitectureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodDataArchitectureTests.swift; sourceTree = "<group>"; };
+		T2000004000000000000001 /* MoodGardenStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodGardenStatsTests.swift; sourceTree = "<group>"; };
+		T2000005000000000000001 /* MoodOverTimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodOverTimeTests.swift; sourceTree = "<group>"; };
+		T2000006000000000000001 /* MoodOverviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodOverviewTests.swift; sourceTree = "<group>"; };
+		T2000007000000000000001 /* MoodPatternsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodPatternsTests.swift; sourceTree = "<group>"; };
+		T2000008000000000000001 /* WeeklyStoriesArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoriesArchiveTests.swift; sourceTree = "<group>"; };
+		T2000009000000000000001 /* WeeklyStoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoryTests.swift; sourceTree = "<group>"; };
+		T3000001000000000000001 /* DailyMoodTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DailyMoodTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -123,6 +152,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		T4000001000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -130,6 +166,7 @@
 			isa = PBXGroup;
 			children = (
 				A5000002000000000000001 /* DailyMoodTracker */,
+				T5000001000000000000001 /* DailyMoodTrackerTests */,
 				A5WIDGET00000000000001 /* MoodTrackerWidget */,
 				A5WIDGET00000000000005 /* Frameworks */,
 				A5000003000000000000001 /* Products */,
@@ -166,8 +203,25 @@
 			isa = PBXGroup;
 			children = (
 				A3000001000000000000001 /* DailyMoodTracker.app */,
+				T3000001000000000000001 /* DailyMoodTrackerTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		T5000001000000000000001 /* DailyMoodTrackerTests */ = {
+			isa = PBXGroup;
+			children = (
+				T2000001000000000000001 /* AnalyticsDateRangeTests.swift */,
+				T2000002000000000000001 /* MoodConnectionsTests.swift */,
+				T2000003000000000000001 /* MoodDataArchitectureTests.swift */,
+				T2000004000000000000001 /* MoodGardenStatsTests.swift */,
+				T2000005000000000000001 /* MoodOverTimeTests.swift */,
+				T2000006000000000000001 /* MoodOverviewTests.swift */,
+				T2000007000000000000001 /* MoodPatternsTests.swift */,
+				T2000008000000000000001 /* WeeklyStoriesArchiveTests.swift */,
+				T2000009000000000000001 /* WeeklyStoryTests.swift */,
+			);
+			path = DailyMoodTrackerTests;
 			sourceTree = "<group>";
 		};
 		A5000004000000000000001 /* Models */ = {
@@ -281,6 +335,23 @@
 			productReference = A3000001000000000000001 /* DailyMoodTracker.app */;
 			productType = "com.apple.product-type.application";
 		};
+		T6000001000000000000001 /* DailyMoodTrackerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = TA700001000000000000001 /* Build configuration list for PBXNativeTarget "DailyMoodTrackerTests" */;
+			buildPhases = (
+				T8000001000000000000001 /* Sources */,
+				T4000001000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				T0DEP000000000000000001 /* PBXTargetDependency */,
+			);
+			name = DailyMoodTrackerTests;
+			productName = DailyMoodTrackerTests;
+			productReference = T3000001000000000000001 /* DailyMoodTrackerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -293,6 +364,10 @@
 				TargetAttributes = {
 					A6000001000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
+					};
+					T6000001000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = A6000001000000000000001;
 					};
 				};
 			};
@@ -310,6 +385,7 @@
 			projectRoot = "";
 			targets = (
 				A6000001000000000000001 /* DailyMoodTracker */,
+				T6000001000000000000001 /* DailyMoodTrackerTests */,
 			);
 		};
 /* End PBXProject section */
@@ -371,7 +447,31 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		T8000001000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				T1000001000000000000001 /* AnalyticsDateRangeTests.swift in Sources */,
+				T1000002000000000000001 /* MoodConnectionsTests.swift in Sources */,
+				T1000003000000000000001 /* MoodDataArchitectureTests.swift in Sources */,
+				T1000004000000000000001 /* MoodGardenStatsTests.swift in Sources */,
+				T1000005000000000000001 /* MoodOverTimeTests.swift in Sources */,
+				T1000006000000000000001 /* MoodOverviewTests.swift in Sources */,
+				T1000007000000000000001 /* MoodPatternsTests.swift in Sources */,
+				T1000008000000000000001 /* WeeklyStoriesArchiveTests.swift in Sources */,
+				T1000009000000000000001 /* WeeklyStoryTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		T0DEP000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6000001000000000000001 /* DailyMoodTracker */;
+			targetProxy = T0PROXY0000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B1000001000000000000001 /* Debug */ = {
@@ -503,6 +603,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_TESTABILITY = YES;
 				INFOPLIST_FILE = DailyMoodTracker/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -535,6 +636,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_TESTABILITY = YES;
 				INFOPLIST_FILE = DailyMoodTracker/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -557,6 +659,48 @@
 			};
 			name = Release;
 		};
+		TB100001000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5UAB2YDZ59;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DailyMoodTracker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DailyMoodTracker";
+			};
+			name = Debug;
+		};
+		TB100002000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5UAB2YDZ59;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DailyMoodTracker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DailyMoodTracker";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -565,6 +709,15 @@
 			buildConfigurations = (
 				B1000003000000000000001 /* Debug */,
 				B1000004000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		TA700001000000000000001 /* Build configuration list for PBXNativeTarget "DailyMoodTrackerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				TB100001000000000000001 /* Debug */,
+				TB100002000000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

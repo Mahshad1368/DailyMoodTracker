@@ -8,13 +8,15 @@
 
 import Foundation
 import SwiftUI
+import XCTest
+@testable import DailyMoodTracker
 
-@main
-struct WeeklyStoriesArchiveTestRunner {
-    static var passed = 0
-    static var failed = 0
+final class WeeklyStoriesArchiveTests: XCTestCase {
+    var passed = 0
+    var failed = 0
 
-    static func check(_ condition: Bool, _ name: String) {
+    func check(_ condition: Bool, _ name: String) {
+        XCTAssertTrue(condition, name)
         if condition {
             passed += 1
             print("✅ PASS: \(name)")
@@ -24,7 +26,7 @@ struct WeeklyStoriesArchiveTestRunner {
         }
     }
 
-    static func makeDate(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12, calendar: Calendar) -> Date {
+    func makeDate(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12, calendar: Calendar) -> Date {
         var comp = DateComponents()
         comp.year = year
         comp.month = month
@@ -33,7 +35,9 @@ struct WeeklyStoriesArchiveTestRunner {
         return calendar.date(from: comp)!
     }
 
-    static func main() {
+    func testAll() {
+        passed = 0
+        failed = 0
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
         calendar.locale = Locale(identifier: "en_US_POSIX")
@@ -117,6 +121,6 @@ struct WeeklyStoriesArchiveTestRunner {
         check(!reloadedStore.hasReflection(for: reportJan2026.weekIdentifier), "Deleting archived week removes its personal reflection so deleted data is not retained")
 
         print("SUMMARY: \(passed) passed, \(failed) failed")
-        if failed > 0 { exit(1) }
+        XCTAssertEqual(failed, 0)
     }
 }

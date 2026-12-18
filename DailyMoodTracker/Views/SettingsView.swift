@@ -751,7 +751,7 @@ struct ExportDataView: View {
     }
 
     private func exportAsText() {
-        let text = entries.map { "\($0.formattedDate) \($0.formattedTime) - \($0.mood.name): \($0.note)" }
+        let text = entries.map { "\($0.formattedDate) \($0.formattedTime) - \($0.resolvedMood.displayName): \($0.note)" }
             .joined(separator: "\n")
 
         shareText(text)
@@ -759,10 +759,21 @@ struct ExportDataView: View {
 
     private func exportAsCSV() {
         var csv = "Date,Time,Mood,Note\n"
-        csv += entries.map { "\($0.formattedDate),\($0.formattedTime),\($0.mood.name),\"\($0.note)\"" }
-            .joined(separator: "\n")
+        csv += entries.map {
+            "\(csvEscape($0.formattedDate)),\(csvEscape($0.formattedTime)),\(csvEscape($0.resolvedMood.displayName)),\(csvEscape($0.note))"
+        }
+        .joined(separator: "\n")
 
         shareText(csv)
+    }
+
+    private func csvEscape(_ value: String) -> String {
+        let escaped = value
+            .replacingOccurrences(of: "\r\n", with: " ")
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
+            .replacingOccurrences(of: "\"", with: "\"\"")
+        return "\"\(escaped)\""
     }
 
     private func shareText(_ text: String) {

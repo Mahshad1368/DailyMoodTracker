@@ -8,19 +8,6 @@
 import Foundation
 import SwiftUI
 
-extension MoodType {
-    /// Numeric positivity score (1-5) for trend and correlation calculations
-    var positivityScore: Int {
-        switch self {
-        case .happy: return 5
-        case .neutral: return 3
-        case .sleepy: return 3
-        case .sad: return 2
-        case .angry: return 1
-        }
-    }
-}
-
 /// Activity / context tags that can be attached to a mood entry
 enum MoodTag: String, Codable, CaseIterable, Identifiable {
     case work = "work"
@@ -145,16 +132,17 @@ enum SpectrumMoodCategory: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var positivityScore: Int {
+    /// Muted Scandinavian accent color for each V2 mood category
+    var mutedAccentColor: Color {
         switch self {
-        case .amazing: return 5
-        case .happy: return 5
-        case .calm: return 4
-        case .neutral: return 3
-        case .tired: return 3
-        case .sad: return 2
-        case .anxious: return 2
-        case .angry: return 1
+        case .amazing: return Color(hex: "D9B66F")
+        case .happy: return Color(hex: "DC997D")
+        case .calm: return Color(hex: "8EAD9C")
+        case .neutral: return Color(hex: "B2A5BD")
+        case .sad: return Color(hex: "8299B1")
+        case .anxious: return Color(hex: "947E9F")
+        case .angry: return Color(hex: "BE7265")
+        case .tired: return Color(hex: "929EA3")
         }
     }
 
@@ -179,7 +167,16 @@ struct ResolvedMood: Equatable {
     let shapeRaw: String?
     let isLegacyV1: Bool
     let isCustomEmoji: Bool
-    let positivityScore: Int
+
+    var displayColor: Color {
+        if let colorHex, !colorHex.isEmpty {
+            return Color(hex: colorHex)
+        }
+        if isLegacyV1 {
+            return v1Mood.color
+        }
+        return spectrumCategory.mutedAccentColor
+    }
 }
 
 /// Centralized mood resolution engine preserving V1 historical meaning and V2 snapshots
@@ -207,8 +204,7 @@ enum MoodResolver {
                 colorHex: entry.customColorHex,
                 shapeRaw: entry.customShape,
                 isLegacyV1: false,
-                isCustomEmoji: hasCustomEmoji,
-                positivityScore: category.positivityScore
+                isCustomEmoji: hasCustomEmoji
             )
         }
 
@@ -229,8 +225,7 @@ enum MoodResolver {
             colorHex: entry.customColorHex,
             shapeRaw: entry.customShape,
             isLegacyV1: entry.spectrumMood == nil && !hasCustomEmoji,
-            isCustomEmoji: hasCustomEmoji,
-            positivityScore: entry.mood.positivityScore
+            isCustomEmoji: hasCustomEmoji
         )
     }
 }
@@ -339,10 +334,13 @@ struct MoodEntry: Identifiable, Codable {
         MoodResolver.resolve(entry: self)
     }
 
-    /// Returns custom emoji if set, otherwise the base mood emoji
+    /// Returns custom emoji if set, otherwise the V2 spectrum category emoji or legacy V1 mood emoji
     var displayEmoji: String {
         if let customEmoji, !customEmoji.isEmpty {
             return customEmoji
+        }
+        if let raw = spectrumMood, let category = SpectrumMoodCategory(rawValue: raw) {
+            return category.emoji
         }
         return mood.emoji
     }

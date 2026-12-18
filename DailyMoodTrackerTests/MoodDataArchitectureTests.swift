@@ -7,13 +7,15 @@
 
 import Foundation
 import SwiftUI
+import XCTest
+@testable import DailyMoodTracker
 
-@main
-struct MoodDataArchitectureTestRunner {
+final class MoodDataArchitectureTests: XCTestCase {
     static var passed = 0
     static var failed = 0
 
     static func check(_ condition: Bool, _ name: String) {
+        XCTAssertTrue(condition, name)
         if condition {
             passed += 1
             print("✅ PASS: \(name)")
@@ -23,23 +25,25 @@ struct MoodDataArchitectureTestRunner {
         }
     }
 
-    static func main() {
-        testDecodingRepresentativeV1Entries()
-        testSavingAndReloadingAllEightV2Moods()
-        testCustomMoodCategoryChangeDoesNotReclassifyHistory()
-        testCustomMoodDeletionPreservesHistory()
-        testAngryFollowedByCustomHappyEmoji()
-        testSavingCustomEmojiWithoutPreviousSelection()
-        testEditingExistingEntry()
-        testLocalPersistenceRoundTrips()
-        testCloudSerializationRoundTrips()
-        testUnknownOrMissingOptionalFields()
+    func testAll() {
+        Self.passed = 0
+        Self.failed = 0
+        Self.testDecodingRepresentativeV1Entries()
+        Self.testSavingAndReloadingAllEightV2Moods()
+        Self.testCustomMoodCategoryChangeDoesNotReclassifyHistory()
+        Self.testCustomMoodDeletionPreservesHistory()
+        Self.testAngryFollowedByCustomHappyEmoji()
+        Self.testSavingCustomEmojiWithoutPreviousSelection()
+        Self.testEditingExistingEntry()
+        Self.testClearCustomFieldsOnMoodChange()
+        Self.testDisplayEmojiAndDisplayColorResolution()
+        Self.testLocalPersistenceRoundTrips()
+        Self.testCloudSerializationRoundTrips()
+        Self.testUnknownOrMissingOptionalFields()
 
         print("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        print("Test Summary: \(passed) passed, \(failed) failed")
-        if failed > 0 {
-            exit(1)
-        }
+        print("Test Summary: \(Self.passed) passed, \(Self.failed) failed")
+        XCTAssertEqual(Self.failed, 0)
     }
 
     // 1. Decoding representative V1 entries
@@ -279,5 +283,76 @@ struct MoodDataArchitectureTestRunner {
         check(resolved.v1Mood == .sad, "Unknown spectrumMood falls back safely to V1 MoodType")
         check(resolved.spectrumCategory == .sad, "Unknown spectrumMood maps safely via legacy V1 fallback")
         check(resolved.displayName == "Sad", "Unknown spectrumMood uses safe fallback displayName")
+    }
+
+    // 11. Clearing stale custom metadata when changing mood category on edit
+    static func testClearCustomFieldsOnMoodChange() {
+        let original = MoodEntry(
+            mood: .happy,
+            customEmoji: "🌸",
+            spectrumMood: SpectrumMoodCategory.happy.rawValue,
+            customMoodName: "Blossoming",
+            customColorHex: "FF6B8B",
+            customShape: MoodShapeType.happyCloud.rawValue,
+            note: "Spring walk",
+            tags: [.outdoors]
+        )
+        let manager = DataManager()
+        manager.entries = [original]
+
+        // Editing only note/tags without changing mood preserves custom fields
+        manager.updateEntry(
+            original,
+            mood: original.mood,
+            spectrumMood: original.spectrumMood,
+            note: "Edited note only",
+            tags: [.outdoors, .relax]
+        )
+        let noteOnly = manager.entries.first!
+        check(noteOnly.customEmoji == "🌸", "Editing note/tags without mood change preserves customEmoji")
+        check(noteOnly.customMoodName == "Blossoming", "Editing note/tags without mood change preserves customMoodName")
+        check(noteOnly.customColorHex == "FF6B8B", "Editing note/tags without mood change preserves customColorHex")
+
+        // Changing mood category with clearCustomFields: true clears stale custom fields
+        manager.updateEntry(
+            noteOnly,
+            mood: SpectrumMoodCategory.anxious.v1MoodType,
+            spectrumMood: SpectrumMoodCategory.anxious.rawValue,
+            clearCustomFields: true,
+            note: "Changed mood",
+            tags: [.work]
+        )
+        let moodChanged = manager.entries.first!
+        check(moodChanged.customEmoji == nil, "Changing mood clears customEmoji")
+        check(moodChanged.customMoodName == nil, "Changing mood clears customMoodName")
+        check(moodChanged.customColorHex == nil, "Changing mood clears customColorHex")
+        check(moodChanged.customShape == nil, "Changing mood clears customShape")
+        check(moodChanged.resolvedMood.spectrumCategory == .anxious, "Changing mood updates spectrumCategory to anxious")
+        check(moodChanged.resolvedMood.displayName == "Anxious", "Changing mood updates displayName to Anxious")
+        check(moodChanged.displayEmoji == "😰", "Changing mood updates displayEmoji to 😰")
+    }
+
+    // 12. MoodEntry.displayEmoji and ResolvedMood.displayColor resolution
+    static func testDisplayEmojiAndDisplayColorResolution() {
+        let amazing = MoodEntry(mood: .happy, spectrumMood: SpectrumMoodCategory.amazing.rawValue)
+        check(amazing.displayEmoji == "🤩", "Amazing V2 entry displays 🤩 instead of V1 😊")
+        check(amazing.resolvedMood.displayColor == SpectrumMoodCategory.amazing.mutedAccentColor, "Amazing V2 entry uses amazing mutedAccentColor")
+
+        let calm = MoodEntry(mood: .sleepy, spectrumMood: SpectrumMoodCategory.calm.rawValue)
+        check(calm.displayEmoji == "😌", "Calm V2 entry displays 😌 instead of V1 😴")
+
+        let custom = MoodEntry(
+            mood: .happy,
+            customEmoji: "🦋",
+            spectrumMood: SpectrumMoodCategory.calm.rawValue,
+            customMoodName: "Free",
+            customColorHex: "7FA89E"
+        )
+        check(custom.displayEmoji == "🦋", "Custom entry displays customEmoji")
+        check(custom.resolvedMood.displayColor == Color(hex: "7FA89E"), "Custom entry uses customColorHex for displayColor")
+
+        let legacyV1 = MoodEntry(mood: .sleepy, customEmoji: nil, spectrumMood: nil)
+        check(legacyV1.displayEmoji == MoodType.sleepy.emoji, "Legacy V1 entry displays V1 mood emoji")
+        check(legacyV1.resolvedMood.displayColor == MoodType.sleepy.color, "Legacy V1 entry uses V1 mood color")
     }
 }

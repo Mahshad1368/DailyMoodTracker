@@ -7,13 +7,15 @@
 
 import Foundation
 import SwiftUI
+import XCTest
+@testable import DailyMoodTracker
 
-@main
-struct MoodOverviewTestRunner {
+final class MoodOverviewTests: XCTestCase {
     static var passed = 0
     static var failed = 0
 
     static func check(_ condition: Bool, _ name: String) {
+        XCTAssertTrue(condition, name)
         if condition {
             passed += 1
             print("✅ PASS: \(name)")
@@ -23,20 +25,20 @@ struct MoodOverviewTestRunner {
         }
     }
 
-    static func main() {
-        testEmptyDataset()
-        testSingleMoodDataset()
-        testMixedLegacyAndV2EightCategories()
-        testCustomEmojiGroupingAndContributors()
-        testLargestRemainderRoundingTotals100()
-        testEqualFrequencyDeterministicOrder()
-        testDateRangeFiltering()
+    func testAll() {
+        Self.passed = 0
+        Self.failed = 0
+        Self.testEmptyDataset()
+        Self.testSingleMoodDataset()
+        Self.testMixedLegacyAndV2EightCategories()
+        Self.testCustomEmojiGroupingAndContributors()
+        Self.testLargestRemainderRoundingTotals100()
+        Self.testEqualFrequencyDeterministicOrder()
+        Self.testDateRangeFiltering()
 
         print("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        print("Mood Overview Test Summary: \(passed) passed, \(failed) failed")
-        if failed > 0 {
-            exit(1)
-        }
+        print("Mood Overview Test Summary: \(Self.passed) passed, \(Self.failed) failed")
+        XCTAssertEqual(Self.failed, 0)
     }
 
     static func testEmptyDataset() {

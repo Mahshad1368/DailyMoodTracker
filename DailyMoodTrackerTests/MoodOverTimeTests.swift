@@ -7,13 +7,15 @@
 
 import Foundation
 import SwiftUI
+import XCTest
+@testable import DailyMoodTracker
 
-@main
-struct MoodOverTimeTestRunner {
+final class MoodOverTimeTests: XCTestCase {
     static var passed = 0
     static var failed = 0
 
     static func check(_ condition: Bool, _ name: String) {
+        XCTAssertTrue(condition, name)
         if condition {
             passed += 1
             print("✅ PASS: \(name)")
@@ -39,18 +41,18 @@ struct MoodOverTimeTestRunner {
         return berlinCalendar.date(from: comps)!
     }
 
-    static func main() {
-        testSevenDayDailyBucketsAndEmptyDays()
-        testThirtyDayDailyBuckets()
-        testThreeMonthWeeklyBuckets()
-        testOneYearMonthlyBuckets()
-        testStackedPercentagesAndStableOrder()
+    func testAll() {
+        Self.passed = 0
+        Self.failed = 0
+        Self.testSevenDayDailyBucketsAndEmptyDays()
+        Self.testThirtyDayDailyBuckets()
+        Self.testThreeMonthWeeklyBuckets()
+        Self.testOneYearMonthlyBuckets()
+        Self.testStackedPercentagesAndStableOrder()
 
         print("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
-        print("Mood Over Time Test Summary: \(passed) passed, \(failed) failed")
-        if failed > 0 {
-            exit(1)
-        }
+        print("Mood Over Time Test Summary: \(Self.passed) passed, \(Self.failed) failed")
+        XCTAssertEqual(Self.failed, 0)
     }
 
     static func testSevenDayDailyBucketsAndEmptyDays() {

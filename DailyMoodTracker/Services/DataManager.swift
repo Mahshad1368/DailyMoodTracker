@@ -65,6 +65,8 @@ class DataManager: ObservableObject {
     @Published var entries: [MoodEntry] = []
     @Published var syncStatusText: String = "Connecting..."
     @Published var isSyncing: Bool = false
+    private var pendingEditedIdsDuringSync: Set<UUID> = []
+    private var pendingDeletedIdsDuringSync: Set<UUID> = []
 
     // Use shared UserDefaults for App Group
     private let sharedDefaults: UserDefaults?
@@ -319,11 +321,18 @@ class DataManager: ObservableObject {
         customMoodName: String? = nil,
         customColorHex: String? = nil,
         customShape: String? = nil,
+        clearCustomFields: Bool = false,
         note: String,
         tags: [MoodTag]
     ) {
         guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
+        if isSyncing {
+            pendingEditedIdsDuringSync.insert(entry.id)
+        }
         let resolvedSpectrum: String? = {
+            if clearCustomFields {
+                return spectrumMood ?? SpectrumMoodCategory.fromLegacyV1(mood).rawValue
+            }
             if let spectrumMood { return spectrumMood }
             if mood == entry.mood { return entry.spectrumMood }
             return SpectrumMoodCategory.fromLegacyV1(mood).rawValue
@@ -332,11 +341,11 @@ class DataManager: ObservableObject {
             id: entry.id,
             date: entry.date,
             mood: mood,
-            customEmoji: customEmoji ?? entry.customEmoji,
+            customEmoji: clearCustomFields ? customEmoji : (customEmoji ?? entry.customEmoji),
             spectrumMood: resolvedSpectrum,
-            customMoodName: customMoodName ?? entry.customMoodName,
-            customColorHex: customColorHex ?? entry.customColorHex,
-            customShape: customShape ?? entry.customShape,
+            customMoodName: clearCustomFields ? customMoodName : (customMoodName ?? entry.customMoodName),
+            customColorHex: clearCustomFields ? customColorHex : (customColorHex ?? entry.customColorHex),
+            customShape: clearCustomFields ? customShape : (customShape ?? entry.customShape),
             note: note,
             tags: tags,
             photoFileName: entry.photoFileName,
@@ -375,6 +384,10 @@ class DataManager: ObservableObject {
 
     /// Delete an entry and clean up any stored media files
     func deleteEntry(_ entry: MoodEntry) {
+        if isSyncing {
+            pendingDeletedIdsDuringSync.insert(entry.id)
+            pendingEditedIdsDuringSync.remove(entry.id)
+        }
         if let photoFile = entry.photoFileName {
             MediaStorage.delete(fileName: photoFile)
         }
@@ -393,29 +406,46 @@ class DataManager: ObservableObject {
 
     /// Two-way local-first sync with Cloudflare D1 + R2 (preserves all existing user data)
     func syncWithCloud() {
+        guard !isSyncing else { return }
+        isSyncing = true
+        syncStatusText = "Syncing..."
+
         Task { @MainActor in
-            isSyncing = true
-            syncStatusText = "Syncing..."
             let localSnapshot = self.entries
 
             let merged = await CloudSyncService.shared.syncAll(localEntries: localSnapshot)
+            let editedDuringSync = self.pendingEditedIdsDuringSync
+            let deletedDuringSync = self.pendingDeletedIdsDuringSync
+            self.pendingEditedIdsDuringSync.removeAll()
+            self.pendingDeletedIdsDuringSync.removeAll()
+
             if let merged {
-                // Merge without dropping any local entries created during sync
-                let currentIds = Set(self.entries.map(\.id))
-                let mergedMap = Dictionary(uniqueKeysWithValues: merged.map { ($0.id, $0) })
-                var combined = self.entries
-                for item in merged where !currentIds.contains(item.id) {
+                // Merge without dropping local entries, re-adding deleted ones, or overwriting local edits made during sync
+                let filteredMerged = merged.filter { !deletedDuringSync.contains($0.id) }
+                let mergedMap = Dictionary(uniqueKeysWithValues: filteredMerged.map { ($0.id, $0) })
+                var combined = self.entries.filter { !deletedDuringSync.contains($0.id) }
+                let currentIds = Set(combined.map(\.id))
+
+                for item in filteredMerged where !currentIds.contains(item.id) {
                     combined.append(item)
                 }
-                // Update existing entries if needed and sort newest first
-                combined = combined.map { mergedMap[$0.id] ?? $0 }.sorted { $0.date > $1.date }
+
+                combined = combined.map { entry in
+                    editedDuringSync.contains(entry.id) ? entry : (mergedMap[entry.id] ?? entry)
+                }.sorted { $0.date > $1.date }
+
                 self.entries = combined
                 self.saveEntries()
                 self.syncStatusText = "Synced • \(self.entries.count) entries"
             } else {
                 self.syncStatusText = "Saved locally (offline)"
             }
-            isSyncing = false
+
+            self.isSyncing = false
+
+            if !editedDuringSync.isEmpty || !deletedDuringSync.isEmpty {
+                self.syncWithCloud()
+            }
         }
     }
 
@@ -577,7 +607,7 @@ class DataManager: ObservableObject {
 
     /// Generate a CSV export file in the temporary directory
     func exportCSVURL() -> URL? {
-        var csv = "Date,Time,Mood,Score,Tags,Note\n"
+        var csv = "Date,Time,Mood,Category,Tags,Note\n"
         let isoDate = DateFormatter()
         isoDate.dateFormat = "yyyy-MM-dd"
         let isoTime = DateFormatter()
@@ -588,10 +618,7 @@ class DataManager: ObservableObject {
             let timeStr = isoTime.string(from: entry.date)
             let resolved = entry.resolvedMood
             let tagsStr = entry.tags.map(\.name).joined(separator: "; ")
-            let escapedNote = entry.note
-                .replacingOccurrences(of: "\"", with: "\"\"")
-                .replacingOccurrences(of: "\n", with: " ")
-            csv += "\(dateStr),\(timeStr),\(resolved.displayName),\(resolved.positivityScore),\"\(tagsStr)\",\"\(escapedNote)\"\n"
+            csv += "\(dateStr),\(timeStr),\(csvEscape(resolved.displayName)),\(csvEscape(resolved.spectrumCategory.displayName)),\(csvEscape(tagsStr)),\(csvEscape(entry.note))\n"
         }
 
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("MoodFlex_Export.csv")
@@ -602,6 +629,15 @@ class DataManager: ObservableObject {
             print("❌ CSV export failed: \(error.localizedDescription)")
             return nil
         }
+    }
+
+    private func csvEscape(_ value: String) -> String {
+        let escaped = value
+            .replacingOccurrences(of: "\r\n", with: " ")
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
+            .replacingOccurrences(of: "\"", with: "\"\"")
+        return "\"\(escaped)\""
     }
 }
 
