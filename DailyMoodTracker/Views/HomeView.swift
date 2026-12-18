@@ -2740,6 +2740,9 @@ struct InstantReliefSheet: View {
         if !isBreathing && completedCycles == 0 {
             return "🥹"
         }
+        if isBreathing && phaseIndex == 2 {
+            return "😮‍💨"
+        }
         if completedCycles >= 2 { return "😊" }
         if completedCycles >= 1 { return "😌" }
         switch phaseIndex {

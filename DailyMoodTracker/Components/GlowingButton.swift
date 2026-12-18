@@ -146,7 +146,8 @@ enum ClayEmojiAssetResolver {
         "🤔": "mood_thinking",
         "😇": "mood_blessed",
         "🥹": "mood_touched",
-        "😤": "mood_frustrated"
+        "😤": "mood_frustrated",
+        "😮‍💨": "mood_breathe_out"
     ]
 
     /// Normalizes Unicode variation selector-16 (\u{FE0F}) for reliable lookup without altering stored emoji identity
