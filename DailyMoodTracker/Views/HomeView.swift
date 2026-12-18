@@ -2805,30 +2805,30 @@ struct InstantReliefSheet: View {
             ZStack {
                 Circle()
                     .fill(reliefCircleColor)
-                    .frame(width: 140, height: 140)
+                    .frame(width: 170, height: 170)
                     .scaleEffect(circleScale)
 
                 Circle()
                     .stroke(reliefRingColor.opacity(0.28), lineWidth: 2)
-                    .frame(width: 140, height: 140)
+                    .frame(width: 170, height: 170)
                     .scaleEffect(circleScale)
 
                 if isBreathing {
                     Circle()
                         .trim(from: 0, to: phaseProgress)
                         .stroke(reliefRingColor, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-                        .frame(width: 140, height: 140)
+                        .frame(width: 170, height: 170)
                         .rotationEffect(.degrees(-90))
                         .scaleEffect(circleScale)
                 }
 
                 let isBreathPhaseEmoji = isBreathing && (phaseIndex == 0 || phaseIndex == 2)
-                MoodEmojiView(emoji: companionEmoji, size: isBreathPhaseEmoji ? 124 : 88)
-                    .scaleEffect(isBreathing ? (0.86 + circleScale * 0.22) : 1.0)
+                MoodEmojiView(emoji: companionEmoji, size: isBreathPhaseEmoji ? 116 : 92)
+                    .scaleEffect(isBreathing ? circleScale : 1.0)
                     .rotationEffect(.degrees(!isBreathing && idleWobble ? -3 : (!isBreathing ? 3 : 0)))
                     .animation(.easeInOut(duration: 0.45), value: companionEmoji)
             }
-            .frame(height: isBreathing ? 156 : 124)
+            .frame(height: isBreathing ? 186 : 152)
             .onTapGesture {
                 isBreathing ? stopBreathing() : startBreathing()
             }
