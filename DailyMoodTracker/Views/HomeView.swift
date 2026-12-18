@@ -2822,7 +2822,8 @@ struct InstantReliefSheet: View {
                         .scaleEffect(circleScale)
                 }
 
-                MoodEmojiView(emoji: companionEmoji, size: 68)
+                let isBreathPhaseEmoji = isBreathing && (phaseIndex == 0 || phaseIndex == 2)
+                MoodEmojiView(emoji: companionEmoji, size: isBreathPhaseEmoji ? 124 : 88)
                     .scaleEffect(isBreathing ? (0.86 + circleScale * 0.22) : 1.0)
                     .rotationEffect(.degrees(!isBreathing && idleWobble ? -3 : (!isBreathing ? 3 : 0)))
                     .animation(.easeInOut(duration: 0.45), value: companionEmoji)
