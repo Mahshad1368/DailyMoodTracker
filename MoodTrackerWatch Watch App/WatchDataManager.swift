@@ -9,6 +9,7 @@ import Foundation
 import Combine
 import SwiftUI
 import WatchConnectivity
+import UserNotifications
 
 // MARK: - Watch Mood Option (8 Spectrum + Synced Custom Emojis)
 
@@ -488,6 +489,17 @@ final class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
 
             if didUpdateCustom {
                 self.persistCustomMoods()
+                WatchNotificationManager.shared.registerNotificationCategories(customEmojis: self.savedCustomEmojis)
+            }
+
+            if let reminderEnabled = context["reminderEnabled"] as? Bool {
+                let hour = context["reminderHour"] as? Int ?? 20
+                let minute = context["reminderMinute"] as? Int ?? 0
+                WatchNotificationManager.shared.updateReminderSchedule(
+                    enabled: reminderEnabled,
+                    hour: hour,
+                    minute: minute
+                )
             }
 
             if let rawEntries = context["todayEntries"] as? [[String: Any]] {
@@ -567,6 +579,188 @@ final class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
     ) {
         handleIncomingContext(message)
         replyHandler(["status": "ok"])
+    }
+}
+
+// MARK: - Watch Notification Manager
+
+final class WatchNotificationManager: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = WatchNotificationManager()
+
+    static let dailyReminderIdentifier = "watchDailyMoodReminder"
+    static let categoryIdentifier = "MOOD_REMINDER"
+    static let customEmojiPrefix = "CUSTOM_EMOJI_"
+
+    private let reminderEnabledKey = "watchReminderEnabled_v1"
+    private let reminderHourKey = "watchReminderHour_v1"
+    private let reminderMinuteKey = "watchReminderMinute_v1"
+
+    private enum ActionIdentifier: String {
+        case logHappy = "LOG_HAPPY"
+        case logNeutral = "LOG_NEUTRAL"
+        case logSad = "LOG_SAD"
+        case logAngry = "LOG_ANGRY"
+        case logSleepy = "LOG_SLEEPY"
+
+        var moodType: MoodType {
+            switch self {
+            case .logHappy: return .happy
+            case .logNeutral: return .neutral
+            case .logSad: return .sad
+            case .logAngry: return .angry
+            case .logSleepy: return .sleepy
+            }
+        }
+    }
+
+    private override init() {
+        super.init()
+    }
+
+    func setup() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+
+        let customEmojis = WatchDataManager.shared.moodOptions
+            .filter(\.isCustom)
+            .map(\.emoji)
+        registerNotificationCategories(customEmojis: customEmojis)
+        requestAuthorization()
+        rescheduleFromSavedPreferences()
+    }
+
+    func requestAuthorization() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, error in
+            if let error = error {
+                print("⚠️ Watch notification auth error: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    func registerNotificationCategories(customEmojis: [String]) {
+        var actions: [UNNotificationAction] = [
+            UNNotificationAction(identifier: ActionIdentifier.logHappy.rawValue, title: "😊 Happy", options: []),
+            UNNotificationAction(identifier: ActionIdentifier.logNeutral.rawValue, title: "😐 Neutral", options: []),
+            UNNotificationAction(identifier: ActionIdentifier.logSad.rawValue, title: "😢 Sad", options: []),
+            UNNotificationAction(identifier: ActionIdentifier.logAngry.rawValue, title: "😠 Angry", options: []),
+            UNNotificationAction(identifier: ActionIdentifier.logSleepy.rawValue, title: "😴 Sleepy", options: [])
+        ]
+
+        let coreEmojis = Set(WatchMoodOption.coreSpectrumOptions.map(\.emoji))
+        var seen = Set<String>()
+        for emoji in customEmojis where !coreEmojis.contains(emoji) && seen.insert(emoji).inserted {
+            actions.append(
+                UNNotificationAction(
+                    identifier: Self.customEmojiPrefix + emoji,
+                    title: emoji,
+                    options: []
+                )
+            )
+        }
+
+        let category = UNNotificationCategory(
+            identifier: Self.categoryIdentifier,
+            actions: actions,
+            intentIdentifiers: [],
+            options: [.customDismissAction]
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([category])
+    }
+
+    func updateReminderSchedule(enabled: Bool, hour: Int, minute: Int) {
+        let defaults = UserDefaults.standard
+        defaults.set(enabled, forKey: reminderEnabledKey)
+        defaults.set(hour, forKey: reminderHourKey)
+        defaults.set(minute, forKey: reminderMinuteKey)
+
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [Self.dailyReminderIdentifier])
+
+        guard enabled else { return }
+
+        let content = UNMutableNotificationContent()
+        content.title = "How are you feeling?"
+        content.body = "Take a moment to log your mood"
+        content.sound = .default
+        content.categoryIdentifier = Self.categoryIdentifier
+
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = minute
+
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        let request = UNNotificationRequest(
+            identifier: Self.dailyReminderIdentifier,
+            content: content,
+            trigger: trigger
+        )
+
+        center.add(request) { error in
+            if let error = error {
+                print("⚠️ Watch schedule reminder error: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func rescheduleFromSavedPreferences() {
+        let defaults = UserDefaults.standard
+        let enabled = defaults.bool(forKey: reminderEnabledKey)
+        guard enabled else { return }
+        let hour = defaults.object(forKey: reminderHourKey) as? Int ?? 20
+        let minute = defaults.object(forKey: reminderMinuteKey) as? Int ?? 0
+        updateReminderSchedule(enabled: true, hour: hour, minute: minute)
+    }
+
+    // MARK: - UNUserNotificationCenterDelegate
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let identifier = response.actionIdentifier
+
+        if identifier.hasPrefix(Self.customEmojiPrefix) {
+            let emoji = String(identifier.dropFirst(Self.customEmojiPrefix.count))
+            if !emoji.isEmpty {
+                DispatchQueue.main.async {
+                    let option = WatchDataManager.shared.moodOptions.first(where: { $0.emoji == emoji })
+                        ?? WatchMoodOption(
+                            id: "custom_\(emoji)",
+                            emoji: emoji,
+                            name: "Neutral",
+                            colorHex: "B2A5BD",
+                            spectrumMoodRaw: "neutral",
+                            mappedMood: .neutral,
+                            isCustom: true,
+                            storageCustomEmoji: emoji,
+                            clayAssetName: nil
+                        )
+                    WatchDataManager.shared.logMood(option)
+                    completionHandler()
+                }
+                return
+            }
+        }
+
+        if let action = ActionIdentifier(rawValue: identifier) {
+            let option = WatchMoodOption.spectrumOption(for: action.moodType)
+            DispatchQueue.main.async {
+                WatchDataManager.shared.logMood(option)
+                completionHandler()
+            }
+            return
+        }
+
+        completionHandler()
     }
 }
 

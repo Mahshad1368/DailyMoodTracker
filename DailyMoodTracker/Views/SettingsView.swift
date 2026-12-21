@@ -277,6 +277,7 @@ struct SettingsView: View {
                                         } else {
                                             cancelDailyNotification()
                                         }
+                                        WatchConnectivityManager.shared.syncContextToWatch()
                                     }
                             }
 
@@ -300,6 +301,7 @@ struct SettingsView: View {
                                         if dailyReminderEnabled {
                                             scheduleDailyNotification(at: newValue)
                                         }
+                                        WatchConnectivityManager.shared.syncContextToWatch()
                                     }
                                 }
                                 .padding(.top, 8)

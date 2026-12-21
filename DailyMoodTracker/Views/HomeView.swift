@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AVFoundation
+import os
 
 struct HomeView: View {
     @EnvironmentObject var dataManager: DataManager
@@ -2809,7 +2810,12 @@ struct InstantReliefSheet: View {
     @State private var breathingTimer: Timer?
     @State private var gratitudeText = ""
     @State private var savedGratitude = false
+    @AppStorage("humanBreathSoundStyle") private var breathSoundStyleRaw: String = HumanBreathSoundStyle.nasal.rawValue
     @StateObject private var oceanAudio = OceanBreathAudioEngine()
+
+    private var selectedBreathStyle: HumanBreathSoundStyle {
+        HumanBreathSoundStyle(rawValue: breathSoundStyleRaw) ?? .nasal
+    }
 
     private let phases = ["Breathe in", "Hold", "Breathe out", "Hold"]
 
@@ -2941,6 +2947,8 @@ struct InstantReliefSheet: View {
                 }
                 .accessibilityLabel("Pause breathing")
 
+                breathSoundPicker
+
                 Spacer(minLength: 8)
             } else {
                 Button(action: { startBreathing() }) {
@@ -2957,6 +2965,8 @@ struct InstantReliefSheet: View {
                     .background(Capsule().fill(reliefRingColor))
                 }
                 .padding(.top, 2)
+
+                breathSoundPicker
 
                 Spacer(minLength: 0)
 
@@ -3019,12 +3029,38 @@ struct InstantReliefSheet: View {
         }
     }
 
+    private var breathSoundPicker: some View {
+        HStack(spacing: 6) {
+            ForEach(HumanBreathSoundStyle.allCases) { style in
+                let isSelected = selectedBreathStyle == style
+                Button {
+                    breathSoundStyleRaw = style.rawValue
+                    oceanAudio.setStyle(style)
+                    UISelectionFeedbackGenerator().selectionChanged()
+                } label: {
+                    Text(style.title)
+                        .font(.system(size: 12, weight: isSelected ? .semibold : .medium, design: .rounded))
+                        .foregroundColor(isSelected ? reliefBgColor : reliefSecondaryText)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule()
+                                .fill(isSelected ? reliefRingColor : reliefCircleColor.opacity(0.65))
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.top, 2)
+    }
+
     private func startBreathing() {
         stopBreathing()
         if completedCycles >= 3 { completedCycles = 0 }
         isBreathing = true
         phaseIndex = 0
         secondsLeft = 4
+        oceanAudio.setStyle(selectedBreathStyle)
         oceanAudio.start()
         animatePhase()
 
@@ -3266,14 +3302,130 @@ struct AddDetailsSheet: View {
 }
 
 
-// MARK: - Real-Time Synthesized Pure Harmonic Breathing Sound Engine
+// MARK: - Human Breath Sound Styles & Multi-Formant Vocal-Tract Synthesizer
+
+enum HumanBreathSoundStyle: String, CaseIterable, Identifiable {
+    case nasal
+    case whisper
+    case deep
+    case off
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .nasal: return "Nasal"
+        case .whisper: return "Whisper"
+        case .deep: return "Deep"
+        case .off: return "Off"
+        }
+    }
+}
+
+private struct BiquadBandPass {
+    private var b0: Float = 0
+    private var b2: Float = 0
+    private var a1: Float = 0
+    private var a2: Float = 0
+    private var x1: Float = 0
+    private var x2: Float = 0
+    private var y1: Float = 0
+    private var y2: Float = 0
+
+    mutating func configure(centerFreq: Float, q: Float, sampleRate: Float) {
+        let clampedFreq = max(320.0, min(centerFreq, sampleRate * 0.42))
+        let w0 = 2.0 * Float.pi * clampedFreq / sampleRate
+        let alpha = sin(w0) / (2.0 * max(q, 0.5))
+        let cosW0 = cos(w0)
+        let invA0 = 1.0 / (1.0 + alpha)
+
+        // Constant 0 dB peak gain band-pass filter
+        b0 = alpha * invA0
+        b2 = -alpha * invA0
+        a1 = (-2.0 * cosW0) * invA0
+        a2 = (1.0 - alpha) * invA0
+    }
+
+    mutating func reset() {
+        x1 = 0
+        x2 = 0
+        y1 = 0
+        y2 = 0
+    }
+
+    mutating func process(_ x: Float) -> Float {
+        let y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2
+        x2 = x1
+        x1 = x
+        y2 = y1
+        y1 = y
+        return y
+    }
+}
+
 final class OceanBreathAudioEngine: ObservableObject {
+    private struct RenderState {
+        var style: HumanBreathSoundStyle
+        var currentPhase: Int = 0
+        var phaseElapsed: Float = 0.0
+        var currentGain: Float = 0.0
+        var rngState: UInt32 = 0x1234_5678
+        var hpPrevX: Float = 0.0
+        var hpPrevY: Float = 0.0
+        var f1 = BiquadBandPass()
+        var f2 = BiquadBandPass()
+        var f3 = BiquadBandPass()
+        var g1: Float = 0.55
+        var g2: Float = 0.35
+        var g3: Float = 0.18
+        var configuredStyle: HumanBreathSoundStyle?
+        var configuredPhase: Int = -1
+        var sampleRate: Float = 44100.0
+    }
+
     private var engine: AVAudioEngine?
     private var sourceNode: AVAudioSourceNode?
-    private var currentPhase: Int = 0
-    private var phaseElapsed: Float = 0.0
-    private var currentGain: Float = 0.0
-    private var phase: Float = 0.0
+    private let stateLock: OSAllocatedUnfairLock<RenderState>
+
+    init() {
+        let raw = UserDefaults.standard.string(forKey: "humanBreathSoundStyle") ?? HumanBreathSoundStyle.nasal.rawValue
+        let initialStyle = HumanBreathSoundStyle(rawValue: raw) ?? .nasal
+        self.stateLock = OSAllocatedUnfairLock(initialState: RenderState(style: initialStyle))
+    }
+
+    private static func configureFormants(state: inout RenderState) {
+        let sr = state.sampleRate
+        switch state.style {
+        case .nasal:
+            state.f1.configure(centerFreq: 680, q: 4.5, sampleRate: sr)
+            state.f2.configure(centerFreq: 1450, q: 5.5, sampleRate: sr)
+            state.f3.configure(centerFreq: 2400, q: 6.0, sampleRate: sr)
+            state.g1 = 0.55; state.g2 = 0.35; state.g3 = 0.18
+        case .whisper:
+            if state.currentPhase == 2 {
+                // Warm "haaa" exhale sigh
+                state.f1.configure(centerFreq: 550, q: 3.8, sampleRate: sr)
+                state.f2.configure(centerFreq: 1250, q: 4.5, sampleRate: sr)
+                state.f3.configure(centerFreq: 2200, q: 5.5, sampleRate: sr)
+                state.g1 = 0.62; state.g2 = 0.38; state.g3 = 0.15
+            } else {
+                // Airy inhale
+                state.f1.configure(centerFreq: 1100, q: 3.5, sampleRate: sr)
+                state.f2.configure(centerFreq: 2300, q: 4.5, sampleRate: sr)
+                state.f3.configure(centerFreq: 3200, q: 5.0, sampleRate: sr)
+                state.g1 = 0.50; state.g2 = 0.42; state.g3 = 0.14
+            }
+        case .deep:
+            state.f1.configure(centerFreq: 420, q: 4.0, sampleRate: sr)
+            state.f2.configure(centerFreq: 950, q: 4.8, sampleRate: sr)
+            state.f3.configure(centerFreq: 1800, q: 5.5, sampleRate: sr)
+            state.g1 = 0.65; state.g2 = 0.35; state.g3 = 0.15
+        case .off:
+            state.g1 = 0.0; state.g2 = 0.0; state.g3 = 0.0
+        }
+        state.configuredStyle = state.style
+        state.configuredPhase = state.currentPhase
+    }
 
     func start() {
         stop()
@@ -3290,46 +3442,90 @@ final class OceanBreathAudioEngine: ObservableObject {
         let invSampleRate = 1.0 / sampleRate
         guard let monoFormat = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1) else { return }
 
+        // 1-pole high-pass at ~320 Hz to eliminate sub-300Hz ocean rumble
+        let hpRC: Float = 1.0 / (2.0 * Float.pi * 320.0)
+        let hpAlpha: Float = hpRC / (hpRC + invSampleRate)
+
+        stateLock.withLock { state in
+            state.sampleRate = sampleRate
+            state.phaseElapsed = 0.0
+            state.currentGain = 0.0
+            state.hpPrevX = 0.0
+            state.hpPrevY = 0.0
+            state.f1.reset()
+            state.f2.reset()
+            state.f3.reset()
+            Self.configureFormants(state: &state)
+        }
+
         let node = AVAudioSourceNode { [weak self] _, _, frameCount, audioBufferList -> OSStatus in
             guard let self = self else { return noErr }
             let ablPointer = UnsafeMutableAudioBufferListPointer(audioBufferList)
 
-            for frame in 0..<Int(frameCount) {
-                let t = min(self.phaseElapsed / 4.0, 1.0)
-                self.phaseElapsed += invSampleRate
-
-                let targetGain: Float
-                let freq: Float
-
-                switch self.currentPhase {
-                case 0: // Breathe in -> smooth rising harmonic tone (220 Hz -> 293.66 Hz)
-                    let swell = sin(t * .pi)
-                    targetGain = 0.14 * max(0.0, swell)
-                    freq = 220.0 + (293.66 - 220.0) * t
-                case 2: // Breathe out -> smooth descending harmonic tone (293.66 Hz -> 196.0 Hz)
-                    let onset = min(t / 0.20, 1.0)
-                    let decay = cos(t * .pi * 0.5)
-                    targetGain = 0.13 * onset * max(0.0, decay)
-                    freq = 293.66 - (293.66 - 196.0) * t
-                default: // Hold (phases 1 & 3) -> pure quietness
-                    targetGain = 0.0
-                    freq = 220.0
+            self.stateLock.withLock { state in
+                if state.configuredStyle != state.style || state.configuredPhase != state.currentPhase {
+                    Self.configureFormants(state: &state)
                 }
 
-                self.currentGain += (targetGain - self.currentGain) * 0.0018
+                for frame in 0..<Int(frameCount) {
+                    let elapsed = state.phaseElapsed
+                    state.phaseElapsed += invSampleRate
 
-                self.phase += 2.0 * .pi * freq * invSampleRate
-                if self.phase >= 2.0 * .pi {
-                    self.phase -= 2.0 * .pi
-                }
+                    let targetGain: Float
+                    if state.style == .off {
+                        targetGain = 0.0
+                    } else {
+                        switch state.currentPhase {
+                        case 0: // Breathe in -> natural 2.2s inhale swell within 4s window
+                            let inhaleDuration: Float = 2.2
+                            if elapsed < inhaleDuration {
+                                let u = elapsed / inhaleDuration
+                                let swell = powf(sinf(u * Float.pi), 0.85)
+                                targetGain = 0.22 * max(0.0, swell)
+                            } else {
+                                targetGain = 0.0
+                            }
+                        case 2: // Breathe out -> natural 2.8s exhale sigh within 4s window
+                            let exhaleDuration: Float = 2.8
+                            if elapsed < exhaleDuration {
+                                let u = elapsed / exhaleDuration
+                                let onset = min(u / 0.10, 1.0)
+                                let decay = cosf(u * Float.pi * 0.5)
+                                targetGain = 0.24 * onset * max(0.0, decay)
+                            } else {
+                                targetGain = 0.0
+                            }
+                        default: // Hold (phases 1 & 3) -> silent
+                            targetGain = 0.0
+                        }
+                    }
 
-                let fundamental = sin(self.phase)
-                let secondHarmonic = sin(self.phase * 2.0) * 0.18
-                let sample = max(-0.35, min(0.35, (fundamental + secondHarmonic) * self.currentGain))
+                    state.currentGain += (targetGain - state.currentGain) * 0.0022
 
-                for buf in ablPointer {
-                    let ptr = buf.mData?.assumingMemoryBound(to: Float.self)
-                    ptr?[frame] = sample
+                    // Fast xorshift32 white noise in [-1, 1]
+                    var x = state.rngState
+                    x ^= x << 13
+                    x ^= x >> 17
+                    x ^= x << 5
+                    state.rngState = x
+                    let white = (Float(x & 0x00FF_FFFF) / Float(0x0080_0000)) - 1.0
+
+                    // High-pass >320 Hz so zero sub-300Hz rumble passes
+                    let hpOut = hpAlpha * (state.hpPrevY + white - state.hpPrevX)
+                    state.hpPrevX = white
+                    state.hpPrevY = hpOut
+
+                    let vocalOut =
+                        state.f1.process(hpOut) * state.g1 +
+                        state.f2.process(hpOut) * state.g2 +
+                        state.f3.process(hpOut) * state.g3
+
+                    let sample = max(-0.35, min(0.35, vocalOut * state.currentGain))
+
+                    for buf in ablPointer {
+                        let ptr = buf.mData?.assumingMemoryBound(to: Float.self)
+                        ptr?[frame] = sample
+                    }
                 }
             }
             return noErr
@@ -3347,8 +3543,16 @@ final class OceanBreathAudioEngine: ObservableObject {
     }
 
     func setPhase(_ phaseIndex: Int) {
-        currentPhase = phaseIndex
-        phaseElapsed = 0.0
+        stateLock.withLock { state in
+            state.currentPhase = phaseIndex
+            state.phaseElapsed = 0.0
+        }
+    }
+
+    func setStyle(_ style: HumanBreathSoundStyle) {
+        stateLock.withLock { state in
+            state.style = style
+        }
     }
 
     func stop() {
@@ -3359,9 +3563,10 @@ final class OceanBreathAudioEngine: ObservableObject {
         }
         sourceNode = nil
         engine = nil
-        currentGain = 0.0
-        phaseElapsed = 0.0
-        phase = 0.0
+        stateLock.withLock { state in
+            state.currentGain = 0.0
+            state.phaseElapsed = 0.0
+        }
     }
 }
 

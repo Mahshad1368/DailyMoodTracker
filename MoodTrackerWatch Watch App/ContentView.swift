@@ -203,7 +203,7 @@ struct ContentView: View {
 
     private var wheelSection: some View {
         GeometryReader { geo in
-            let side = min(geo.size.width, 194)
+            let side = min(geo.size.width, 174)
             let ringRadius = side * 0.39
             let centerSize = side * 0.41
             let slotCount = max(visibleRingSlots.count, 1)
@@ -279,8 +279,8 @@ struct ContentView: View {
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity)
             .contentShape(Circle())
-            .highPriorityGesture(
-                DragGesture(minimumDistance: 2, coordinateSpace: .local)
+            .gesture(
+                DragGesture(minimumDistance: 10, coordinateSpace: .local)
                     .onChanged { value in
                         let dx = value.location.x - side / 2
                         let dy = value.location.y - side / 2
@@ -320,7 +320,7 @@ struct ContentView: View {
                 WatchGearFeedback.shared.playTick()
             }
         }
-        .frame(height: 192)
+        .frame(height: 174)
     }
 
     // MARK: - Actions

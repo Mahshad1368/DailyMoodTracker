@@ -75,10 +75,27 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
                     return dict
                 }
 
+            let reminderEnabled = UserDefaults.standard.bool(forKey: "dailyReminderEnabled")
+            let reminderDate: Date = {
+                if let saved = UserDefaults.standard.object(forKey: "reminderTime") as? Date {
+                    return saved
+                }
+                var comps = DateComponents()
+                comps.hour = 20
+                comps.minute = 0
+                return Calendar.current.date(from: comps) ?? Date()
+            }()
+            let reminderComponents = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
+            let reminderHour = reminderComponents.hour ?? 20
+            let reminderMinute = reminderComponents.minute ?? 0
+
             let context: [String: Any] = [
                 "savedCustomEmojis": customEmojis,
                 "customProfiles": profilesPayload,
                 "todayEntries": todayEntriesPayload,
+                "reminderEnabled": reminderEnabled,
+                "reminderHour": reminderHour,
+                "reminderMinute": reminderMinute,
                 "updatedAt": Date().timeIntervalSince1970
             ]
 
