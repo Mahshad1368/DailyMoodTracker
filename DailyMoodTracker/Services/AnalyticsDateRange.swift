@@ -17,19 +17,24 @@ enum AnalyticsDateRange: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var shortLabel: String {
-        NSLocalizedString(rawValue, comment: "Short analytics date range label")
+        switch self {
+        case .sevenDays: return L10n.string("7D")
+        case .thirtyDays: return L10n.string("30D")
+        case .threeMonths: return L10n.string("3M")
+        case .oneYear: return L10n.string("1Y")
+        }
     }
 
     var localizedTitle: String {
         switch self {
         case .sevenDays:
-            return NSLocalizedString("Last 7 Days", comment: "7D analytics range title")
+            return L10n.string("Last 7 Days")
         case .thirtyDays:
-            return NSLocalizedString("Last 30 Days", comment: "30D analytics range title")
+            return L10n.string("Last 30 Days")
         case .threeMonths:
-            return NSLocalizedString("Last 3 Months", comment: "3M analytics range title")
+            return L10n.string("Last 3 Months")
         case .oneYear:
-            return NSLocalizedString("Last 12 Months", comment: "1Y analytics range title")
+            return L10n.string("Last 12 Months")
         }
     }
 

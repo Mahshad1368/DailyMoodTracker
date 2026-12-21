@@ -70,7 +70,7 @@ struct SettingsView: View {
                     }
 
                     Text("Settings")
-                        .font(.system(.title2, design: .rounded))
+                        .font(AppFont.title2(design: .rounded))
                         .fontWeight(.bold)
                         .foregroundColor(theme.textPrimary)
 
@@ -153,12 +153,12 @@ struct SettingsView: View {
 
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("Your Name")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .foregroundColor(theme.textSecondary)
 
                                 TextField("Enter your name", text: $userName)
                                     .textFieldStyle(.plain)
-                                    .font(.system(.subheadline, design: .rounded))
+                                    .font(AppFont.subheadline(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textPrimary)
                                     .padding(.horizontal, 12)
@@ -177,7 +177,7 @@ struct SettingsView: View {
                     DarkThemeCard(padding: 14, isDark: isDarkMode) {
                         VStack(alignment: .leading, spacing: 10) {
                             Label("Wheel Sound", systemImage: "speaker.wave.2.fill")
-                                .font(.system(.subheadline, design: .rounded))
+                                .font(AppFont.subheadline(design: .rounded))
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
@@ -216,7 +216,7 @@ struct SettingsView: View {
                     DarkThemeCard(padding: 14, isDark: isDarkMode) {
                         VStack(alignment: .leading, spacing: 10) {
                             Label("Language", systemImage: "globe")
-                                .font(.system(.subheadline, design: .rounded))
+                                .font(AppFont.subheadline(design: .rounded))
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
@@ -227,7 +227,7 @@ struct SettingsView: View {
                                         appLanguageRaw = lang.rawValue
                                     } label: {
                                         Text(lang.shortCode)
-                                            .font(.system(.caption, design: .rounded))
+                                            .font(AppFont.caption(design: .rounded))
                                             .fontWeight(.semibold)
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 9)
@@ -248,7 +248,7 @@ struct SettingsView: View {
                     DarkThemeCard(padding: 14, isDark: isDarkMode) {
                         VStack(alignment: .leading, spacing: 11) {
                             Label("Notifications", systemImage: "bell.fill")
-                                .font(.system(.subheadline, design: .rounded))
+                                .font(AppFont.subheadline(design: .rounded))
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
@@ -256,11 +256,11 @@ struct SettingsView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Daily Reminder")
-                                        .font(.system(.subheadline, design: .rounded))
+                                        .font(AppFont.subheadline(design: .rounded))
                                         .foregroundColor(theme.textPrimary)
 
                                     Text("Get reminded to log your mood")
-                                        .font(.system(.caption, design: .rounded))
+                                        .font(AppFont.caption(design: .rounded))
                                         .foregroundColor(theme.textSecondary)
                                 }
 
@@ -285,7 +285,7 @@ struct SettingsView: View {
                             if dailyReminderEnabled {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Text("Reminder Time")
-                                        .font(.system(.subheadline, design: .rounded))
+                                        .font(AppFont.subheadline(design: .rounded))
                                         .foregroundColor(theme.textPrimary)
 
                                     DatePicker(
@@ -319,7 +319,7 @@ struct SettingsView: View {
                                             .foregroundColor(theme.textPrimary)
                                         Spacer()
                                         Text("5s")
-                                            .font(.caption)
+                                            .font(AppFont.caption())
                                             .foregroundColor(theme.textSecondary)
                                     }
                                     .padding(.vertical, 12)
@@ -339,7 +339,7 @@ struct SettingsView: View {
                     DarkThemeCard(padding: 14, isDark: isDarkMode) {
                         VStack(alignment: .leading, spacing: 11) {
                             Label("Appearance", systemImage: "paintbrush.fill")
-                                .font(.system(.subheadline, design: .rounded))
+                                .font(AppFont.subheadline(design: .rounded))
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
@@ -357,7 +357,7 @@ struct SettingsView: View {
                                                 .foregroundColor(appearanceMode == mode ? theme.textPrimary : theme.textSecondary)
 
                                             Text(mode.rawValue)
-                                                .font(.system(.caption, design: .rounded))
+                                                .font(AppFont.caption(design: .rounded))
                                                 .fontWeight(appearanceMode == mode ? .semibold : .regular)
                                                 .foregroundColor(appearanceMode == mode ? theme.textPrimary : theme.textSecondary)
                                         }
@@ -399,7 +399,7 @@ struct SettingsView: View {
                     DarkThemeCard(padding: 14, isDark: isDarkMode) {
                         VStack(alignment: .leading, spacing: 11) {
                             Label("Data Management", systemImage: "externaldrive.fill")
-                                .font(.system(.subheadline, design: .rounded))
+                                .font(AppFont.subheadline(design: .rounded))
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
@@ -407,11 +407,11 @@ struct SettingsView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Cloudflare Cloud Sync")
-                                        .font(.system(.subheadline, design: .rounded))
+                                        .font(AppFont.subheadline(design: .rounded))
                                         .foregroundColor(theme.textPrimary)
 
                                     Text(dataManager.syncStatusText)
-                                        .font(.system(.caption, design: .rounded))
+                                        .font(AppFont.caption(design: .rounded))
                                         .foregroundColor(theme.textSecondary)
                                 }
 
@@ -425,7 +425,7 @@ struct SettingsView: View {
                                             .scaleEffect(0.8)
                                     } else {
                                         Label("Sync", systemImage: "icloud.and.arrow.up")
-                                            .font(.system(.caption, design: .rounded))
+                                            .font(AppFont.caption(design: .rounded))
                                             .fontWeight(.semibold)
                                             .foregroundColor(theme.accent)
                                             .padding(.horizontal, 10)
@@ -443,11 +443,11 @@ struct SettingsView: View {
                             Toggle(isOn: $biometricLockEnabled) {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("App Lock (Face ID / Touch ID)")
-                                        .font(.system(.subheadline, design: .rounded))
+                                        .font(AppFont.subheadline(design: .rounded))
                                         .foregroundColor(theme.textPrimary)
 
                                     Text("Require authentication when opening MoodFlex")
-                                        .font(.system(.caption, design: .rounded))
+                                        .font(AppFont.caption(design: .rounded))
                                         .foregroundColor(theme.textSecondary)
                                 }
                             }
@@ -462,11 +462,11 @@ struct SettingsView: View {
                                     HStack {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text("Export CSV Report")
-                                                .font(.system(.subheadline, design: .rounded))
+                                                .font(AppFont.subheadline(design: .rounded))
                                                 .foregroundColor(theme.textPrimary)
 
                                             Text("Share spreadsheet of moods, tags & notes")
-                                                .font(.system(.caption, design: .rounded))
+                                                .font(AppFont.caption(design: .rounded))
                                                 .foregroundColor(theme.textSecondary)
                                         }
 
@@ -486,11 +486,11 @@ struct SettingsView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("Export Data")
-                                            .font(.system(.subheadline, design: .rounded))
+                                            .font(AppFont.subheadline(design: .rounded))
                                             .foregroundColor(theme.textPrimary)
 
                                         Text("Save your mood history")
-                                            .font(.system(.caption, design: .rounded))
+                                            .font(AppFont.caption(design: .rounded))
                                             .foregroundColor(theme.textSecondary)
                                     }
 
@@ -509,11 +509,11 @@ struct SettingsView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("Delete All Data")
-                                            .font(.system(.subheadline, design: .rounded))
+                                            .font(AppFont.subheadline(design: .rounded))
                                             .foregroundColor(.red.opacity(0.9))
 
                                         Text("Permanently remove all entries")
-                                            .font(.system(.caption, design: .rounded))
+                                            .font(AppFont.caption(design: .rounded))
                                             .foregroundColor(theme.textSecondary)
                                     }
 
@@ -533,11 +533,11 @@ struct SettingsView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("Insert Mock Data")
-                                            .font(.system(.subheadline, design: .rounded))
+                                            .font(AppFont.subheadline(design: .rounded))
                                             .foregroundColor(theme.accent)
 
                                         Text("Add 3 months of test entries (debug)")
-                                            .font(.system(.caption, design: .rounded))
+                                            .font(AppFont.caption(design: .rounded))
                                             .foregroundColor(theme.textSecondary)
                                     }
 
@@ -556,11 +556,11 @@ struct SettingsView: View {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("Reset Onboarding")
-                                            .font(.system(.subheadline, design: .rounded))
+                                            .font(AppFont.subheadline(design: .rounded))
                                             .foregroundColor(theme.accent)
 
                                         Text("View onboarding pages again (debug)")
-                                            .font(.system(.caption, design: .rounded))
+                                            .font(AppFont.caption(design: .rounded))
                                             .foregroundColor(theme.textSecondary)
                                     }
 
@@ -579,20 +579,20 @@ struct SettingsView: View {
                     DarkThemeCard(padding: 14, isDark: isDarkMode) {
                         VStack(alignment: .leading, spacing: 11) {
                             Label("About", systemImage: "info.circle.fill")
-                                .font(.system(.subheadline, design: .rounded))
+                                .font(AppFont.subheadline(design: .rounded))
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
                             // Version
                             HStack {
                                 Text("Version")
-                                    .font(.system(.subheadline, design: .rounded))
+                                    .font(AppFont.subheadline(design: .rounded))
                                     .foregroundColor(theme.textPrimary)
 
                                 Spacer()
 
                                 Text("1.0.0")
-                                    .font(.system(.subheadline, design: .rounded))
+                                    .font(AppFont.subheadline(design: .rounded))
                                     .foregroundColor(theme.textSecondary)
                             }
 
@@ -607,7 +607,7 @@ struct SettingsView: View {
                             }) {
                                 HStack {
                                     Text("Privacy Policy")
-                                        .font(.system(.subheadline, design: .rounded))
+                                        .font(AppFont.subheadline(design: .rounded))
                                         .foregroundColor(theme.textPrimary)
 
                                     Spacer()
@@ -626,7 +626,7 @@ struct SettingsView: View {
                             }) {
                                 HStack {
                                     Text("Rate This App")
-                                        .font(.system(.subheadline, design: .rounded))
+                                        .font(AppFont.subheadline(design: .rounded))
                                         .foregroundColor(theme.textPrimary)
 
                                     Spacer()
@@ -786,12 +786,12 @@ struct ExportDataView: View {
 
                 VStack(spacing: 20) {
                     Text("Export Your Data")
-                        .font(.system(.title2, design: .rounded))
+                        .font(AppFont.title2(design: .rounded))
                         .fontWeight(.bold)
                         .foregroundColor(theme.textPrimary)
 
                     Text("Choose how you'd like to export your mood history")
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(AppFont.subheadline(design: .rounded))
                         .foregroundColor(theme.textSecondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)

@@ -68,9 +68,9 @@ struct DarkGlassCard<Content: View>: View {
             GlassCard {
                 VStack(spacing: 10) {
                     Text("Glassmorphism Card")
-                        .font(.headline)
+                        .font(AppFont.headline())
                     Text("This is a frosted glass effect card with a semi-transparent background.")
-                        .font(.subheadline)
+                        .font(AppFont.subheadline())
                         .foregroundColor(.secondary)
                 }
             }
@@ -79,9 +79,9 @@ struct DarkGlassCard<Content: View>: View {
             DarkGlassCard {
                 VStack(spacing: 10) {
                     Text("Dark Glass Card")
-                        .font(.headline)
+                        .font(AppFont.headline())
                     Text("This is a darker variant for dark backgrounds.")
-                        .font(.subheadline)
+                        .font(AppFont.subheadline())
                         .foregroundColor(.secondary)
                 }
             }

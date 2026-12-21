@@ -97,7 +97,7 @@ struct EnhancedMoodButton: View {
                         .frame(maxWidth: .infinity)
 
                     Text(mood.name)
-                        .font(.system(.caption2, design: .rounded))
+                        .font(AppFont.caption2(design: .rounded))
                         .fontWeight(isSelected ? .semibold : .regular)
                         .foregroundColor(isSelected ? mood.color : .primary)
                         .minimumScaleFactor(0.7)

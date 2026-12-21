@@ -22,8 +22,8 @@ struct MoodPatternsCard: View {
             )
 
             if patterns.isEmpty {
-                Text("Not enough check-ins across multiple days to spot patterns yet.")
-                    .font(.system(.caption, design: .default))
+                Text(L10n.string("Not enough check-ins across multiple days to spot patterns yet."))
+                    .font(AppFont.caption())
                     .foregroundColor(theme.textSecondary)
             } else {
                 VStack(spacing: 12) {
@@ -68,12 +68,11 @@ struct MoodPatternRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     Text(pattern.title)
-                        .font(.system(.subheadline, design: .serif))
-                        .fontWeight(.semibold)
+                        .font(AppFont.subheadline(weight: .semibold, design: .serif))
                         .foregroundColor(theme.textPrimary)
 
                     Text(pattern.type.label)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(AppFont.font(size: 10, weight: .semibold))
                         .foregroundColor(themeManager.activeAccent(isDark: isDark))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
@@ -81,7 +80,7 @@ struct MoodPatternRow: View {
                 }
 
                 Text(pattern.message)
-                    .font(.system(.subheadline, design: .default))
+                    .font(AppFont.subheadline())
                     .foregroundColor(theme.textSecondary)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -142,12 +141,10 @@ struct MoodPatternDetailSheet: View {
                             }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(pattern.type.label)
-                                    .font(.system(.caption, design: .default))
-                                    .fontWeight(.semibold)
+                                    .font(AppFont.caption(weight: .semibold))
                                     .foregroundColor(theme.textSecondary)
                                 Text(pattern.title)
-                                    .font(.system(.title3, design: .serif))
-                                    .fontWeight(.semibold)
+                                    .font(AppFont.title3(weight: .semibold, design: .serif))
                                     .foregroundColor(theme.textPrimary)
                             }
                         }
@@ -155,13 +152,13 @@ struct MoodPatternDetailSheet: View {
                         InsightsSurfaceCard(isDark: isDark, padding: 14) {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(pattern.message)
-                                    .font(.system(.subheadline, design: .default))
+                                    .font(AppFont.subheadline())
                                     .foregroundColor(theme.textPrimary)
                                     .fixedSize(horizontal: false, vertical: true)
 
                                 if let footnote = pattern.footnote {
                                     Text(footnote)
-                                        .font(.system(.caption2, design: .default))
+                                        .font(AppFont.caption2())
                                         .foregroundColor(theme.textSecondary)
                                 }
                             }
@@ -170,9 +167,8 @@ struct MoodPatternDetailSheet: View {
                         if !pattern.metrics.isEmpty {
                             InsightsSurfaceCard(isDark: isDark, padding: 14) {
                                 VStack(alignment: .leading, spacing: 10) {
-                                    Text("Supporting Data")
-                                        .font(.system(.subheadline, design: .serif))
-                                        .fontWeight(.semibold)
+                                    Text(L10n.string("Supporting Data"))
+                                        .font(AppFont.subheadline(weight: .semibold, design: .serif))
                                         .foregroundColor(theme.textPrimary)
 
                                     ForEach(pattern.metrics) { metric in
@@ -183,12 +179,11 @@ struct MoodPatternDetailSheet: View {
                                                     .frame(width: 8, height: 8)
                                             }
                                             Text(metric.label)
-                                                .font(.system(.caption, design: .default))
+                                                .font(AppFont.caption())
                                                 .foregroundColor(theme.textPrimary)
                                             Spacer()
                                             Text(metric.value)
-                                                .font(.system(.caption, design: .default))
-                                                .fontWeight(.semibold)
+                                                .font(AppFont.caption(weight: .semibold))
                                                 .foregroundColor(theme.textSecondary)
                                         }
                                     }
@@ -200,17 +195,15 @@ struct MoodPatternDetailSheet: View {
                         let visibleEntries = showAllEntries ? uniqueEntries : Array(uniqueEntries.prefix(3))
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Text("Supporting Check-ins (\(uniqueEntries.count))")
-                                    .font(.system(.subheadline, design: .serif))
-                                    .fontWeight(.semibold)
+                                Text(L10n.format("Supporting Check-ins (%lld)", uniqueEntries.count))
+                                    .font(AppFont.subheadline(weight: .semibold, design: .serif))
                                     .foregroundColor(theme.textPrimary)
                                 Spacer()
                                 if uniqueEntries.count > 3 {
-                                    Button(showAllEntries ? "Show less" : "More (\(uniqueEntries.count))") {
+                                    Button(showAllEntries ? L10n.string("Show less") : L10n.format("More (%lld)", uniqueEntries.count)) {
                                         showAllEntries.toggle()
                                     }
-                                    .font(.system(.caption, design: .default))
-                                    .fontWeight(.semibold)
+                                    .font(AppFont.caption(weight: .semibold))
                                     .foregroundColor(themeManager.activeAccent(isDark: isDark))
                                 }
                             }
@@ -222,11 +215,10 @@ struct MoodPatternDetailSheet: View {
                                             MoodEmojiView(emoji: entry.displayEmoji, style: .clay, size: 28)
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(entry.resolvedMood.displayName)
-                                                    .font(.system(.subheadline, design: .default))
-                                                    .fontWeight(.medium)
+                                                    .font(AppFont.subheadline(weight: .medium))
                                                     .foregroundColor(theme.textPrimary)
                                                 Text(entry.formattedDateTime)
-                                                    .font(.system(.caption2, design: .default))
+                                                    .font(AppFont.caption2())
                                                     .foregroundColor(theme.textSecondary)
                                             }
                                             Spacer()
@@ -245,11 +237,11 @@ struct MoodPatternDetailSheet: View {
                     .padding(.bottom, 24)
                 }
             }
-            .navigationTitle("Pattern Details")
+            .navigationTitle(L10n.string("Pattern Details"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button(L10n.string("Done")) { dismiss() }
                         .foregroundColor(themeManager.activeAccent(isDark: isDark))
                 }
             }

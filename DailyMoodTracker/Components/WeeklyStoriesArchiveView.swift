@@ -33,7 +33,7 @@ struct WeeklyStoriesArchiveView: View {
                     VStack(spacing: 14) {
                         MoodEmojiView(emoji: "🌿", style: .clay, size: 54)
                         Text("Your weekly stories will appear here.")
-                            .font(.system(.subheadline, design: .serif))
+                            .font(AppFont.subheadline(design: .serif))
                             .foregroundColor(theme.textSecondary)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 32)
@@ -44,7 +44,7 @@ struct WeeklyStoriesArchiveView: View {
                             ForEach(groups) { group in
                                 VStack(alignment: .leading, spacing: 10) {
                                     Text(group.title)
-                                        .font(.system(.subheadline, design: .serif))
+                                        .font(AppFont.subheadline(design: .serif))
                                         .fontWeight(.semibold)
                                         .foregroundColor(theme.textSecondary)
                                         .padding(.horizontal, 4)
@@ -67,18 +67,18 @@ struct WeeklyStoriesArchiveView: View {
 
                                                     VStack(alignment: .leading, spacing: 3) {
                                                         Text(story.formattedInterval)
-                                                            .font(.system(.subheadline, design: .serif))
+                                                            .font(AppFont.subheadline(design: .serif))
                                                             .fontWeight(.semibold)
                                                             .foregroundColor(theme.textPrimary)
 
                                                         Text(story.summarySubtitle)
-                                                            .font(.system(.caption, design: .default))
+                                                            .font(AppFont.caption())
                                                             .foregroundColor(theme.textSecondary)
                                                             .lineLimit(2)
 
                                                         if archiveStore.hasReflection(for: story.id) {
                                                             Label("Reflection saved", systemImage: "text.quote")
-                                                                .font(.system(size: 10, weight: .medium))
+                                                                .font(AppFont.font(size: 10, weight: .medium))
                                                                 .foregroundColor(accent)
                                                                 .padding(.top, 2)
                                                         }

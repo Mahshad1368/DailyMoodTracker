@@ -21,7 +21,7 @@ struct ToastView: View {
                         .foregroundColor(.white)
 
                     Text(message)
-                        .font(.system(.body, design: .rounded))
+                        .font(AppFont.body(design: .rounded))
                         .fontWeight(.semibold)
                         .foregroundColor(.white)
                 }

@@ -1,9 +1,72 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "": {},
-    " ": {},
-    "· %@": {},
+    "": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ""
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ""
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ""
+          }
+        }
+      }
+    },
+    " ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " "
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " "
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " "
+          }
+        }
+      }
+    },
+    "· %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %@"
+          }
+        }
+      }
+    },
     "“%@”": {
       "extractionState": "manual",
       "localizations": {
@@ -27,14 +90,68 @@
         }
       }
     },
-    "(%lld)": {},
-    "(+%lld)": {},
+    "(%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(%lld)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(%lld)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(%lld)"
+          }
+        }
+      }
+    },
+    "(+%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(+%lld)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(+%lld)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(+%lld)"
+          }
+        }
+      }
+    },
     "%@ — %lld %@": {
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$@ — %2$lld %3$@"
+            "state": "translated",
+            "value": "%@ — %lld %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — %lld %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — %lld %@"
           }
         }
       }
@@ -66,8 +183,20 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$@ %2$@"
+            "state": "translated",
+            "value": "%@ %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@"
           }
         }
       }
@@ -76,8 +205,20 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$@ %2$lldd"
+            "state": "translated",
+            "value": "%@ %lldd"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lldT"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %lld روز"
           }
         }
       }
@@ -86,8 +227,20 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$@ across %2$@"
+            "state": "translated",
+            "value": "%@ across %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ an %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ در %@"
           }
         }
       }
@@ -184,13 +337,46 @@
         }
       }
     },
-    "%lld": {},
+    "%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
     "%lld (%lld%%)": {
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$lld (%2$lld%%)"
+            "state": "translated",
+            "value": "%lld (%lld%%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld (%lld%%)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld (%lld%%)"
           }
         }
       }
@@ -199,8 +385,20 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$lld %2$@"
+            "state": "translated",
+            "value": "%lld %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %@"
           }
         }
       }
@@ -209,8 +407,20 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$lld %2$@ • %3$lldd"
+            "state": "translated",
+            "value": "%lld %@ • %lldd"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %@ • %lldT"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %@ • %lld روز"
           }
         }
       }
@@ -219,8 +429,20 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$lld %2$@ today"
+            "state": "translated",
+            "value": "%lld %@ today"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %@ heute"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %@ امروز"
           }
         }
       }
@@ -390,17 +612,134 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
-            "value": "%1$lld/%2$lld"
+            "state": "translated",
+            "value": "%lld/%lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld"
           }
         }
       }
     },
-    "%lld%%": {},
-    "%lldd": {},
-    "•": {},
-    "✓ Seeded 6 Months of Sample Entries!": {},
-    "✨": {},
+    "%lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%"
+          }
+        }
+      }
+    },
+    "%lldd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldd"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldT"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld روز"
+          }
+        }
+      }
+    },
+    "•": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "•"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "•"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "•"
+          }
+        }
+      }
+    },
+    "✓ Seeded 6 Months of Sample Entries!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ Seeded 6 Months of Sample Entries!"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ 6 Monate Beispieleinträge erstellt!"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ داده‌های نمونه ۶ ماه اضافه شد!"
+          }
+        }
+      }
+    },
+    "✨": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✨"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✨"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✨"
+          }
+        }
+      }
+    },
     "✨ 21-Day Gold Save Button": {
       "extractionState": "manual",
       "localizations": {
@@ -447,9 +786,72 @@
         }
       }
     },
-    "🏆": {},
-    "👤": {},
-    "💌 21-Day Time Capsule (Unlocks at Day 21)": {},
+    "🏆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🏆"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🏆"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🏆"
+          }
+        }
+      }
+    },
+    "👤": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "👤"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "👤"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "👤"
+          }
+        }
+      }
+    },
+    "💌 21-Day Time Capsule (Unlocks at Day 21)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "💌 21-Day Time Capsule (Unlocks at Day 21)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "💌 21-Tage-Zeitkapsel (öffnet an Tag 21)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "💌 کپسول زمان ۲۱ روزه (باز شدن در روز ۲۱)"
+          }
+        }
+      }
+    },
     "💌 Your Day-1 Time Capsule:": {
       "extractionState": "manual",
       "localizations": {
@@ -473,7 +875,28 @@
         }
       }
     },
-    "📅 Seed 6 Months Sample Data (for Calendar/Memories)": {},
+    "📅 Seed 6 Months Sample Data (for Calendar/Memories)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "📅 Seed 6 Months Sample Data (for Calendar/Memories)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "📅 6 Monate Beispieldaten einfügen (Kalender/Erinnerungen)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "📅 افزودن داده‌های نمونه ۶ ماه (برای تقویم و خاطرات)"
+          }
+        }
+      }
+    },
     "📷 Take Photo": {
       "extractionState": "manual",
       "localizations": {
@@ -497,7 +920,28 @@
         }
       }
     },
-    "🔒 Time Capsule Sealed for Day 21": {},
+    "🔒 Time Capsule Sealed for Day 21": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🔒 Time Capsule Sealed for Day 21"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🔒 Zeitkapsel bis Tag 21 versiegelt"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🔒 کپسول زمان تا روز ۲۱ مهروموم شده است"
+          }
+        }
+      }
+    },
     "🖼️ Photo or GIF from Gallery": {
       "extractionState": "manual",
       "localizations": {
@@ -682,7 +1126,28 @@
         }
       }
     },
-    "1.0.0": {},
+    "1.0.0": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1.0.0"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1.0.0"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1.0.0"
+          }
+        }
+      }
+    },
     "1Y": {
       "extractionState": "manual",
       "localizations": {
@@ -752,7 +1217,28 @@
         }
       }
     },
-    "5s": {},
+    "5s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5s"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5s"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۵ ثانیه"
+          }
+        }
+      }
+    },
     "7-Day Streak": {
       "extractionState": "manual",
       "localizations": {
@@ -1075,7 +1561,28 @@
         }
       }
     },
-    "Add Photo or GIF": {},
+    "Add Photo or GIF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Photo or GIF"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto oder GIF hinzufügen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزودن عکس یا GIF"
+          }
+        }
+      }
+    },
     "Afternoon": {
       "extractionState": "manual",
       "localizations": {
@@ -1306,9 +1813,72 @@
         }
       }
     },
-    "Breathe Again": {},
-    "Breathe Together": {},
-    "Bucket": {},
+    "Breathe Again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe Again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut atmen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنفس دوباره"
+          }
+        }
+      }
+    },
+    "Breathe Together": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathe Together"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsam atmen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنفس با هم"
+          }
+        }
+      }
+    },
+    "Bucket": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bucket"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitt"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازه"
+          }
+        }
+      }
+    },
     "Build Your\nEmotional Awareness": {
       "extractionState": "manual",
       "localizations": {
@@ -1608,7 +2178,28 @@
         }
       }
     },
-    "Custom": {},
+    "Custom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سفارشی"
+          }
+        }
+      }
+    },
     "Customize Mood Spectrum Colors": {
       "extractionState": "manual",
       "localizations": {
@@ -1954,7 +2545,28 @@
         }
       }
     },
-    "Edit": {},
+    "Edit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ویرایش"
+          }
+        }
+      }
+    },
     "Emotional Variety": {
       "extractionState": "manual",
       "localizations": {
@@ -1978,7 +2590,28 @@
         }
       }
     },
-    "End": {},
+    "End": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پایان"
+          }
+        }
+      }
+    },
     "Enter your name": {
       "extractionState": "manual",
       "localizations": {
@@ -2324,7 +2957,28 @@
         }
       }
     },
-    "GIF": {},
+    "GIF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF"
+          }
+        }
+      }
+    },
     "Good afternoon": {
       "extractionState": "manual",
       "localizations": {
@@ -2440,7 +3094,28 @@
         }
       }
     },
-    "Happy Flashback": {},
+    "Happy Flashback": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Happy Flashback"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schöne Erinnerung"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خاطره خوش"
+          }
+        }
+      }
+    },
     "Heatmap": {
       "extractionState": "manual",
       "localizations": {
@@ -3131,7 +3806,28 @@
         }
       }
     },
-    "Month": {},
+    "Month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monat"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ماه"
+          }
+        }
+      }
+    },
     "Mood": {
       "extractionState": "manual",
       "localizations": {
@@ -3362,7 +4058,28 @@
         }
       }
     },
-    "More (%lld)": {},
+    "More (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More (%lld)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr (%lld)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بیشتر (%lld)"
+          }
+        }
+      }
+    },
     "Morning": {
       "extractionState": "manual",
       "localizations": {
@@ -3731,7 +4448,28 @@
         }
       }
     },
-    "On This Day": {},
+    "On This Day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On This Day"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An diesem Tag"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در چنین روزی"
+          }
+        }
+      }
+    },
     "Or note one small good thing today:": {
       "extractionState": "manual",
       "localizations": {
@@ -3916,7 +4654,28 @@
         }
       }
     },
-    "Photo": {},
+    "Photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عکس"
+          }
+        }
+      }
+    },
     "Photo attached": {
       "extractionState": "manual",
       "localizations": {
@@ -4354,7 +5113,28 @@
         }
       }
     },
-    "Saved ✓": {},
+    "Saved ✓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved ✓"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert ✓"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذخیره شد ✓"
+          }
+        }
+      }
+    },
     "Saved locally (offline)": {
       "extractionState": "manual",
       "localizations": {
@@ -4585,7 +5365,28 @@
         }
       }
     },
-    "Show less": {},
+    "Show less": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show less"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger anzeigen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش کمتر"
+          }
+        }
+      }
+    },
     "Skip": {
       "extractionState": "manual",
       "localizations": {
@@ -4724,7 +5525,28 @@
         }
       }
     },
-    "Start": {},
+    "Start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شروع"
+          }
+        }
+      }
+    },
     "Supporting Check-ins (%lld)": {
       "extractionState": "manual",
       "localizations": {
@@ -5806,7 +6628,28 @@
         }
       }
     },
-    "Year": {},
+    "Year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahr"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سال"
+          }
+        }
+      }
+    },
     "Your Mood Garden": {
       "extractionState": "manual",
       "localizations": {
@@ -6263,6 +7106,742 @@
           "stringUnit": {
             "state": "translated",
             "value": "۱ عکس"
+          }
+        }
+      }
+    },
+    "%@ & %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ & %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ & %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ و %@"
+          }
+        }
+      }
+    },
+    "%@ (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@)"
+          }
+        }
+      }
+    },
+    "%@ (%lld days)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld days)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld Tage)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld روز)"
+          }
+        }
+      }
+    },
+    "%@ Pattern": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Pattern"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Muster"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الگوی %@"
+          }
+        }
+      }
+    },
+    "%@ appeared in %lld%% of your %@ check-ins, compared with %lld%% in the %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ appeared in %lld%% of your %@ check-ins, compared with %lld%% in the %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ erschien in %2$lld%% deiner %3$@-Einträge, verglichen mit %4$lld%% am %5$@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ در %2$lld%% از ثبت‌های %3$@ شما ظاهر شد، در مقایسه با %4$lld%% در %5$@."
+          }
+        }
+      }
+    },
+    "%@ appeared in %lld%% of your %@ check-ins, compared with %lld%% on other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ appeared in %lld%% of your %@ check-ins, compared with %lld%% on other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ erschien in %2$lld%% deiner %3$@-Einträge, verglichen mit %4$lld%% an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ در %2$lld%% از ثبت‌های %3$@ شما ظاهر شد، در مقایسه با %4$lld%% در روزهای دیگر."
+          }
+        }
+      }
+    },
+    "%@ appeared less frequently in your check-ins than during the previous period (%lld%% vs %lld%%).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ appeared less frequently in your check-ins than during the previous period (%lld%% vs %lld%%)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ erschien in deinen Einträgen seltener als im vorherigen Zeitraum (%2$lld%% vs. %3$lld%%)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ در ثبت‌های شما کمتر از دوره قبل ظاهر شد (%2$lld%% در برابر %3$lld%%)."
+          }
+        }
+      }
+    },
+    "%@ appeared more frequently in your check-ins than during the previous period (%lld%% vs %lld%%).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ appeared more frequently in your check-ins than during the previous period (%lld%% vs %lld%%)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ erschien in deinen Einträgen häufiger als im vorherigen Zeitraum (%2$lld%% vs. %3$lld%%)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ در ثبت‌های شما بیشتر از دوره قبل ظاهر شد (%2$lld%% در برابر %3$lld%%)."
+          }
+        }
+      }
+    },
+    "%@ check-ins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ check-ins"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Einträge"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثبت‌های %@"
+          }
+        }
+      }
+    },
+    "%@ vs %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vs %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vs. %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ در برابر %@"
+          }
+        }
+      }
+    },
+    "%@ was logged with %@ in %lld of %lld check-ins across %lld days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was logged with %@ in %lld of %lld check-ins across %lld days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ wurde mit %2$@ in %3$lld von %4$lld Einträgen an %5$lld Tagen erfasst."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ همراه با %2$@ در %3$lld از %4$lld ثبت طی %5$lld روز ثبت شد."
+          }
+        }
+      }
+    },
+    "%@ · %@ logged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ logged"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ erfasst"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ ثبت‌شده"
+          }
+        }
+      }
+    },
+    "%@ — %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ — %@"
+          }
+        }
+      }
+    },
+    "%@ • %lldd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ • %lldd"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ • %lldT"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ • %lld روز"
+          }
+        }
+      }
+    },
+    "%lld of %lld (%lld%%)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld (%lld%%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von %lld (%lld%%)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld از %lld (%lld%%)"
+          }
+        }
+      }
+    },
+    "1 activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 activity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Aktivität"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۱ فعالیت"
+          }
+        }
+      }
+    },
+    "1 entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 entry"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Eintrag"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۱ ثبت"
+          }
+        }
+      }
+    },
+    "Based on local time-of-day proportions rather than raw check-in counts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on local time-of-day proportions rather than raw check-in counts."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basierend auf lokalen Tageszeit-Anteilen statt reinen Eintragszahlen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بر اساس نسبت‌های محلی زمان روز و نه تعداد خام ثبت‌ها."
+          }
+        }
+      }
+    },
+    "Compared with Previous Period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared with Previous Period"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleich mit dem vorherigen Zeitraum"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مقایسه با دوره قبل"
+          }
+        }
+      }
+    },
+    "Compares equivalent calendar intervals using percentage-point differences.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compares equivalent calendar intervals using percentage-point differences."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleicht gleichwertige Kalenderzeiträume anhand von Prozentpunkt-Unterschieden."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازه‌های تقویمی مشابه را با تفاوت درصد مقایسه می‌کند."
+          }
+        }
+      }
+    },
+    "Complementary tag pattern not shown in your top Mood Connections.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complementary tag pattern not shown in your top Mood Connections."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergänzendes Tag-Muster, das nicht in deinen Top-Stimmungsverbindungen angezeigt wird."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الگوی برچسب تکمیلی که در ارتباطات برتر حال‌وهوا نمایش داده نشده است."
+          }
+        }
+      }
+    },
+    "Current period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current period"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktueller Zeitraum"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوره فعلی"
+          }
+        }
+      }
+    },
+    "Logged check-ins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged check-ins"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasste Einträge"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثبت‌های انجام‌شده"
+          }
+        }
+      }
+    },
+    "No entries in this date range yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No entries in this date range yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Einträge in diesem Zeitraum."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز ثبتی در این بازه زمانی وجود ندارد."
+          }
+        }
+      }
+    },
+    "Only reported after repeated %@ check-ins across multiple weeks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only reported after repeated %@ check-ins across multiple weeks."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird erst nach wiederholten %@-Einträgen über mehrere Wochen angezeigt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط پس از ثبت‌های مکرر در %@ طی چند هفته گزارش می‌شود."
+          }
+        }
+      }
+    },
+    "Other days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other days"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Tage"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزهای دیگر"
+          }
+        }
+      }
+    },
+    "Previous period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous period"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriger Zeitraum"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوره قبل"
+          }
+        }
+      }
+    },
+    "You logged %lld different emotions in this period.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged %lld different emotions in this period."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast in diesem Zeitraum %lld verschiedene Emotionen erfasst."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شما %lld احساس متفاوت در این دوره ثبت کرده‌اید."
+          }
+        }
+      }
+    },
+    "You logged %lld different emotions this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged %lld different emotions this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diese Woche %lld verschiedene Emotionen erfasst."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شما %lld احساس متفاوت در این هفته ثبت کرده‌اید."
+          }
+        }
+      }
+    },
+    "You logged %lld emotion in this period.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged %lld emotion in this period."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast in diesem Zeitraum %lld Emotion erfasst."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شما %lld احساس در این دوره ثبت کرده‌اید."
+          }
+        }
+      }
+    },
+    "You logged %lld emotion this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged %lld emotion this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diese Woche %lld Emotion erfasst."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شما %lld احساس در این هفته ثبت کرده‌اید."
+          }
+        }
+      }
+    },
+    "Your insights will grow as you check in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your insights will grow as you check in."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Einblicke wachsen mit jedem Eintrag."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحلیل‌های شما با هر بار ثبت حال‌وهوا رشد می‌کنند."
           }
         }
       }

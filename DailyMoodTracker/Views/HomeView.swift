@@ -228,7 +228,7 @@ struct HomeView: View {
                             // Date + Mood Plant Companion Pill
                             HStack(spacing: 8) {
                                 Text(currentDate.friendlyDateString)
-                                    .font(.system(.subheadline, design: .rounded))
+                                    .font(AppFont.subheadline(design: .rounded))
                                     .foregroundColor(theme.textSecondary)
 
                                 Text("•")
@@ -239,7 +239,7 @@ struct HomeView: View {
                                         Text(moodPlantStage.emoji)
                                             .font(.system(size: 13))
                                         Text("\(effectiveStreak)d")
-                                            .font(.system(.caption2, design: .rounded))
+                                            .font(AppFont.caption2(design: .rounded))
                                             .fontWeight(.bold)
                                             .foregroundColor(effectiveStreak >= 21 ? Color(hex: "F2A65A") : theme.accent)
                                         if effectiveStreak >= 21 {
@@ -280,7 +280,7 @@ struct HomeView: View {
                                 }
                             } label: {
                                 Text((AppLanguage(rawValue: appLanguageRaw) ?? .en).shortCode)
-                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .font(AppFont.font(size: 11, weight: .bold, design: .rounded))
                                     .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.85))
                                     .frame(width: 30, height: 30)
                                     .background(
@@ -886,7 +886,7 @@ struct HomeView: View {
                         HStack {
                             Spacer()
                             Text(formatDuration(audioDuration))
-                                .font(.system(size: 9, design: .rounded).monospacedDigit())
+                                .font(AppFont.font(size: 9, design: .rounded).monospacedDigit())
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 4)
                                 .padding(.vertical, 2)
@@ -1383,25 +1383,25 @@ struct NotificationStackCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(entry.resolvedMood.displayName)
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(AppFont.subheadline(design: .rounded))
                         .fontWeight(.bold)
                         .foregroundColor(theme.textPrimary)
 
                     Spacer()
 
                     Text("\(entry.date.timeOfDay.emoji) \(entry.formattedTime)")
-                        .font(.system(.caption2, design: .rounded))
+                        .font(AppFont.caption2(design: .rounded))
                         .foregroundColor(theme.textSecondary)
                 }
 
                 if !entry.note.isEmpty {
                     Text(entry.note)
-                        .font(.system(.caption, design: .rounded))
+                        .font(AppFont.caption(design: .rounded))
                         .foregroundColor(theme.textSecondary)
                         .lineLimit(1)
                 } else if !entry.tags.isEmpty {
                     Text(entry.tags.map { "\($0.icon) \($0.name)" }.joined(separator: " • "))
-                        .font(.system(.caption2, design: .rounded))
+                        .font(AppFont.caption2(design: .rounded))
                         .foregroundColor(theme.textSecondary)
                         .lineLimit(1)
                 }
@@ -1517,7 +1517,7 @@ struct ExpandedTodayTimelineSheet: View {
                                 // Left time + time-of-day icon
                                 VStack(spacing: 3) {
                                     Text(entry.formattedTime)
-                                        .font(.system(.caption2, design: .rounded))
+                                        .font(AppFont.caption2(design: .rounded))
                                         .fontWeight(.medium)
                                         .foregroundColor(theme.textSecondary)
                                     Text(entry.date.timeOfDay.emoji)
@@ -1779,12 +1779,12 @@ struct EntryDetailSheet: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(formattedDate)
-                            .font(.system(.title2, design: .rounded))
+                            .font(AppFont.title2(design: .rounded))
                             .fontWeight(.bold)
                             .foregroundColor(theme.textPrimary)
 
                         Text(formattedTime)
-                            .font(.system(.subheadline, design: .rounded))
+                            .font(AppFont.subheadline(design: .rounded))
                             .foregroundColor(theme.textSecondary)
                     }
 
@@ -1820,7 +1820,7 @@ struct EntryDetailSheet: View {
                         }
                     }) {
                         Text(isEditing ? "Save" : "Edit")
-                            .font(.system(.subheadline, design: .rounded))
+                            .font(AppFont.subheadline(design: .rounded))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.accent)
                             .padding(.horizontal, 12)
@@ -1844,7 +1844,7 @@ struct EntryDetailSheet: View {
                         if isEditing {
                             VStack(alignment: .leading, spacing: 14) {
                                 Text("Mood")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textSecondary)
                                     .textCase(.uppercase)
@@ -1858,7 +1858,7 @@ struct EntryDetailSheet: View {
                                             VStack(spacing: 4) {
                                                 Text(category.emoji).font(.system(size: 28))
                                                 Text(category.displayName)
-                                                    .font(.system(.caption2, design: .rounded))
+                                                    .font(AppFont.caption2(design: .rounded))
                                                     .foregroundColor(theme.textPrimary)
                                                     .lineLimit(1)
                                             }
@@ -1873,7 +1873,7 @@ struct EntryDetailSheet: View {
                                 }
 
                                 Text("Tags")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textSecondary)
                                     .textCase(.uppercase)
@@ -1890,7 +1890,7 @@ struct EntryDetailSheet: View {
                                                 }
                                             }) {
                                                 Text("\(tag.icon) \(tag.name)")
-                                                    .font(.system(.caption, design: .rounded))
+                                                    .font(AppFont.caption(design: .rounded))
                                                     .foregroundColor(selected ? .white : theme.textSecondary)
                                                     .padding(.horizontal, 10)
                                                     .padding(.vertical, 6)
@@ -1903,7 +1903,7 @@ struct EntryDetailSheet: View {
                                 }
 
                                 Text("Note")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textSecondary)
                                     .textCase(.uppercase)
@@ -1929,7 +1929,7 @@ struct EntryDetailSheet: View {
 
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(entry.resolvedMood.displayName)
-                                        .font(.system(.title, design: .rounded))
+                                        .font(AppFont.title(design: .rounded))
                                         .fontWeight(.bold)
                                         .foregroundColor(theme.textPrimary)
 
@@ -1938,7 +1938,7 @@ struct EntryDetailSheet: View {
                                             HStack(spacing: 6) {
                                                 ForEach(entry.tags) { tag in
                                                     Text("\(tag.icon) \(tag.name)")
-                                                        .font(.system(.caption, design: .rounded))
+                                                        .font(AppFont.caption(design: .rounded))
                                                         .foregroundColor(theme.textSecondary)
                                                         .padding(.horizontal, 8)
                                                         .padding(.vertical, 4)
@@ -1964,13 +1964,13 @@ struct EntryDetailSheet: View {
                             if !entry.note.isEmpty {
                                 VStack(alignment: .leading, spacing: 10) {
                                     Text("Note")
-                                        .font(.system(.caption, design: .rounded))
+                                        .font(AppFont.caption(design: .rounded))
                                         .fontWeight(.semibold)
                                         .foregroundColor(theme.textSecondary)
                                         .textCase(.uppercase)
 
                                     Text(entry.note)
-                                        .font(.system(.body, design: .rounded))
+                                        .font(AppFont.body(design: .rounded))
                                         .foregroundColor(theme.textPrimary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1986,7 +1986,7 @@ struct EntryDetailSheet: View {
                         if let photoData = entry.resolvedPhotoData {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text(photoData.isGIF ? "GIF" : "Photo")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textSecondary)
                                     .textCase(.uppercase)
@@ -2009,13 +2009,13 @@ struct EntryDetailSheet: View {
 
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text("Voice Recording")
-                                            .font(.system(.body, design: .rounded))
+                                            .font(AppFont.body(design: .rounded))
                                             .fontWeight(.semibold)
                                             .foregroundColor(theme.textPrimary)
 
                                         if let duration = entry.audioDuration {
                                             Text(formatDuration(duration))
-                                                .font(.system(.caption, design: .rounded))
+                                                .font(AppFont.caption(design: .rounded))
                                                 .foregroundColor(theme.textSecondary)
                                         }
                                     }
@@ -2317,7 +2317,7 @@ struct CustomEmojiPickerSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("Add Custom Emoji")
-                        .font(.system(.title3, design: .rounded))
+                        .font(AppFont.title3(design: .rounded))
                         .fontWeight(.bold)
                         .foregroundColor(theme.textPrimary)
                     Spacer()
@@ -2332,7 +2332,7 @@ struct CustomEmojiPickerSheet: View {
                 if !savedEmojis.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Your Saved Emojis (tap × to remove)")
-                            .font(.system(.caption2, design: .rounded))
+                            .font(AppFont.caption2(design: .rounded))
                             .fontWeight(.medium)
                             .foregroundColor(theme.textSecondary)
 
@@ -2385,7 +2385,7 @@ struct CustomEmojiPickerSheet: View {
                             onSelect(String(firstChar))
                         }
                     }
-                    .font(.system(.subheadline, design: .rounded))
+                    .font(AppFont.subheadline(design: .rounded))
                     .fontWeight(.semibold)
                     .foregroundColor(.white)
                     .padding(.horizontal, 16)
@@ -2404,7 +2404,7 @@ struct CustomEmojiPickerSheet: View {
                                 selectedCategory = category
                             }) {
                                 Text(category.rawValue)
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(selected ? .semibold : .regular)
                                     .foregroundColor(selected ? .white : theme.textSecondary)
                                     .padding(.horizontal, 10)
@@ -2488,7 +2488,7 @@ struct MoodPlantGardenSheet: View {
                 VStack(spacing: 16) {
                     HStack {
                         Text("Your Mood Garden")
-                            .font(.system(.title3, design: .serif))
+                            .font(AppFont.title3(design: .serif))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.textPrimary)
                         Spacer()
@@ -2505,10 +2505,10 @@ struct MoodPlantGardenSheet: View {
                             .font(.system(size: 68))
                             .shadow(color: currentStreak >= 21 ? Color(hex: "F2A65A").opacity(0.55) : .clear, radius: 14)
                         Text(stages[activeStageIndex].title)
-                            .font(.system(.headline, design: .serif))
+                            .font(AppFont.headline(design: .serif))
                             .foregroundColor(theme.textPrimary)
                         Text("\(currentStreak)-day streak")
-                            .font(.system(.caption, design: .rounded))
+                            .font(AppFont.caption(design: .rounded))
                             .foregroundColor(currentStreak >= 21 ? Color(hex: "F2A65A") : theme.accent)
                     }
 
@@ -2536,11 +2536,11 @@ struct MoodPlantGardenSheet: View {
                                 .font(.system(size: 24))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("21-Day Habit Master Unlocked!")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.bold)
                                     .foregroundColor(theme.textPrimary)
                                 Text("Time Capsule + Gold Aura Theme")
-                                    .font(.system(.caption2, design: .rounded))
+                                    .font(AppFont.caption2(design: .rounded))
                                     .foregroundColor(theme.textSecondary)
                             }
                             Spacer()
@@ -2557,21 +2557,21 @@ struct MoodPlantGardenSheet: View {
                         }
 
                         Toggle("✨ 21-Day Gold Save Button", isOn: $goldRewardThemeEnabled)
-                            .font(.system(.caption, design: .rounded))
+                            .font(AppFont.caption(design: .rounded))
                             .foregroundColor(theme.textPrimary)
                             .tint(Color(hex: "F2A65A"))
 
                         if !timeCapsuleNote.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("💌 Your Day-1 Time Capsule:")
-                                    .font(.system(.caption2, design: .rounded))
+                                    .font(AppFont.caption2(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(Color(hex: "F2A65A"))
                                 Text("“\(timeCapsuleNote)”")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .foregroundColor(theme.textPrimary)
                                 Text(factual21DayStats)
-                                    .font(.system(.caption2, design: .rounded))
+                                    .font(AppFont.caption2(design: .rounded))
                                     .foregroundColor(theme.textSecondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -2592,7 +2592,7 @@ struct MoodPlantGardenSheet: View {
                     // Seal a Time Capsule for Day 21
                     VStack(alignment: .leading, spacing: 6) {
                         Text(timeCapsuleNote.isEmpty ? "💌 21-Day Time Capsule (Unlocks at Day 21)" : "🔒 Time Capsule Sealed for Day 21")
-                            .font(.system(.caption, design: .rounded))
+                            .font(AppFont.caption(design: .rounded))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.textPrimary)
 
@@ -2600,7 +2600,7 @@ struct MoodPlantGardenSheet: View {
                             HStack(spacing: 8) {
                                 TextField("Note to your future self...", text: $capsuleDraft)
                                     .textFieldStyle(.plain)
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .foregroundColor(theme.textPrimary)
                                     .padding(8)
                                     .background(RoundedRectangle(cornerRadius: 10).fill((isDark ? Color.white : Color.black).opacity(0.08)))
@@ -2611,7 +2611,7 @@ struct MoodPlantGardenSheet: View {
                                     timeCapsuleNote = trimmed
                                     capsuleDraft = ""
                                 }
-                                .font(.system(.caption, design: .rounded))
+                                .font(AppFont.caption(design: .rounded))
                                 .fontWeight(.bold)
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 12)
@@ -2620,7 +2620,7 @@ struct MoodPlantGardenSheet: View {
                             }
                         } else {
                             Text("Your note is safely locked until you reach a 21-day streak.")
-                                .font(.system(.caption2, design: .rounded))
+                                .font(AppFont.caption2(design: .rounded))
                                 .foregroundColor(theme.textSecondary)
                         }
                     }
@@ -2637,11 +2637,11 @@ struct MoodPlantGardenSheet: View {
                                 .font(.system(size: 26))
                                 .opacity(isUnlocked ? 1.0 : 0.3)
                             Text(stage.title)
-                                .font(.system(size: 10, design: .rounded))
+                                .font(AppFont.font(size: 10, design: .rounded))
                                 .fontWeight(index == activeStageIndex ? .bold : .regular)
                                 .foregroundColor(isUnlocked ? theme.textPrimary : theme.textSecondary.opacity(0.5))
                             Text(stage.daysLabel)
-                                .font(.system(size: 9, design: .rounded))
+                                .font(AppFont.font(size: 9, design: .rounded))
                                 .foregroundColor(theme.textSecondary.opacity(0.7))
                         }
                         .frame(maxWidth: .infinity)
@@ -2662,13 +2662,13 @@ struct MoodPlantGardenSheet: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("Milestones & Achievements")
-                            .font(.system(.subheadline, design: .serif))
+                            .font(AppFont.subheadline(design: .serif))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.textPrimary)
                         Spacer()
                         let unlockedCount = milestones.filter(\.unlocked).count
                         Text("\(unlockedCount)/\(milestones.count)")
-                            .font(.system(.caption, design: .rounded))
+                            .font(AppFont.caption(design: .rounded))
                             .foregroundColor(theme.textSecondary)
                     }
 
@@ -2687,11 +2687,11 @@ struct MoodPlantGardenSheet: View {
 
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.title)
-                                            .font(.system(.subheadline, design: .rounded))
+                                            .font(AppFont.subheadline(design: .rounded))
                                             .fontWeight(item.unlocked ? .semibold : .regular)
                                             .foregroundColor(item.unlocked ? theme.textPrimary : theme.textSecondary.opacity(0.65))
                                         Text(item.detail)
-                                            .font(.system(.caption2, design: .rounded))
+                                            .font(AppFont.caption2(design: .rounded))
                                             .foregroundColor(theme.textSecondary.opacity(item.unlocked ? 0.9 : 0.6))
                                             .lineLimit(selectedMilestone?.id == item.id ? 3 : 1)
                                     }
@@ -2719,7 +2719,7 @@ struct MoodPlantGardenSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Debug Stage Preview")
-                            .font(.system(.caption2, design: .rounded))
+                            .font(AppFont.caption2(design: .rounded))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.textSecondary)
                         Spacer()
@@ -2727,7 +2727,7 @@ struct MoodPlantGardenSheet: View {
                             Button("Reset") {
                                 debugStreakOverride = nil
                             }
-                            .font(.system(.caption2, design: .rounded))
+                            .font(AppFont.caption2(design: .rounded))
                             .foregroundColor(theme.accent)
                         }
                     }
@@ -2739,7 +2739,7 @@ struct MoodPlantGardenSheet: View {
                                 debugStreakOverride = stage.minDays
                             }) {
                                 Text("\(stage.emoji) \(stage.minDays)d")
-                                    .font(.system(size: 11, design: .rounded))
+                                    .font(AppFont.font(size: 11, design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(debugStreakOverride == stage.minDays ? .white : theme.textPrimary)
                                     .frame(maxWidth: .infinity)
@@ -2757,7 +2757,7 @@ struct MoodPlantGardenSheet: View {
                         seededNotice = true
                     }) {
                         Text(seededNotice ? "✓ Seeded 6 Months of Sample Entries!" : "📅 Seed 6 Months Sample Data (for Calendar/Memories)")
-                            .font(.system(size: 11, design: .rounded))
+                            .font(AppFont.font(size: 11, design: .rounded))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.accent)
                             .frame(maxWidth: .infinity)
@@ -2778,11 +2778,11 @@ struct MoodPlantGardenSheet: View {
     private func gardenStatColumn(value: String, label: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(.headline, design: .rounded))
+                .font(AppFont.headline(design: .rounded))
                 .fontWeight(.bold)
                 .foregroundColor(theme.textPrimary)
             Text(label)
-                .font(.system(size: 10, design: .rounded))
+                .font(AppFont.font(size: 10, design: .rounded))
                 .foregroundColor(theme.textSecondary)
         }
         .frame(maxWidth: .infinity)
@@ -2884,11 +2884,11 @@ struct InstantReliefSheet: View {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Take a Gentle Moment")
-                            .font(.system(.headline, design: .serif))
+                            .font(AppFont.headline(design: .serif))
                             .fontWeight(.medium)
                             .foregroundColor(reliefTextColor)
                         Text("Reset after feeling \(mood.name.lowercased())")
-                            .font(.system(.caption, design: .default))
+                            .font(AppFont.caption())
                             .foregroundColor(reliefSecondaryText)
                     }
                     Spacer(minLength: 8)
@@ -2937,7 +2937,7 @@ struct InstantReliefSheet: View {
 
             // 2. Single Clean Phrase right below the emoji (no background, no pill, no countdown)
             Text(companionMessage)
-                .font(.system(size: 22, weight: .regular, design: .serif))
+                .font(AppFont.font(size: 22, weight: .regular, design: .serif))
                 .foregroundColor(reliefTextColor)
                 .animation(.easeInOut(duration: 0.3), value: companionMessage)
 
@@ -2992,7 +2992,7 @@ struct InstantReliefSheet: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Or note one small good thing today:")
-                        .font(.system(.caption, design: .default))
+                        .font(AppFont.caption())
                         .foregroundColor(reliefSecondaryText)
 
                     HStack(spacing: 8) {
@@ -3019,7 +3019,7 @@ struct InstantReliefSheet: View {
                                 dismiss()
                             }
                         }
-                        .font(.system(.caption, design: .default))
+                        .font(AppFont.caption())
                         .fontWeight(.semibold)
                         .foregroundColor(reliefBgColor)
                         .padding(.horizontal, 14)
@@ -3055,7 +3055,7 @@ struct InstantReliefSheet: View {
                     UISelectionFeedbackGenerator().selectionChanged()
                 } label: {
                     Text(style.title)
-                        .font(.system(size: 12, weight: isSelected ? .semibold : .medium, design: .rounded))
+                        .font(AppFont.font(size: 12, weight: isSelected ? .semibold : .medium, design: .rounded))
                         .foregroundColor(isSelected ? reliefBgColor : reliefSecondaryText)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)
@@ -3685,7 +3685,7 @@ private struct WheelSoundQuickTesterSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label("Wheel Sound", systemImage: "speaker.wave.2.fill")
-                    .font(.system(.headline, design: .rounded))
+                    .font(AppFont.headline(design: .rounded))
                     .foregroundColor(theme.textPrimary)
 
                 Spacer()
@@ -3693,7 +3693,7 @@ private struct WheelSoundQuickTesterSheet: View {
                 Button("Done") {
                     onDismiss()
                 }
-                .font(.system(.subheadline, design: .rounded))
+                .font(AppFont.subheadline(design: .rounded))
                 .fontWeight(.semibold)
                 .foregroundColor(theme.accent)
             }

@@ -70,43 +70,43 @@ struct MoodConnectionSummary: Identifiable {
         guard let names = dominantDisplayText else {
             return entryCountText
         }
-        return L10n.string( "\(entryCountText) · Mostly \(names)")
+        return L10n.format("%@ · Mostly %@", entryCountText, names)
     }
 
     var entryCountText: String {
-        entryCount == 1 ? L10n.string( "1 check-in") : L10n.string( "\(entryCount) check-ins")
+        entryCount == 1 ? L10n.string("1 check-in") : L10n.format("%lld check-ins", entryCount)
     }
 
     var distinctDaysText: String {
-        distinctDaysCount == 1 ? L10n.string( "1 day") : L10n.string( "\(distinctDaysCount) days")
+        distinctDaysCount == 1 ? L10n.string("1 day") : L10n.format("%lld days", distinctDaysCount)
     }
 
     var descriptiveSummaryText: String {
         switch sufficiencyTier {
         case .countOnly:
-            return L10n.string( "Logged in \(entryCountText) across \(distinctDaysText). Log a few more check-ins with this tag to surface mood patterns.")
+            return L10n.format("Logged in %@ across %@. Log a few more check-ins with this tag to surface mood patterns.", entryCountText, distinctDaysText)
 
         case .descriptiveFrequency:
             guard let top = dominantCategories.first,
                   let topStat = distribution.first(where: { $0.category == top }) else {
-                return L10n.string( "Logged in \(entryCountText) across \(distinctDaysText).")
+                return L10n.format("Logged in %@ across %@.", entryCountText, distinctDaysText)
             }
             if hasTie {
                 let names = Self.joinCategoryNames(dominantCategories)
-                return L10n.string( "\(names) each appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins.")
+                return L10n.format("%@ each appeared in %lld of your %lld %@ check-ins.", names, topStat.count, entryCount, tag.name)
             }
-            return L10n.string( "\(top.displayName) appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins.")
+            return L10n.format("%@ appeared in %lld of your %lld %@ check-ins.", top.displayName, topStat.count, entryCount, tag.name)
 
         case .descriptiveComparison:
             guard let top = dominantCategories.first,
                   let topStat = distribution.first(where: { $0.category == top }) else {
-                return L10n.string( "Logged in \(entryCountText) across \(distinctDaysText).")
+                return L10n.format("Logged in %@ across %@.", entryCountText, distinctDaysText)
             }
             if hasTie {
                 let names = Self.joinCategoryNames(dominantCategories)
-                return L10n.string( "\(names) each appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins across \(distinctDaysText).")
+                return L10n.format("%@ each appeared in %lld of your %lld %@ check-ins across %@.", names, topStat.count, entryCount, tag.name, distinctDaysText)
             }
-            return L10n.string( "\(top.displayName) appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins, compared with \(topStat.comparisonPercentage)% of your other check-ins without this tag.")
+            return L10n.format("%@ appeared in %lld of your %lld %@ check-ins, compared with %lld%% of your other check-ins without this tag.", top.displayName, topStat.count, entryCount, tag.name, topStat.comparisonPercentage)
         }
     }
 
@@ -115,10 +115,10 @@ struct MoodConnectionSummary: Identifiable {
         switch names.count {
         case 0: return ""
         case 1: return names[0]
-        case 2: return "\(names[0]) & \(names[1])"
+        case 2: return L10n.format("%@ & %@", names[0], names[1])
         default:
             let prefix = names.dropLast().joined(separator: ", ")
-            return "\(prefix) & \(names.last!)"
+            return L10n.format("%@ & %@", prefix, names.last!)
         }
     }
 }

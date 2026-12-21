@@ -20,16 +20,15 @@ struct InsightsSectionHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(LocalizedStringKey(title))
-                .font(.system(.headline, design: .serif))
-                .fontWeight(.semibold)
+            Text(L10n.string(String.LocalizationValue(title)))
+                .font(AppFont.headline(weight: .semibold, design: .serif))
                 .foregroundColor(theme.textPrimary)
 
             Spacer()
 
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(.system(.caption, design: .default))
+                    .font(AppFont.caption())
                     .foregroundColor(theme.textSecondary)
             }
         }
@@ -100,8 +99,7 @@ struct InsightsDateRangeBar: View {
                         }
                     }) {
                         Text(range.shortLabel)
-                            .font(.system(.caption, design: .default))
-                            .fontWeight(isSelected ? .semibold : .medium)
+                            .font(AppFont.caption(weight: isSelected ? .semibold : .medium))
                             .foregroundColor(isSelected ? accent.accessibleForeground : theme.textSecondary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -121,20 +119,20 @@ struct InsightsDateRangeBar: View {
 
             HStack {
                 Text(formattedInterval)
-                    .font(.system(.caption2, design: .default))
+                    .font(AppFont.caption2())
                     .foregroundColor(theme.textSecondary)
 
                 Spacer()
 
                 if entryCount > 0 || previousEntryCount > 0 {
-                    Text("\(entryCount) \(entryCount == 1 ? "entry" : "entries") • \(daysLogged)d")
-                        .font(.system(.caption2, design: .default))
+                    let entriesText = entryCount == 1 ? L10n.string("1 entry") : L10n.format("%lld entries", entryCount)
+                    Text(L10n.format("%@ • %lldd", entriesText, daysLogged))
+                        .font(AppFont.caption2())
                         .foregroundColor(theme.textSecondary)
 
                     if previousEntryCount > 0 {
                         Text(entryCountDelta >= 0 ? "(+\(entryCountDelta))" : "(\(entryCountDelta))")
-                            .font(.system(.caption2, design: .default))
-                            .fontWeight(.medium)
+                            .font(AppFont.caption2(weight: .medium))
                             .foregroundColor(entryCountDelta >= 0 ? accent : theme.textSecondary)
                     }
                 }
@@ -152,7 +150,7 @@ struct InsightsDateRangeBar: View {
 // MARK: - Empty State
 struct InsightsEmptyStateView: View {
     let isDark: Bool
-    var message: String = "Your insights will grow as you check in."
+    var message: String = L10n.string("Your insights will grow as you check in.")
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
@@ -162,8 +160,8 @@ struct InsightsEmptyStateView: View {
         InsightsSurfaceCard(isDark: isDark, padding: 24) {
             VStack(spacing: 12) {
                 MoodEmojiView(emoji: "🌱", style: .clay, size: 52)
-                Text(LocalizedStringKey(message))
-                    .font(.system(.subheadline, design: .serif))
+                Text(message)
+                    .font(AppFont.subheadline(design: .serif))
                     .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
@@ -196,7 +194,7 @@ struct InsightsChartLegend: View {
                             .fill(item.color)
                             .frame(width: 8, height: 8)
                         Text(item.label)
-                            .font(.system(.caption2, design: .default))
+                            .font(AppFont.caption2())
                             .foregroundColor(theme.textSecondary)
                     }
                 }
@@ -234,20 +232,18 @@ struct MoodOverviewCategoryBar: View {
                 HStack(spacing: 10) {
                     MoodEmojiView(emoji: stat.category.emoji, style: .clay, size: 26)
 
-                    Text(LocalizedStringKey(stat.category.displayName))
-                        .font(.system(.subheadline, design: .default))
-                        .fontWeight(.medium)
+                    Text(stat.category.displayName)
+                        .font(AppFont.subheadline(weight: .medium))
                         .foregroundColor(theme.textPrimary)
 
                     Spacer()
 
                     Text("\(stat.count)")
-                        .font(.system(.caption, design: .default))
+                        .font(AppFont.caption())
                         .foregroundColor(theme.textSecondary)
 
                     Text("\(stat.percentage)%")
-                        .font(.system(.caption, design: .default))
-                        .fontWeight(.semibold)
+                        .font(AppFont.caption(weight: .semibold))
                         .foregroundColor(theme.textPrimary)
                         .frame(width: 40, alignment: .trailing)
 
@@ -320,13 +316,13 @@ struct MoodCategoryEntriesSheet: View {
                             MoodEmojiView(emoji: stat.category.emoji, style: .clay, size: 46)
 
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("\(stat.category.displayName) — \(stat.count) \(stat.count == 1 ? "entry" : "entries")")
-                                    .font(.system(.title3, design: .serif))
-                                    .fontWeight(.semibold)
+                                let entriesText = stat.count == 1 ? L10n.string("1 entry") : L10n.format("%lld entries", stat.count)
+                                Text(L10n.format("%@ — %@", stat.category.displayName, entriesText))
+                                    .font(AppFont.title3(weight: .semibold, design: .serif))
                                     .foregroundColor(theme.textPrimary)
 
                                 Text(dateInterval)
-                                    .font(.system(.caption, design: .default))
+                                    .font(AppFont.caption())
                                     .foregroundColor(theme.textSecondary)
                             }
                             Spacer()
@@ -336,21 +332,19 @@ struct MoodCategoryEntriesSheet: View {
                         if !stat.contributors.isEmpty {
                             InsightsSurfaceCard(isDark: isDark, padding: 14) {
                                 VStack(alignment: .leading, spacing: 10) {
-                                    Text("Included Moods")
-                                        .font(.system(.caption, design: .serif))
-                                        .fontWeight(.semibold)
+                                    Text(L10n.string("Included Moods"))
+                                        .font(AppFont.caption(weight: .semibold, design: .serif))
                                         .foregroundColor(theme.textSecondary)
 
                                     ForEach(stat.contributors) { item in
                                         HStack(spacing: 10) {
                                             MoodEmojiView(emoji: item.emoji, style: .clay, size: 22)
                                             Text(item.name)
-                                                .font(.system(.subheadline, design: .default))
+                                                .font(AppFont.subheadline())
                                                 .foregroundColor(theme.textPrimary)
                                             Spacer()
                                             Text("\(item.count)")
-                                                .font(.system(.subheadline, design: .default))
-                                                .fontWeight(.semibold)
+                                                .font(AppFont.subheadline(weight: .semibold))
                                                 .foregroundColor(categoryColor)
                                         }
                                     }
@@ -360,9 +354,8 @@ struct MoodCategoryEntriesSheet: View {
 
                         // Filtered Entries List
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Entries")
-                                .font(.system(.caption, design: .serif))
-                                .fontWeight(.semibold)
+                            Text(L10n.string("Entries"))
+                                .font(AppFont.caption(weight: .semibold, design: .serif))
                                 .foregroundColor(theme.textSecondary)
 
                             ForEach(entries) { entry in
@@ -374,17 +367,16 @@ struct MoodCategoryEntriesSheet: View {
                                             VStack(alignment: .leading, spacing: 3) {
                                                 HStack(spacing: 6) {
                                                     Text(entry.resolvedMood.displayName)
-                                                        .font(.system(.subheadline, design: .default))
-                                                        .fontWeight(.medium)
+                                                        .font(AppFont.subheadline(weight: .medium))
                                                         .foregroundColor(theme.textPrimary)
                                                     Text("· \(entry.formattedDateTime)")
-                                                        .font(.system(.caption2, design: .default))
+                                                        .font(AppFont.caption2())
                                                         .foregroundColor(theme.textSecondary)
                                                 }
 
                                                 if !entry.note.isEmpty {
                                                     Text(entry.note)
-                                                        .font(.system(.caption, design: .default))
+                                                        .font(AppFont.caption())
                                                         .foregroundColor(theme.textSecondary)
                                                         .lineLimit(2)
                                                 }
@@ -406,7 +398,7 @@ struct MoodCategoryEntriesSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(L10n.string("Done")) { dismiss() }
                 }
             }
             .sheet(item: $selectedEntry) { entry in
@@ -447,20 +439,18 @@ struct MoodDistributionBar: View {
                 MoodEmojiView(emoji: mood.emoji, style: .clay, size: 24)
 
                 Text(mood.name)
-                    .font(.system(.caption, design: .default))
-                    .fontWeight(.medium)
+                    .font(AppFont.caption(weight: .medium))
                     .foregroundColor(theme.textPrimary)
                     .frame(width: 60, alignment: .leading)
 
                 Spacer()
 
                 Text("\(count)")
-                    .font(.system(.caption2, design: .default))
+                    .font(AppFont.caption2())
                     .foregroundColor(theme.textSecondary)
 
                 Text("\(Int(percentage * 100))%")
-                    .font(.system(.caption, design: .default))
-                    .fontWeight(.semibold)
+                    .font(AppFont.caption(weight: .semibold))
                     .foregroundColor(theme.textPrimary)
                     .frame(width: 38, alignment: .trailing)
             }
@@ -528,7 +518,7 @@ struct MoodOverTimeChartCard: View {
         VStack(alignment: .leading, spacing: 12) {
             InsightsSectionHeader(
                 title: "Mood Over Time",
-                subtitle: "Logged check-ins",
+                subtitle: L10n.string("Logged check-ins"),
                 isDark: isDark
             )
 
@@ -538,8 +528,8 @@ struct MoodOverTimeChartCard: View {
                         .font(.system(size: 28))
                         .foregroundColor(theme.textSecondary.opacity(0.45))
 
-                    Text("No logged check-ins in this period")
-                        .font(.system(.caption, design: .default))
+                    Text(L10n.string("No logged check-ins in this period"))
+                        .font(AppFont.caption())
                         .foregroundColor(theme.textSecondary)
                 }
                 .frame(maxWidth: .infinity)
@@ -587,7 +577,7 @@ struct MoodOverTimeChartCard: View {
                         if let key = value.as(String.self), let idx = Int(key), buckets.indices.contains(idx) {
                             AxisValueLabel {
                                 Text(buckets[idx].label)
-                                    .font(.system(size: 10))
+                                    .font(AppFont.font(size: 10))
                                     .foregroundColor(theme.textSecondary)
                                     .lineLimit(1)
                                     .fixedSize()
@@ -602,7 +592,7 @@ struct MoodOverTimeChartCard: View {
                         AxisValueLabel {
                             if let v = value.as(Int.self) {
                                 Text("\(v)%")
-                                    .font(.system(size: 10))
+                                    .font(AppFont.font(size: 10))
                                     .foregroundColor(theme.textSecondary)
                             }
                         }
@@ -633,13 +623,12 @@ struct MoodOverTimeChartCard: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text(bucket.rangeLabel)
-                                .font(.system(.caption, design: .serif))
-                                .fontWeight(.semibold)
+                                .font(AppFont.caption(weight: .semibold, design: .serif))
                                 .foregroundColor(theme.textPrimary)
 
                             if bucket.totalCount > 0 && bucket.totalCount <= 2 {
-                                Text("Low sample")
-                                    .font(.system(size: 9, weight: .medium))
+                                Text(L10n.string("Low sample"))
+                                    .font(AppFont.font(size: 9, weight: .medium))
                                     .foregroundColor(theme.textSecondary)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
@@ -648,14 +637,14 @@ struct MoodOverTimeChartCard: View {
 
                             Spacer()
 
-                            Text("\(bucket.totalCount) \(bucket.totalCount == 1 ? "check-in" : "check-ins")")
-                                .font(.system(.caption2, design: .default))
+                            Text(bucket.totalCount == 1 ? L10n.string("1 check-in") : L10n.format("%lld check-ins", bucket.totalCount))
+                                .font(AppFont.caption2())
                                 .foregroundColor(theme.textSecondary)
                         }
 
                         if bucket.isEmpty {
-                            Text("No check-ins recorded for this period.")
-                                .font(.system(.caption2, design: .default))
+                            Text(L10n.string("No check-ins recorded for this period."))
+                                .font(AppFont.caption2())
                                 .foregroundColor(theme.textSecondary)
                         } else {
                             HStack(spacing: 10) {
@@ -665,17 +654,17 @@ struct MoodOverTimeChartCard: View {
                                             HStack(spacing: 4) {
                                                 MoodEmojiView(emoji: seg.category.emoji, style: .clay, size: 18)
                                                 Text("\(seg.count) (\(seg.percentage)%)")
-                                                    .font(.system(size: 11, weight: .medium))
+                                                    .font(AppFont.font(size: 11, weight: .medium))
                                                     .foregroundColor(theme.textPrimary)
                                                     .fixedSize(horizontal: true, vertical: false)
                                             }
                                         }
                                     }
                                 }
-                                Button("Entries") {
+                                Button(L10n.string("Entries")) {
                                     detailBucket = bucket
                                 }
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(AppFont.font(size: 11, weight: .semibold))
                                 .foregroundColor(themeManager.activeAccent(isDark: isDark))
                                 .fixedSize(horizontal: true, vertical: false)
                             }
@@ -693,8 +682,8 @@ struct MoodOverTimeChartCard: View {
                     InsightsChartLegend(items: legendItems, isDark: isDark)
                 }
 
-                Text("Each column shows the share of logged check-ins, not emotional duration. Tap a column for details.")
-                    .font(.system(size: 10, design: .default))
+                Text(L10n.string("Each column shows the share of logged check-ins, not emotional duration. Tap a column for details."))
+                    .font(AppFont.font(size: 10))
                     .foregroundColor(theme.textSecondary.opacity(0.8))
             }
         }
@@ -726,11 +715,10 @@ struct MoodBucketEntriesSheet: View {
                     VStack(alignment: .leading, spacing: 16) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(bucket.rangeLabel)
-                                .font(.system(.title3, design: .serif))
-                                .fontWeight(.semibold)
+                                .font(AppFont.title3(weight: .semibold, design: .serif))
                                 .foregroundColor(theme.textPrimary)
-                            Text("\(bucket.totalCount) \(bucket.totalCount == 1 ? "check-in" : "check-ins")")
-                                .font(.system(.caption, design: .default))
+                            Text(bucket.totalCount == 1 ? L10n.string("1 check-in") : L10n.format("%lld check-ins", bucket.totalCount))
+                                .font(AppFont.caption())
                                 .foregroundColor(theme.textSecondary)
                         }
 
@@ -741,12 +729,11 @@ struct MoodBucketEntriesSheet: View {
                                         HStack(spacing: 10) {
                                             MoodEmojiView(emoji: seg.category.emoji, style: .clay, size: 22)
                                             Text(seg.category.displayName)
-                                                .font(.system(.subheadline, design: .default))
+                                                .font(AppFont.subheadline())
                                                 .foregroundColor(theme.textPrimary)
                                             Spacer()
                                             Text("\(seg.count) (\(seg.percentage)%)")
-                                                .font(.system(.caption, design: .default))
-                                                .fontWeight(.semibold)
+                                                .font(AppFont.caption(weight: .semibold))
                                                 .foregroundColor(theme.textSecondary)
                                         }
                                     }
@@ -761,11 +748,10 @@ struct MoodBucketEntriesSheet: View {
                                         MoodEmojiView(emoji: entry.displayEmoji, style: .clay, size: 28)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(entry.resolvedMood.displayName)
-                                                .font(.system(.subheadline, design: .default))
-                                                .fontWeight(.medium)
+                                                .font(AppFont.subheadline(weight: .medium))
                                                 .foregroundColor(theme.textPrimary)
                                             Text(entry.formattedDateTime)
-                                                .font(.system(.caption2, design: .default))
+                                                .font(AppFont.caption2())
                                                 .foregroundColor(theme.textSecondary)
                                         }
                                         Spacer()
@@ -784,7 +770,7 @@ struct MoodBucketEntriesSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(L10n.string("Done")) { dismiss() }
                 }
             }
             .sheet(item: $selectedEntry) { entry in

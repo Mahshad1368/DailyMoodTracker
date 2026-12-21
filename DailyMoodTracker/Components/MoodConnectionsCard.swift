@@ -18,15 +18,14 @@ struct MoodConnectionsCard: View {
             HStack(alignment: .firstTextBaseline) {
                 InsightsSectionHeader(
                     title: "Mood Connections",
-                    subtitle: connections.isEmpty ? nil : "\(connections.count) \(connections.count == 1 ? "activity" : "activities")",
+                    subtitle: connections.isEmpty ? nil : (connections.count == 1 ? L10n.string("1 activity") : L10n.format("%lld activities", connections.count)),
                     isDark: isDark
                 )
 
                 if connections.count > 3 {
                     Button(action: { showAllSheet = true }) {
-                        Text("See all")
-                            .font(.system(.caption, design: .default))
-                            .fontWeight(.semibold)
+                        Text(L10n.string("See all"))
+                            .font(AppFont.caption(weight: .semibold))
                             .foregroundColor(themeManager.activeAccent(isDark: isDark))
                     }
                     .buttonStyle(.plain)
@@ -34,8 +33,8 @@ struct MoodConnectionsCard: View {
             }
 
             if connections.isEmpty {
-                Text("Log activities with your moods to discover connections.")
-                    .font(.system(.caption, design: .default))
+                Text(L10n.string("Log activities with your moods to discover connections."))
+                    .font(AppFont.caption())
                     .foregroundColor(theme.textSecondary)
             } else {
                 VStack(spacing: 10) {
@@ -83,12 +82,11 @@ struct MoodConnectionRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(connection.tag.name)
-                    .font(.system(.subheadline, design: .default))
-                    .fontWeight(.medium)
+                    .font(AppFont.subheadline(weight: .medium))
                     .foregroundColor(theme.textPrimary)
 
                 Text(connection.entryCountText)
-                    .font(.system(.caption2, design: .default))
+                    .font(AppFont.caption2())
                     .foregroundColor(theme.textSecondary)
             }
 
@@ -100,8 +98,7 @@ struct MoodConnectionRow: View {
                 HStack(spacing: 5) {
                     MoodEmojiView(emoji: primary.emoji, style: .clay, size: 16)
                     Text(label)
-                        .font(.system(.caption2, design: .default))
-                        .fontWeight(.semibold)
+                        .font(AppFont.caption2(weight: .semibold))
                         .foregroundColor(badgeColor.accessibleForeground)
                         .lineLimit(1)
                 }
@@ -151,11 +148,11 @@ struct AllMoodConnectionsSheet: View {
                     .padding(20)
                 }
             }
-            .navigationTitle("Mood Connections")
+            .navigationTitle(L10n.string("Mood Connections"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button(L10n.string("Done")) { dismiss() }
                         .foregroundColor(themeManager.activeAccent(isDark: isDark))
                 }
             }
@@ -209,11 +206,10 @@ struct MoodConnectionDetailSheet: View {
                                 .font(.system(size: 32))
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(connection.tag.name)
-                                    .font(.system(.title3, design: .serif))
-                                    .fontWeight(.semibold)
+                                    .font(AppFont.title3(weight: .semibold, design: .serif))
                                     .foregroundColor(theme.textPrimary)
-                                Text("\(connection.entryCountText) across \(connection.distinctDaysText)")
-                                    .font(.system(.caption, design: .default))
+                                Text(L10n.format("%@ across %@", connection.entryCountText, connection.distinctDaysText))
+                                    .font(AppFont.caption())
                                     .foregroundColor(theme.textSecondary)
                             }
                         }
@@ -221,7 +217,7 @@ struct MoodConnectionDetailSheet: View {
                         // Descriptive observation
                         InsightsSurfaceCard(isDark: isDark, padding: 14) {
                             Text(connection.descriptiveSummaryText)
-                                .font(.system(.subheadline, design: .default))
+                                .font(AppFont.subheadline())
                                 .foregroundColor(theme.textPrimary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -229,9 +225,8 @@ struct MoodConnectionDetailSheet: View {
                         // Mood distribution
                         InsightsSurfaceCard(isDark: isDark, padding: 14) {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("Mood Distribution")
-                                    .font(.system(.subheadline, design: .serif))
-                                    .fontWeight(.semibold)
+                                Text(L10n.string("Mood Distribution"))
+                                    .font(AppFont.subheadline(weight: .semibold, design: .serif))
                                     .foregroundColor(theme.textPrimary)
 
                                 ForEach(connection.distribution) { stat in
@@ -240,13 +235,11 @@ struct MoodConnectionDetailSheet: View {
                                         HStack(spacing: 8) {
                                             MoodEmojiView(emoji: stat.category.emoji, style: .clay, size: 22)
                                             Text(stat.category.displayName)
-                                                .font(.system(.subheadline, design: .default))
-                                                .fontWeight(.medium)
+                                                .font(AppFont.subheadline(weight: .medium))
                                                 .foregroundColor(theme.textPrimary)
                                             Spacer()
                                             Text("\(stat.count) (\(stat.percentage)%)")
-                                                .font(.system(.caption, design: .default))
-                                                .fontWeight(.semibold)
+                                                .font(AppFont.caption(weight: .semibold))
                                                 .foregroundColor(theme.textSecondary)
                                         }
 
@@ -262,16 +255,16 @@ struct MoodConnectionDetailSheet: View {
                                         .frame(height: 8)
 
                                         if connection.sufficiencyTier == .descriptiveComparison {
-                                            Text("Entries without this tag: \(stat.comparisonPercentage)% (\(stat.comparisonCount) of \(connection.comparisonEntriesCount))")
-                                                .font(.system(.caption2, design: .default))
+                                            Text(L10n.format("Entries without this tag: %lld%% (%lld of %lld)", stat.comparisonPercentage, stat.comparisonCount, connection.comparisonEntriesCount))
+                                                .font(AppFont.caption2())
                                                 .foregroundColor(theme.textSecondary)
                                         }
                                     }
                                 }
 
                                 if connection.sufficiencyTier < .descriptiveComparison {
-                                    Text("Comparison with entries without this tag appears once both groups have at least 10 check-ins across 5 days.")
-                                        .font(.system(.caption2, design: .default))
+                                    Text(L10n.string("Comparison with entries without this tag appears once both groups have at least 10 check-ins across 5 days."))
+                                        .font(AppFont.caption2())
                                         .foregroundColor(theme.textSecondary)
                                         .padding(.top, 4)
                                 }
@@ -283,17 +276,15 @@ struct MoodConnectionDetailSheet: View {
                         let visibleEntries = showAllEntries ? uniqueEntries : Array(uniqueEntries.prefix(3))
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Text("Matching Entries (\(uniqueEntries.count))")
-                                    .font(.system(.subheadline, design: .serif))
-                                    .fontWeight(.semibold)
+                                Text(L10n.format("Matching Entries (%lld)", uniqueEntries.count))
+                                    .font(AppFont.subheadline(weight: .semibold, design: .serif))
                                     .foregroundColor(theme.textPrimary)
                                 Spacer()
                                 if uniqueEntries.count > 3 {
-                                    Button(showAllEntries ? "Show less" : "More (\(uniqueEntries.count))") {
+                                    Button(showAllEntries ? L10n.string("Show less") : L10n.format("More (%lld)", uniqueEntries.count)) {
                                         showAllEntries.toggle()
                                     }
-                                    .font(.system(.caption, design: .default))
-                                    .fontWeight(.semibold)
+                                    .font(AppFont.caption(weight: .semibold))
                                     .foregroundColor(themeManager.activeAccent(isDark: isDark))
                                 }
                             }
@@ -305,11 +296,10 @@ struct MoodConnectionDetailSheet: View {
                                             MoodEmojiView(emoji: entry.displayEmoji, style: .clay, size: 28)
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(entry.resolvedMood.displayName)
-                                                    .font(.system(.subheadline, design: .default))
-                                                    .fontWeight(.medium)
+                                                    .font(AppFont.subheadline(weight: .medium))
                                                     .foregroundColor(theme.textPrimary)
                                                 Text(entry.formattedDateTime)
-                                                    .font(.system(.caption2, design: .default))
+                                                    .font(AppFont.caption2())
                                                     .foregroundColor(theme.textSecondary)
                                             }
                                             Spacer()
@@ -332,7 +322,7 @@ struct MoodConnectionDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button(L10n.string("Done")) { dismiss() }
                         .foregroundColor(themeManager.activeAccent(isDark: isDark))
                 }
             }

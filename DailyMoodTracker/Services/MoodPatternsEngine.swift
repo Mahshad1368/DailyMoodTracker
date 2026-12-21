@@ -306,7 +306,14 @@ enum MoodPatternsEngine {
 
         guard let win = best else { return nil }
 
-        let message = "\(win.category.displayName) appeared in \(win.highPct)% of your \(win.highSlot.lowercaseName) check-ins, compared with \(win.lowPct)% in the \(win.lowSlot.lowercaseName)."
+        let message = L10n.format(
+            "%@ appeared in %lld%% of your %@ check-ins, compared with %lld%% in the %@.",
+            win.category.displayName,
+            win.highPct,
+            win.highSlot.lowercaseName,
+            win.lowPct,
+            win.lowSlot.lowercaseName
+        )
         let coverageScore = min(20.0, Double(win.entries.count))
         let dayScore = Double(win.distinctDays) * 3.0
         let diffScore = Double(win.diff)
@@ -314,7 +321,7 @@ enum MoodPatternsEngine {
         return MoodPatternObservation(
             id: "time-\(win.category.rawValue)-\(win.highSlot.rawValue)-\(win.lowSlot.rawValue)",
             type: .timeOfDay,
-            title: "\(win.highSlot.displayName) vs \(win.lowSlot.displayName)",
+            title: L10n.format("%@ vs %@", win.highSlot.displayName, win.lowSlot.displayName),
             message: message,
             accentCategory: win.category,
             iconEmoji: win.category.emoji,
@@ -322,17 +329,17 @@ enum MoodPatternsEngine {
             distinctDaysCount: win.distinctDays,
             metrics: [
                 MoodPatternMetricRow(
-                    label: "\(win.highSlot.displayName) (\(win.highSlot.boundaryDescription))",
-                    value: "\(win.highCount) of \(win.highTotal) (\(win.highPct)%)",
+                    label: L10n.format("%@ (%@)", win.highSlot.displayName, win.highSlot.boundaryDescription),
+                    value: L10n.format("%lld of %lld (%lld%%)", win.highCount, win.highTotal, win.highPct),
                     category: win.category
                 ),
                 MoodPatternMetricRow(
-                    label: "\(win.lowSlot.displayName) (\(win.lowSlot.boundaryDescription))",
-                    value: "\(win.lowCount) of \(win.lowTotal) (\(win.lowPct)%)",
+                    label: L10n.format("%@ (%@)", win.lowSlot.displayName, win.lowSlot.boundaryDescription),
+                    value: L10n.format("%lld of %lld (%lld%%)", win.lowCount, win.lowTotal, win.lowPct),
                     category: nil
                 )
             ],
-            footnote: "Based on local time-of-day proportions rather than raw check-in counts.",
+            footnote: L10n.string("Based on local time-of-day proportions rather than raw check-in counts."),
             priorityScore: diffScore + dayScore + coverageScore
         )
     }
@@ -345,7 +352,9 @@ enum MoodPatternsEngine {
     ) -> MoodPatternObservation? {
         // Calendar weekday: 1 = Sunday ... 7 = Saturday
         let grouped = Dictionary(grouping: entries) { calendar.component(.weekday, from: $0.date) }
-        let weekdayNames = calendar.weekdaySymbols // Sunday-indexed (0...6)
+        var localizedCalendar = calendar
+        localizedCalendar.locale = AppLanguage.currentLocale
+        let weekdayNames = localizedCalendar.weekdaySymbols // Sunday-indexed (0...6)
 
         struct Candidate {
             let weekday: Int
@@ -415,12 +424,18 @@ enum MoodPatternsEngine {
 
         guard let win = best else { return nil }
 
-        let message = "\(win.category.displayName) appeared in \(win.pct)% of your \(win.weekdayName) check-ins, compared with \(win.otherPct)% on other days."
+        let message = L10n.format(
+            "%@ appeared in %lld%% of your %@ check-ins, compared with %lld%% on other days.",
+            win.category.displayName,
+            win.pct,
+            win.weekdayName,
+            win.otherPct
+        )
 
         return MoodPatternObservation(
             id: "weekday-\(win.weekday)-\(win.category.rawValue)",
             type: .dayOfWeek,
-            title: "\(win.weekdayName) Pattern",
+            title: L10n.format("%@ Pattern", win.weekdayName),
             message: message,
             accentCategory: win.category,
             iconEmoji: win.category.emoji,
@@ -428,17 +443,17 @@ enum MoodPatternsEngine {
             distinctDaysCount: win.repeatedDays,
             metrics: [
                 MoodPatternMetricRow(
-                    label: "\(win.weekdayName)s (\(win.repeatedDays) days)",
-                    value: "\(win.count) of \(win.total) (\(win.pct)%)",
+                    label: L10n.format("%@ (%lld days)", win.weekdayName, win.repeatedDays),
+                    value: L10n.format("%lld of %lld (%lld%%)", win.count, win.total, win.pct),
                     category: win.category
                 ),
                 MoodPatternMetricRow(
-                    label: "Other days",
-                    value: "\(win.otherCount) of \(win.otherTotal) (\(win.otherPct)%)",
+                    label: L10n.string("Other days"),
+                    value: L10n.format("%lld of %lld (%lld%%)", win.otherCount, win.otherTotal, win.otherPct),
                     category: nil
                 )
             ],
-            footnote: "Only reported after repeated \(win.weekdayName) check-ins across multiple weeks.",
+            footnote: L10n.format("Only reported after repeated %@ check-ins across multiple weeks.", win.weekdayName),
             priorityScore: Double(win.diff) + Double(win.repeatedDays) * 4.0 + min(15.0, Double(win.total))
         )
     }
@@ -501,13 +516,27 @@ enum MoodPatternsEngine {
 
         guard let win = best else { return nil }
 
-        let direction = win.isIncrease ? "more frequently" : "less frequently"
-        let message = "\(win.category.displayName) appeared \(direction) in your check-ins than during the previous period (\(win.currentPct)% vs \(win.previousPct)%)."
+        let message: String
+        if win.isIncrease {
+            message = L10n.format(
+                "%@ appeared more frequently in your check-ins than during the previous period (%lld%% vs %lld%%).",
+                win.category.displayName,
+                win.currentPct,
+                win.previousPct
+            )
+        } else {
+            message = L10n.format(
+                "%@ appeared less frequently in your check-ins than during the previous period (%lld%% vs %lld%%).",
+                win.category.displayName,
+                win.currentPct,
+                win.previousPct
+            )
+        }
 
         return MoodPatternObservation(
             id: "period-\(win.category.rawValue)",
             type: .periodChange,
-            title: "Compared with Previous Period",
+            title: L10n.string("Compared with Previous Period"),
             message: message,
             accentCategory: win.category,
             iconEmoji: win.category.emoji,
@@ -515,17 +544,17 @@ enum MoodPatternsEngine {
             distinctDaysCount: currentDays,
             metrics: [
                 MoodPatternMetricRow(
-                    label: "Current period",
-                    value: "\(win.currentCount) of \(currentEntries.count) (\(win.currentPct)%)",
+                    label: L10n.string("Current period"),
+                    value: L10n.format("%lld of %lld (%lld%%)", win.currentCount, currentEntries.count, win.currentPct),
                     category: win.category
                 ),
                 MoodPatternMetricRow(
-                    label: "Previous period",
-                    value: "\(win.previousCount) of \(previousEntries.count) (\(win.previousPct)%)",
+                    label: L10n.string("Previous period"),
+                    value: L10n.format("%lld of %lld (%lld%%)", win.previousCount, previousEntries.count, win.previousPct),
                     category: nil
                 )
             ],
-            footnote: "Compares equivalent calendar intervals using percentage-point differences.",
+            footnote: L10n.string("Compares equivalent calendar intervals using percentage-point differences."),
             priorityScore: Double(win.absDiff) + Double(currentDays) * 2.5 + 8.0
         )
     }
@@ -545,15 +574,22 @@ enum MoodPatternsEngine {
         let ordered = SpectrumMoodCategory.allCases.filter { uniqueCategories.contains($0) }
         guard !ordered.isEmpty else { return nil }
 
-        let periodPhrase = range == .sevenDays ? "this week" : "in this period"
-        let noun = ordered.count == 1 ? "emotion" : "different emotions"
-        let message = "You logged \(ordered.count) \(noun) \(periodPhrase)."
+        let message: String
+        if range == .sevenDays {
+            message = ordered.count == 1
+                ? L10n.format("You logged %lld emotion this week.", ordered.count)
+                : L10n.format("You logged %lld different emotions this week.", ordered.count)
+        } else {
+            message = ordered.count == 1
+                ? L10n.format("You logged %lld emotion in this period.", ordered.count)
+                : L10n.format("You logged %lld different emotions in this period.", ordered.count)
+        }
 
         let metrics = ordered.map { cat in
             let count = entries.filter { $0.resolvedMood.spectrumCategory == cat }.count
             return MoodPatternMetricRow(
                 label: cat.displayName,
-                value: "\(count) \(count == 1 ? "check-in" : "check-ins")",
+                value: count == 1 ? L10n.string("1 check-in") : L10n.format("%lld check-ins", count),
                 category: cat
             )
         }
@@ -561,7 +597,7 @@ enum MoodPatternsEngine {
         return MoodPatternObservation(
             id: "variety-\(range.rawValue)-\(ordered.count)",
             type: .emotionalVariety,
-            title: "Emotional Variety",
+            title: L10n.string("Emotional Variety"),
             message: message,
             accentCategory: nil,
             iconEmoji: ordered.first?.emoji,
@@ -628,12 +664,19 @@ enum MoodPatternsEngine {
 
         guard let win = best else { return nil }
 
-        let message = "\(win.tag.name) was logged with \(win.category.displayName) in \(win.count) of \(win.total) check-ins across \(win.distinctDays) days."
+        let message = L10n.format(
+            "%@ was logged with %@ in %lld of %lld check-ins across %lld days.",
+            win.tag.name,
+            win.category.displayName,
+            win.count,
+            win.total,
+            win.distinctDays
+        )
 
         return MoodPatternObservation(
             id: "activity-\(win.tag.rawValue)-\(win.category.rawValue)",
             type: .activityAssociation,
-            title: "\(win.tag.name) & \(win.category.displayName)",
+            title: L10n.format("%@ & %@", win.tag.name, win.category.displayName),
             message: message,
             accentCategory: win.category,
             iconEmoji: win.category.emoji,
@@ -641,12 +684,12 @@ enum MoodPatternsEngine {
             distinctDaysCount: win.distinctDays,
             metrics: [
                 MoodPatternMetricRow(
-                    label: "\(win.tag.name) check-ins",
-                    value: "\(win.count) of \(win.total) (\(win.pct)%)",
+                    label: L10n.format("%@ check-ins", win.tag.name),
+                    value: L10n.format("%lld of %lld (%lld%%)", win.count, win.total, win.pct),
                     category: win.category
                 )
             ],
-            footnote: "Complementary tag pattern not shown in your top Mood Connections.",
+            footnote: L10n.string("Complementary tag pattern not shown in your top Mood Connections."),
             priorityScore: Double(win.pct) * 0.4 + Double(win.distinctDays) * 3.0
         )
     }

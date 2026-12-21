@@ -784,12 +784,12 @@ struct AnimatedMoodObjectView: View {
             Group {
                 if let moodName, !moodName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(moodName)
-                        .font(.system(size: 16, design: .serif))
+                        .font(AppFont.font(size: 16, design: .serif))
                         .fontWeight(.medium)
                         .foregroundColor(isDark ? Color(hex: "F1EFE8") : Color(hex: "292D2B"))
                 } else {
                     Text(" ")
-                        .font(.system(size: 16, design: .serif))
+                        .font(AppFont.font(size: 16, design: .serif))
                         .opacity(0)
                 }
             }
@@ -895,12 +895,12 @@ struct WeeklyMoodBubblesStrip: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("This Week")
-                    .font(.system(.caption, design: .serif))
+                    .font(AppFont.caption(design: .serif))
                     .fontWeight(.medium)
                     .foregroundColor(theme.textPrimary)
                 Spacer()
                 Text("Last 7 days")
-                    .font(.system(size: 10, design: .default))
+                    .font(AppFont.font(size: 10, design: .default))
                     .foregroundColor(theme.textSecondary.opacity(0.8))
             }
 
@@ -926,7 +926,7 @@ struct WeeklyMoodBubblesStrip: View {
                         }
 
                         Text(item.label)
-                            .font(.system(size: 9, design: .default))
+                            .font(AppFont.font(size: 9, design: .default))
                             .fontWeight(isToday ? .semibold : .regular)
                             .foregroundColor(isToday ? theme.textPrimary : theme.textSecondary)
                     }
@@ -1007,7 +1007,7 @@ struct MoodSpectrumCustomizerSheet: View {
                                 Text(mood.emoji)
                                     .font(.system(size: 24))
                                 Text(mood.name)
-                                    .font(.system(.body, design: .serif))
+                                    .font(AppFont.body(design: .serif))
                                     .fontWeight(.medium)
                                     .foregroundColor(theme.textPrimary)
                                 Spacer()
@@ -1030,7 +1030,7 @@ struct MoodSpectrumCustomizerSheet: View {
                             themeManager.resetToDefaults()
                         }) {
                             Text("Reset Default Colors")
-                                .font(.system(.subheadline, design: .default))
+                                .font(AppFont.subheadline())
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.accent)
                                 .frame(maxWidth: .infinity)
@@ -1105,7 +1105,7 @@ struct CustomMoodEditorView: View {
                         // Name field
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Mood Name")
-                                .font(.system(.caption, design: .serif))
+                                .font(AppFont.caption(design: .serif))
                                 .foregroundColor(theme.textSecondary)
                             TextField("e.g. Loved, Energetic", text: $name)
                                 .padding(12)
@@ -1123,7 +1123,7 @@ struct CustomMoodEditorView: View {
                         // Mood Category (determines Insights & History classification)
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Mood Category")
-                                .font(.system(.caption, design: .serif))
+                                .font(AppFont.caption(design: .serif))
                                 .foregroundColor(theme.textSecondary)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 8) {
@@ -1138,7 +1138,7 @@ struct CustomMoodEditorView: View {
                                             HStack(spacing: 5) {
                                                 Text(sm.emoji)
                                                 Text(sm.name)
-                                                    .font(.system(size: 12, weight: isCat ? .semibold : .regular))
+                                                    .font(AppFont.font(size: 12, weight: isCat ? .semibold : .regular))
                                                     .foregroundColor(theme.textPrimary)
                                             }
                                             .padding(.horizontal, 10)
@@ -1161,7 +1161,7 @@ struct CustomMoodEditorView: View {
                         // Shape Presets
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Ceramic Form")
-                                .font(.system(.caption, design: .serif))
+                                .font(AppFont.caption(design: .serif))
                                 .foregroundColor(theme.textSecondary)
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
                                 ForEach(MoodShapeType.selectablePresets) { shape in
@@ -1172,7 +1172,7 @@ struct CustomMoodEditorView: View {
                                                 .fill(Color(hex: selectedColorHex).opacity(active ? 0.9 : 0.45))
                                                 .frame(width: 28, height: 28)
                                             Text(shape.displayName)
-                                                .font(.system(size: 11, design: .default))
+                                                .font(AppFont.font(size: 11, design: .default))
                                                 .foregroundColor(theme.textPrimary)
                                         }
                                         .frame(maxWidth: .infinity)
@@ -1194,7 +1194,7 @@ struct CustomMoodEditorView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Text("Muted Color")
-                                    .font(.system(.caption, design: .serif))
+                                    .font(AppFont.caption(design: .serif))
                                     .foregroundColor(theme.textSecondary)
                                 Spacer()
                                 ColorPicker("Custom", selection: $customColor, supportsOpacity: false)
@@ -1684,7 +1684,7 @@ struct MoodOverflowPickerSheet: View {
                                         .font(.system(size: 30))
                                     if let name = item.displayName, !name.isEmpty {
                                         Text(name)
-                                            .font(.system(size: 11, design: .default))
+                                            .font(AppFont.font(size: 11, design: .default))
                                             .foregroundColor(theme.textSecondary)
                                             .lineLimit(1)
                                     }

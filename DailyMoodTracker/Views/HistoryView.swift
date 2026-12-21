@@ -83,7 +83,7 @@ struct HistoryView: View {
             VStack(spacing: 0) {
                 // Header
                 Text("Your Mood Journey")
-                    .font(.system(.largeTitle, design: .rounded))
+                    .font(AppFont.largeTitle(design: .rounded))
                     .fontWeight(.bold)
                     .foregroundColor(theme.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,7 +111,7 @@ struct HistoryView: View {
                         Button(action: { showingMonthYearPicker = true }) {
                             HStack(spacing: 5) {
                                 Text(isYearlyCalendar ? String(calendar.component(.year, from: currentDate)) : monthYearString(from: currentDate))
-                                    .font(.system(.title3, design: .rounded))
+                                    .font(AppFont.title3(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textPrimary)
                                 Image(systemName: "chevron.down")
@@ -133,7 +133,7 @@ struct HistoryView: View {
                                 }
                             }) {
                                 Text(isYearlyCalendar ? "Month" : "Year")
-                                    .font(.system(.caption2, design: .rounded))
+                                    .font(AppFont.caption2(design: .rounded))
                                     .fontWeight(.bold)
                                     .foregroundColor(theme.accent)
                                     .padding(.horizontal, 10)
@@ -146,7 +146,7 @@ struct HistoryView: View {
                         if !isCurrentMonth {
                             Button(action: jumpToToday) {
                                 Text("Today")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.bold)
                                     .foregroundColor(.white)
                                     .padding(.horizontal, 10)
@@ -184,7 +184,7 @@ struct HistoryView: View {
                             // Calendar Button
                             Button(action: { viewMode = .calendar }) {
                                 Text("Calendar")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.medium)
                                     .foregroundColor(viewMode == .calendar ? (isDarkMode ? Color(hex: "0B0B14") : Color.lightTheme.bgLight) : theme.textSecondary)
                                     .frame(maxWidth: .infinity)
@@ -198,7 +198,7 @@ struct HistoryView: View {
                             // Heatmap Button
                             Button(action: { viewMode = .heatmap }) {
                                 Text("Heatmap")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.medium)
                                     .foregroundColor(viewMode == .heatmap ? (isDarkMode ? Color(hex: "0B0B14") : Color.lightTheme.bgLight) : theme.textSecondary)
                                     .frame(maxWidth: .infinity)
@@ -212,7 +212,7 @@ struct HistoryView: View {
                             // Search Button
                             Button(action: { viewMode = .search }) {
                                 Text("Search")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.medium)
                                     .foregroundColor(viewMode == .search ? (isDarkMode ? Color(hex: "0B0B14") : Color.lightTheme.bgLight) : theme.textSecondary)
                                     .frame(maxWidth: .infinity)
@@ -226,7 +226,7 @@ struct HistoryView: View {
                             // Memories Button
                             Button(action: { viewMode = .memories }) {
                                 Text("Memories")
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.medium)
                                     .foregroundColor(viewMode == .memories ? (isDarkMode ? Color(hex: "0B0B14") : Color.lightTheme.bgLight) : theme.textSecondary)
                                     .frame(maxWidth: .infinity)
@@ -263,7 +263,7 @@ struct HistoryView: View {
                                         HStack(spacing: 0) {
                                             ForEach(daysOfWeek, id: \.self) { day in
                                                 Text(day)
-                                                    .font(.system(.caption, design: .rounded))
+                                                    .font(AppFont.caption(design: .rounded))
                                                     .fontWeight(.semibold)
                                                     .foregroundColor(theme.textSecondary)
                                                     .frame(maxWidth: .infinity)
@@ -352,7 +352,7 @@ struct HistoryView: View {
                                                 filterMood = selected ? nil : category
                                             }) {
                                                 Text("\(category.emoji) \(category.displayName)")
-                                                    .font(.system(.caption, design: .rounded))
+                                                    .font(AppFont.caption(design: .rounded))
                                                     .foregroundColor(selected ? .white : theme.textSecondary)
                                                     .padding(.horizontal, 10)
                                                     .padding(.vertical, 6)
@@ -367,7 +367,7 @@ struct HistoryView: View {
                                 // Results List
                                 if filteredEntries.isEmpty {
                                     Text("No matching mood entries")
-                                        .font(.system(.subheadline, design: .rounded))
+                                        .font(AppFont.subheadline(design: .rounded))
                                         .foregroundColor(theme.textSecondary)
                                         .padding(.vertical, 30)
                                 } else {
@@ -383,18 +383,18 @@ struct HistoryView: View {
                                                         VStack(alignment: .leading, spacing: 3) {
                                                             HStack {
                                                                 Text(entry.resolvedMood.displayName)
-                                                                    .font(.system(.subheadline, design: .rounded))
+                                                                    .font(AppFont.subheadline(design: .rounded))
                                                                     .fontWeight(.semibold)
                                                                     .foregroundColor(theme.textPrimary)
                                                                 Spacer()
                                                                 Text(entry.formattedDateTime)
-                                                                    .font(.system(.caption2, design: .rounded))
+                                                                    .font(AppFont.caption2(design: .rounded))
                                                                     .foregroundColor(theme.textSecondary)
                                                             }
 
                                                             if !entry.note.isEmpty {
                                                                 Text(entry.note)
-                                                                    .font(.system(.caption, design: .rounded))
+                                                                    .font(AppFont.caption(design: .rounded))
                                                                     .foregroundColor(theme.textSecondary)
                                                                     .lineLimit(1)
                                                             }
@@ -422,15 +422,15 @@ struct HistoryView: View {
                                             MoodEmojiView(emoji: flashback.displayEmoji, size: 34)
                                             VStack(alignment: .leading, spacing: 3) {
                                                 Text(onThisDayEntries.isEmpty ? "Happy Flashback" : "On This Day")
-                                                    .font(.system(.caption, design: .rounded))
+                                                    .font(AppFont.caption(design: .rounded))
                                                     .fontWeight(.bold)
                                                     .foregroundColor(theme.accent)
                                                 Text(flashback.note.isEmpty ? flashback.resolvedMood.displayName : flashback.note)
-                                                    .font(.system(.subheadline, design: .rounded))
+                                                    .font(AppFont.subheadline(design: .rounded))
                                                     .foregroundColor(theme.textPrimary)
                                                     .lineLimit(2)
                                                 Text(flashback.formattedDate)
-                                                    .font(.system(.caption2, design: .rounded))
+                                                    .font(AppFont.caption2(design: .rounded))
                                                     .foregroundColor(theme.textSecondary)
                                             }
                                             Spacer()
@@ -448,7 +448,7 @@ struct HistoryView: View {
 
                                 // Photo Memory Wall
                                 Text("Photo Memory Wall")
-                                    .font(.system(.subheadline, design: .rounded))
+                                    .font(AppFont.subheadline(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textPrimary)
 
@@ -458,7 +458,7 @@ struct HistoryView: View {
                                             .font(.system(size: 30))
                                             .foregroundColor(theme.textSecondary.opacity(0.6))
                                         Text("Attach photos to your moods to build your memory wall")
-                                            .font(.system(.caption, design: .rounded))
+                                            .font(AppFont.caption(design: .rounded))
                                             .foregroundColor(theme.textSecondary)
                                             .multilineTextAlignment(.center)
                                     }
@@ -610,13 +610,13 @@ struct YearCalendarView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text(shortMonths[month - 1])
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .fontWeight(.bold)
                                     .foregroundColor(isCurrent ? theme.accent : theme.textPrimary)
                                 Spacer()
                                 if !monthEntries.isEmpty {
                                     Text("\(monthEntries.count)")
-                                        .font(.system(size: 9, design: .rounded))
+                                        .font(AppFont.font(size: 9, design: .rounded))
                                         .fontWeight(.semibold)
                                         .foregroundColor(theme.textSecondary)
                                 }
@@ -719,14 +719,14 @@ struct MonthYearPickerSheet: View {
                         selectedDate = Date()
                         dismiss()
                     }
-                    .font(.system(.subheadline, design: .rounded))
+                    .font(AppFont.subheadline(design: .rounded))
                     .fontWeight(.semibold)
                     .foregroundColor(theme.accent)
 
                     Spacer()
 
                     Text("Select Month & Year")
-                        .font(.system(.headline, design: .rounded))
+                        .font(AppFont.headline(design: .rounded))
                         .foregroundColor(theme.textPrimary)
 
                     Spacer()
@@ -741,7 +741,7 @@ struct MonthYearPickerSheet: View {
                         }
                         dismiss()
                     }
-                    .font(.system(.subheadline, design: .rounded))
+                    .font(AppFont.subheadline(design: .rounded))
                     .fontWeight(.bold)
                     .foregroundColor(theme.accent)
                 }
@@ -797,7 +797,7 @@ struct EnhancedCalendarDayView: View {
     var body: some View {
         VStack(spacing: 6) {
             Text("\(calendar.component(.day, from: date))")
-                .font(.system(size: 16, design: .rounded))
+                .font(AppFont.font(size: 16, design: .rounded))
                 .fontWeight(isToday ? .bold : .medium)
                 .foregroundColor(isCurrentMonth ? theme.textPrimary : theme.textSecondary.opacity(0.3))
                 .frame(width: 40, height: 40)
@@ -842,12 +842,12 @@ struct EnhancedDateDetailSheet: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(formattedDate)
-                            .font(.system(.title2, design: .rounded))
+                            .font(AppFont.title2(design: .rounded))
                             .fontWeight(.bold)
                             .foregroundColor(theme.textPrimary)
 
                         Text("\(entries.count) \(entries.count == 1 ? "entry" : "entries")")
-                            .font(.system(.subheadline, design: .rounded))
+                            .font(AppFont.subheadline(design: .rounded))
                             .foregroundColor(theme.textSecondary)
                     }
 
@@ -870,7 +870,7 @@ struct EnhancedDateDetailSheet: View {
                             .foregroundColor(theme.textSecondary.opacity(0.5))
 
                         Text("No entries for this day")
-                            .font(.headline)
+                            .font(AppFont.headline())
                             .foregroundColor(theme.textSecondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -927,7 +927,7 @@ struct EnhancedEntryCard: View {
                     .font(.system(size: 24))
 
                 Text(entry.formattedTime)
-                    .font(.system(.caption, design: .rounded))
+                    .font(AppFont.caption(design: .rounded))
                     .fontWeight(.medium)
                     .foregroundColor(theme.textSecondary)
             }
@@ -940,7 +940,7 @@ struct EnhancedEntryCard: View {
                     MoodEmojiView(emoji: entry.displayEmoji, size: 34)
 
                     Text(entry.resolvedMood.displayName)
-                        .font(.system(.headline, design: .rounded))
+                        .font(AppFont.headline(design: .rounded))
                         .foregroundColor(theme.textPrimary)
 
                     Spacer()
@@ -966,7 +966,7 @@ struct EnhancedEntryCard: View {
                         HStack(spacing: 6) {
                             ForEach(entry.tags) { tag in
                                 Text("\(tag.icon) \(tag.name)")
-                                    .font(.system(.caption2, design: .rounded))
+                                    .font(AppFont.caption2(design: .rounded))
                                     .foregroundColor(theme.textSecondary)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
@@ -979,7 +979,7 @@ struct EnhancedEntryCard: View {
                 // Note text
                 if !entry.note.isEmpty {
                     Text(entry.note)
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(AppFont.subheadline(design: .rounded))
                         .foregroundColor(theme.textSecondary)
                         .lineSpacing(4)
                 }
@@ -1009,13 +1009,13 @@ struct EnhancedEntryCard: View {
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Voice Note")
-                                .font(.system(.subheadline, design: .rounded))
+                                .font(AppFont.subheadline(design: .rounded))
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
 
                             if let duration = entry.audioDuration {
                                 Text(formatDuration(duration))
-                                    .font(.system(.caption, design: .rounded))
+                                    .font(AppFont.caption(design: .rounded))
                                     .foregroundColor(theme.textSecondary)
                             }
                         }
@@ -1170,7 +1170,7 @@ struct MoodHeatmapView: View {
             // Info text
             HStack {
                 Text("Activity over the last 12 weeks")
-                    .font(.system(.caption, design: .rounded))
+                    .font(AppFont.caption(design: .rounded))
                     .foregroundColor(theme.textSecondary)
 
                 Spacer()
@@ -1178,7 +1178,7 @@ struct MoodHeatmapView: View {
                 // Legend
                 HStack(spacing: 6) {
                     Text("Less")
-                        .font(.system(.caption2, design: .rounded))
+                        .font(AppFont.caption2(design: .rounded))
                         .foregroundColor(theme.textSecondary)
 
                     ForEach(0..<5) { intensity in
@@ -1188,7 +1188,7 @@ struct MoodHeatmapView: View {
                     }
 
                     Text("More")
-                        .font(.system(.caption2, design: .rounded))
+                        .font(AppFont.caption2(design: .rounded))
                         .foregroundColor(theme.textSecondary)
                 }
             }

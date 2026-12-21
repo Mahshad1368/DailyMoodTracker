@@ -277,6 +277,11 @@ enum L10n {
     static func string(_ key: String.LocalizationValue) -> String {
         String(localized: key, bundle: currentBundle, locale: AppLanguage.currentLocale)
     }
+
+    static func format(_ key: String, _ args: CVarArg...) -> String {
+        let format = currentBundle.localizedString(forKey: key, value: nil, table: nil)
+        return String(format: format, locale: AppLanguage.currentLocale, arguments: args)
+    }
 }
 
 enum AppFont {
@@ -303,8 +308,48 @@ enum AppFont {
         return .system(size: size, weight: weight, design: resolvedDesign)
     }
 
-    static func body() -> Font {
-        font(size: 17, weight: .regular)
+    static func largeTitle(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 34, weight: weight, design: design)
+    }
+
+    static func title(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 28, weight: weight, design: design)
+    }
+
+    static func title2(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 22, weight: weight, design: design)
+    }
+
+    static func title3(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 20, weight: weight, design: design)
+    }
+
+    static func headline(weight: Font.Weight = .semibold, design: Font.Design = .default) -> Font {
+        font(size: 17, weight: weight, design: design)
+    }
+
+    static func subheadline(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 15, weight: weight, design: design)
+    }
+
+    static func body(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 17, weight: weight, design: design)
+    }
+
+    static func callout(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 16, weight: weight, design: design)
+    }
+
+    static func footnote(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 13, weight: weight, design: design)
+    }
+
+    static func caption(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 12, weight: weight, design: design)
+    }
+
+    static func caption2(weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        font(size: 11, weight: weight, design: design)
     }
 
     static func tabBarUIFont() -> UIFont {

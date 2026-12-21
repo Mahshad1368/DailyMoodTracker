@@ -95,7 +95,7 @@ struct WeeklyStoryView: View {
 
                     HStack {
                         Text("Your Weekly Story")
-                            .font(.system(.subheadline, design: .serif))
+                            .font(AppFont.subheadline(design: .serif))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.textPrimary)
 
@@ -179,7 +179,7 @@ struct WeeklyStoryView: View {
                 HStack(spacing: 10) {
                     if slide.kind == .reflection {
                         Text("Tap left to go back")
-                            .font(.system(.caption, design: .default))
+                            .font(AppFont.caption())
                             .foregroundColor(theme.textSecondary.opacity(0.7))
 
                         Spacer()
@@ -190,7 +190,7 @@ struct WeeklyStoryView: View {
                             onDismiss()
                         }) {
                             Text("Skip")
-                                .font(.system(.subheadline, design: .default))
+                                .font(AppFont.subheadline())
                                 .fontWeight(.medium)
                                 .foregroundColor(theme.textSecondary)
                                 .padding(.horizontal, 14)
@@ -202,7 +202,7 @@ struct WeeklyStoryView: View {
                             onDismiss()
                         }) {
                             Text("Done")
-                                .font(.system(.subheadline, design: .default))
+                                .font(AppFont.subheadline())
                                 .fontWeight(.semibold)
                                 .foregroundColor(currentSlideColor.accessibleForeground)
                                 .padding(.horizontal, 22)
@@ -211,7 +211,7 @@ struct WeeklyStoryView: View {
                         }
                     } else {
                         Text("Tap left or right")
-                            .font(.system(.caption, design: .default))
+                            .font(AppFont.caption())
                             .foregroundColor(theme.textSecondary.opacity(0.7))
 
                         Spacer()
@@ -257,19 +257,19 @@ struct WeeklyStoryView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let subtitle = slide.subtitle {
                     Text(subtitle)
-                        .font(.system(.caption, design: .default))
+                        .font(AppFont.caption())
                         .fontWeight(.semibold)
                         .foregroundColor(accent)
                 }
 
                 Text(slide.title)
-                    .font(.system(.title2, design: .serif))
+                    .font(AppFont.title2(design: .serif))
                     .fontWeight(.semibold)
                     .foregroundColor(theme.textPrimary)
             }
 
             Text(slide.body)
-                .font(.system(.subheadline, design: .default))
+                .font(AppFont.subheadline())
                 .foregroundColor(theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -283,11 +283,11 @@ struct WeeklyStoryView: View {
                                     .frame(width: 8, height: 8)
                             }
                             Text(metric.label)
-                                .font(.system(.caption, design: .default))
+                                .font(AppFont.caption())
                                 .foregroundColor(theme.textSecondary)
                             Spacer()
                             Text(metric.value)
-                                .font(.system(.subheadline, design: .default))
+                                .font(AppFont.subheadline())
                                 .fontWeight(.semibold)
                                 .foregroundColor(theme.textPrimary)
                         }
@@ -309,12 +309,12 @@ struct WeeklyStoryView: View {
                             HStack(spacing: 8) {
                                 MoodEmojiView(emoji: stat.category.emoji, style: .clay, size: 22)
                                 Text(stat.category.displayName)
-                                    .font(.system(.subheadline, design: .default))
+                                    .font(AppFont.subheadline())
                                     .fontWeight(.medium)
                                     .foregroundColor(theme.textPrimary)
                                 Spacer()
                                 Text("\(stat.count) (\(stat.percentage)%)")
-                                    .font(.system(.caption, design: .default))
+                                    .font(AppFont.caption())
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textSecondary)
                             }
@@ -337,14 +337,14 @@ struct WeeklyStoryView: View {
             if slide.kind == .reflection, let prompt = slide.reflectionPrompt {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(prompt)
-                        .font(.system(.subheadline, design: .serif))
+                        .font(AppFont.subheadline(design: .serif))
                         .fontWeight(.medium)
                         .foregroundColor(theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     TextField("Write a brief note (optional)...", text: $reflectionText, axis: .vertical)
                         .lineLimit(2...4)
-                        .font(.system(.subheadline, design: .default))
+                        .font(AppFont.subheadline())
                         .foregroundColor(theme.textPrimary)
                         .focused($isReflectionFocused)
                         .padding(12)

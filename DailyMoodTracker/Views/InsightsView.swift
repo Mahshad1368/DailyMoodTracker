@@ -43,9 +43,8 @@ struct InsightsView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 // 1. Insights Header + Pinned Date Range Selector (never overlaps status bar)
-                Text("Insights")
-                    .font(.system(.largeTitle, design: .serif))
-                    .fontWeight(.semibold)
+                Text(L10n.string("Insights"))
+                    .font(AppFont.largeTitle(weight: .semibold, design: .serif))
                     .foregroundColor(theme.textPrimary)
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
@@ -69,18 +68,20 @@ struct InsightsView: View {
                             } else {
                                 // 4. Mood Overview
                                 let overview = dataset.moodOverview()
+                                let checkInsText = overview.totalCheckIns == 1 ? L10n.string("1 check-in") : L10n.format("%lld check-ins", overview.totalCheckIns)
+                                let daysText = overview.daysLogged == 1 ? L10n.string("1 day") : L10n.format("%lld days", overview.daysLogged)
                                 InsightsSurfaceCard(isDark: isDarkMode) {
                                     VStack(alignment: .leading, spacing: 14) {
                                         InsightsSectionHeader(
                                             title: "Mood Overview",
-                                            subtitle: "\(overview.totalCheckIns) \(overview.totalCheckIns == 1 ? "check-in" : "check-ins") · \(overview.daysLogged) \(overview.daysLogged == 1 ? "day" : "days") logged",
+                                            subtitle: L10n.format("%@ · %@ logged", checkInsText, daysText),
                                             isDark: isDarkMode
                                         )
 
                                         if overview.categories.isEmpty {
                                             InsightsEmptyStateView(
                                                 isDark: isDarkMode,
-                                                message: "No entries in this date range yet."
+                                                message: L10n.string("No entries in this date range yet.")
                                             )
                                         } else {
                                             VStack(spacing: 12) {
@@ -143,14 +144,12 @@ struct InsightsView: View {
                                 InsightsSurfaceCard(isDark: isDarkMode) {
                                     VStack(alignment: .leading, spacing: 8) {
                                         HStack {
-                                            Label("Your Weekly Story", systemImage: "sparkles")
-                                                .font(.system(.subheadline, design: .serif))
-                                                .fontWeight(.semibold)
+                                            Label(L10n.string("Your Weekly Story"), systemImage: "sparkles")
+                                                .font(AppFont.subheadline(weight: .semibold, design: .serif))
                                                 .foregroundColor(activeAccent)
                                             Spacer()
-                                            Text("Watch")
-                                                .font(.system(.caption, design: .default))
-                                                .fontWeight(.semibold)
+                                            Text(L10n.string("Watch"))
+                                                .font(AppFont.caption(weight: .semibold))
                                                 .foregroundColor(activeAccent.accessibleForeground)
                                                 .padding(.horizontal, 12)
                                                 .padding(.vertical, 5)
@@ -158,7 +157,7 @@ struct InsightsView: View {
                                         }
 
                                         Text(validatedServerStory?.summary ?? localWeeklyReport.summarySubtitle)
-                                            .font(.system(.caption, design: .default))
+                                            .font(AppFont.caption())
                                             .foregroundColor(theme.textSecondary)
                                             .multilineTextAlignment(.leading)
                                             .lineSpacing(3)
@@ -174,9 +173,8 @@ struct InsightsView: View {
                                         Image(systemName: "archivebox")
                                             .font(.system(size: 15, weight: .medium))
                                             .foregroundColor(activeAccent)
-                                        Text("Weekly Stories")
-                                            .font(.system(.subheadline, design: .serif))
-                                            .fontWeight(.medium)
+                                        Text(L10n.string("Weekly Stories"))
+                                            .font(AppFont.subheadline(weight: .medium, design: .serif))
                                             .foregroundColor(theme.textPrimary)
                                         Spacer()
                                         Image(systemName: "chevron.forward")

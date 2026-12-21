@@ -71,7 +71,7 @@ struct OnboardingView: View {
                         Spacer()
                         Button(action: completeOnboarding) {
                             Text("Skip")
-                                .font(.system(.subheadline, design: .default))
+                                .font(AppFont.subheadline())
                                 .fontWeight(.medium)
                                 .foregroundColor(theme.textSecondary)
                                 .padding(.horizontal, 18)
@@ -109,7 +109,7 @@ struct OnboardingView: View {
                     if currentPage < 2 {
                         Button(action: nextPage) {
                             Text("Next")
-                                .font(.system(size: 17, weight: .semibold, design: .default))
+                                .font(AppFont.font(size: 17, weight: .semibold, design: .default))
                                 .foregroundColor(theme.textPrimary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 52)
@@ -216,12 +216,12 @@ struct OnboardingSlide1: View {
 
             VStack(spacing: 14) {
                 Text("Welcome to\nMoodFlex")
-                    .font(.system(size: 32, weight: .medium, design: .serif))
+                    .font(AppFont.font(size: 32, weight: .medium, design: .serif))
                     .foregroundColor(theme.textPrimary)
                     .multilineTextAlignment(.center)
 
                 Text("Each feeling shapes your space — calmly track your emotions and see your mood reflected in real time.")
-                    .font(.system(.body, design: .default))
+                    .font(AppFont.body())
                     .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 34)
@@ -270,12 +270,12 @@ struct OnboardingSlide2: View {
 
             VStack(spacing: 14) {
                 Text("Build Your\nEmotional Awareness")
-                    .font(.system(size: 30, weight: .medium, design: .serif))
+                    .font(AppFont.font(size: 30, weight: .medium, design: .serif))
                     .foregroundColor(theme.textPrimary)
                     .multilineTextAlignment(.center)
 
                 Text("Log your moods daily to see your emotional journey unfold and build a deeper connection with yourself.")
-                    .font(.system(.body, design: .default))
+                    .font(AppFont.body())
                     .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 34)
@@ -324,12 +324,12 @@ struct OnboardingSlide3: View {
 
             VStack(spacing: 14) {
                 Text("Discover Your\nPatterns")
-                    .font(.system(size: 30, weight: .medium, design: .serif))
+                    .font(AppFont.font(size: 30, weight: .medium, design: .serif))
                     .foregroundColor(theme.textPrimary)
                     .multilineTextAlignment(.center)
 
                 Text("Gain gentle insights into your mental well-being and identify triggers to build healthier daily rhythms.")
-                    .font(.system(.body, design: .default))
+                    .font(AppFont.body())
                     .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 34)
