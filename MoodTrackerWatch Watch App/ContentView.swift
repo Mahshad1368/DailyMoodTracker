@@ -5,8 +5,81 @@
 //  Watch-native circular wheel mood selector, Today's Timeline, and Breathing trigger
 //
 
+import AVFoundation
 import SwiftUI
 import WatchKit
+
+// MARK: - Mechanical Gear Tick + Haptic Feedback
+
+private final class WatchGearFeedback {
+    static let shared = WatchGearFeedback()
+
+    private var player: AVAudioPlayer?
+
+    private init() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        try? session.setActive(true)
+
+        let wavData = Self.makeGearTickWAV()
+        if let audioPlayer = try? AVAudioPlayer(data: wavData, fileTypeHint: AVFileType.wav.rawValue) {
+            audioPlayer.volume = 0.85
+            audioPlayer.prepareToPlay()
+            player = audioPlayer
+        }
+    }
+
+    func playTick() {
+        WKInterfaceDevice.current().play(.directionUp)
+        guard let player else { return }
+        if player.isPlaying {
+            player.currentTime = 0
+        }
+        player.play()
+    }
+
+    private static func makeGearTickWAV() -> Data {
+        let sampleRate: Double = 44100
+        let sampleCount = 620 // ~14 ms crisp mechanical tick
+        let numChannels: UInt16 = 1
+        let bitsPerSample: UInt16 = 16
+        let dataSize = UInt32(sampleCount * Int(numChannels) * Int(bitsPerSample / 8))
+
+        var data = Data()
+        data.reserveCapacity(44 + Int(dataSize))
+
+        func appendLE<T: FixedWidthInteger>(_ value: T) {
+            var le = value.littleEndian
+            withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+        }
+
+        data.append(contentsOf: "RIFF".utf8)
+        appendLE(UInt32(36) + dataSize)
+        data.append(contentsOf: "WAVE".utf8)
+        data.append(contentsOf: "fmt ".utf8)
+        appendLE(UInt32(16))
+        appendLE(UInt16(1)) // PCM
+        appendLE(numChannels)
+        appendLE(UInt32(sampleRate))
+        appendLE(UInt32(sampleRate) * UInt32(numChannels) * UInt32(bitsPerSample / 8))
+        appendLE(numChannels * (bitsPerSample / 8))
+        appendLE(bitsPerSample)
+        data.append(contentsOf: "data".utf8)
+        appendLE(dataSize)
+
+        for i in 0..<sampleCount {
+            let t = Double(i) / sampleRate
+            let envelope = exp(-t * 320.0)
+            let tone = sin(2.0 * .pi * 1850.0 * t) * 0.65
+                + sin(2.0 * .pi * 3400.0 * t) * 0.35
+            let transient = i < 12 ? (1.0 - Double(i) / 12.0) * 0.25 : 0.0
+            let sampleValue = max(-1.0, min(1.0, (tone * envelope + transient) * 0.75))
+            appendLE(Int16(sampleValue * Double(Int16.max)))
+        }
+
+        return data
+    }
+}
 
 struct ContentView: View {
     @StateObject private var dataManager = WatchDataManager.shared
@@ -32,7 +105,7 @@ struct ContentView: View {
     }
 
     /// Up to 8 visible ring slots centered around the active mood so > 8 moods never overlap on 40mm–49mm screens.
-    private var visibleRingSlots: [(slot: Int, optionIndex: Int, option: WatchMoodOption)] {
+    private var visibleRingSlots: [(relativeOffset: Int, optionIndex: Int, option: WatchMoodOption)] {
         let count = options.count
         guard count > 0 else { return [] }
         let slotCount = min(count, 8)
@@ -40,10 +113,18 @@ struct ContentView: View {
             ? [0, 1, 2, 3, 4, -3, -2, -1]
             : Array(0..<slotCount)
 
-        return offsets.enumerated().map { slotPosition, relativeOffset in
+        return offsets.map { relativeOffset in
             let idx = normalizedIndex(selectedIndex + relativeOffset, count: count)
-            return (slot: slotPosition, optionIndex: idx, option: options[idx])
+            return (relativeOffset: relativeOffset, optionIndex: idx, option: options[idx])
         }
+    }
+
+    private var wrappedCrownDelta: Double {
+        let count = Double(max(options.count, 1))
+        var delta = (crownValue - Double(selectedIndex)).truncatingRemainder(dividingBy: count)
+        if delta > count / 2.0 { delta -= count }
+        if delta < -count / 2.0 { delta += count }
+        return delta
     }
 
     var body: some View {
@@ -104,10 +185,9 @@ struct ContentView: View {
                         .padding(.horizontal, 4)
                     }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 2)
             }
-            .navigationTitle("MoodFlex")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $showingBreathing) {
             NavigationStack {
@@ -125,7 +205,10 @@ struct ContentView: View {
         GeometryReader { geo in
             let side = min(geo.size.width, 194)
             let ringRadius = side * 0.39
-            let centerSize = side * 0.38
+            let centerSize = side * 0.41
+            let slotCount = max(visibleRingSlots.count, 1)
+            let stepDegrees = 360.0 / Double(slotCount)
+            let continuousDelta = wrappedCrownDelta
 
             ZStack {
                 // Subtle matte outer track
@@ -135,21 +218,20 @@ struct ContentView: View {
 
                 // Ring of emojis
                 ForEach(visibleRingSlots, id: \.option.id) { item in
-                    let angle = Angle.degrees(Double(item.slot) * (360.0 / Double(max(visibleRingSlots.count, 1))) - 90.0)
+                    let angle = Angle.degrees((Double(item.relativeOffset) - continuousDelta) * stepDegrees - 90.0)
                     let x = cos(angle.radians) * ringRadius
                     let y = sin(angle.radians) * ringRadius
                     let isSelected = item.optionIndex == selectedIndex
 
                     Button {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
                             crownValue = Double(item.optionIndex)
                         }
-                        WKInterfaceDevice.current().play(.click)
                     } label: {
                         Text(item.option.emoji)
                             .font(.system(size: 26))
                             .scaleEffect(isSelected ? 1.32 : 1.0)
-                            .frame(width: 40, height: 40)
+                            .frame(width: 44, height: 44)
                             .background(
                                 Circle()
                                     .fill(isSelected ? item.option.color.opacity(0.28) : Color.clear)
@@ -158,7 +240,7 @@ struct ContentView: View {
                                 Circle()
                                     .stroke(isSelected ? item.option.color.opacity(0.85) : Color.clear, lineWidth: 1.5)
                             )
-                            .animation(.spring(response: 0.28, dampingFraction: 0.68), value: isSelected)
+                            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isSelected)
                     }
                     .buttonStyle(.plain)
                     .offset(x: x, y: y)
@@ -178,7 +260,17 @@ struct ContentView: View {
                             .frame(width: centerSize, height: centerSize)
 
                         Text(selectedOption.emoji)
-                            .font(.system(size: 40))
+                            .font(.system(size: 38))
+                            .offset(y: -5)
+
+                        VStack {
+                            Spacer()
+                            Text("Press")
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.secondary)
+                                .padding(.bottom, 6)
+                        }
+                        .frame(width: centerSize, height: centerSize)
                     }
                 }
                 .buttonStyle(.plain)
@@ -187,8 +279,8 @@ struct ContentView: View {
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity)
             .contentShape(Circle())
-            .gesture(
-                DragGesture(minimumDistance: 6, coordinateSpace: .local)
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 2, coordinateSpace: .local)
                     .onChanged { value in
                         let dx = value.location.x - side / 2
                         let dy = value.location.y - side / 2
@@ -199,17 +291,11 @@ struct ContentView: View {
                             while delta > .pi { delta -= 2 * .pi }
                             while delta < -.pi { delta += 2 * .pi }
 
-                            let slotCount = Double(max(visibleRingSlots.count, 1))
-                            let stepAngle = (2.0 * .pi) / slotCount
-                            let prevIndex = selectedIndex
+                            let stepAngle = (2.0 * .pi) / Double(slotCount)
                             let count = Double(max(options.count, 1))
-                            let next = crownValue + delta / stepAngle
+                            let next = crownValue - (delta / stepAngle) * 1.35
                             crownValue = ((next.truncatingRemainder(dividingBy: count)) + count)
                                 .truncatingRemainder(dividingBy: count)
-
-                            if selectedIndex != prevIndex {
-                                WKInterfaceDevice.current().play(.click)
-                            }
                         }
                         lastDragAngle = angle
                     }
@@ -230,6 +316,9 @@ struct ContentView: View {
                 isContinuous: true,
                 isHapticFeedbackEnabled: true
             )
+            .onChange(of: selectedIndex) { _ in
+                WatchGearFeedback.shared.playTick()
+            }
         }
         .frame(height: 192)
     }
