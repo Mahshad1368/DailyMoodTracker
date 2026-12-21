@@ -7,6 +7,8 @@
 
 import SwiftUI
 import AudioToolbox
+import AVFoundation
+import CoreHaptics
 
 // MARK: - Accessible Contrast Helper
 extension Color {
@@ -1258,6 +1260,159 @@ struct MoodSelectorItem: Identifiable, Equatable {
     let isCustom: Bool
 }
 
+/// Tactile mechanical gear-ratchet haptic & audio feedback engine for the Home mood wheel.
+final class GearWheelFeedbackEngine {
+    static let shared = GearWheelFeedbackEngine()
+
+    private let rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
+    private let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
+    private var hapticEngine: CHHapticEngine?
+    private var clickPlayers: [AVAudioPlayer] = []
+    private var nextPlayerIndex = 0
+    private var isPrepared = false
+
+    private init() {}
+
+    func prepare() {
+        rigidGenerator.prepare()
+        heavyGenerator.prepare()
+        guard !isPrepared else { return }
+        isPrepared = true
+
+        // Configure audio session so mechanical clicks are crisp and mix cleanly
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {}
+
+        // Pre-build a pool of 4 players with a synthesized 24ms mechanical ratchet click WAV
+        let wavData = Self.makeMechanicalClickWAV()
+        for _ in 0..<4 {
+            if let player = try? AVAudioPlayer(data: wavData) {
+                player.volume = 0.95
+                player.prepareToPlay()
+                clickPlayers.append(player)
+            }
+        }
+
+        // Prepare CoreHaptics for crisp high-intensity mechanical thump when supported
+        if CHHapticEngine.capabilitiesForHardware().supportsHaptics {
+            do {
+                let engine = try CHHapticEngine()
+                engine.playsHapticsOnly = true
+                engine.stoppedHandler = { [weak self] _ in
+                    self?.hapticEngine = nil
+                }
+                try engine.start()
+                self.hapticEngine = engine
+            } catch {
+                self.hapticEngine = nil
+            }
+        }
+    }
+
+    func playTick() {
+        if !isPrepared { prepare() }
+
+        // 1. Strong firm mechanical haptic
+        if let engine = hapticEngine {
+            let sharp = CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.82)
+                ],
+                relativeTime: 0
+            )
+            let body = CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.95),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.35)
+                ],
+                relativeTime: 0.004
+            )
+            if let pattern = try? CHHapticPattern(events: [sharp, body], parameters: []),
+               let player = try? engine.makePlayer(with: pattern) {
+                try? engine.start()
+                try? player.start(atTime: 0)
+            } else {
+                fireFallbackHaptics()
+            }
+        } else {
+            fireFallbackHaptics()
+        }
+
+        // 2. Crisp mechanical gear ratchet sound
+        if !clickPlayers.isEmpty {
+            let player = clickPlayers[nextPlayerIndex % clickPlayers.count]
+            nextPlayerIndex += 1
+            player.currentTime = 0
+            player.play()
+        } else {
+            AudioServicesPlaySystemSound(1104)
+        }
+    }
+
+    private func fireFallbackHaptics() {
+        rigidGenerator.impactOccurred(intensity: 1.0)
+        heavyGenerator.impactOccurred(intensity: 1.0)
+        rigidGenerator.prepare()
+        heavyGenerator.prepare()
+    }
+
+    private static func makeMechanicalClickWAV() -> Data {
+        let sampleRate = 44100
+        let duration = 0.024
+        let sampleCount = Int(Double(sampleRate) * duration)
+        var samples = [Int16](repeating: 0, count: sampleCount)
+
+        for i in 0..<sampleCount {
+            let t = Double(i) / Double(sampleRate)
+            // Fast transient click + metallic/ceramic gear tooth resonance
+            let envPrimary = exp(-t * 210.0)
+            let envBody = exp(-t * 110.0)
+            let transient = sin(2.0 * .pi * 2250.0 * t) * 0.55 * envPrimary
+            let toothBody = sin(2.0 * .pi * 780.0 * t) * 0.45 * envBody
+            let subKnock = sin(2.0 * .pi * 260.0 * t) * 0.30 * envPrimary
+            let mixed = max(-1.0, min(1.0, transient + toothBody + subKnock))
+            samples[i] = Int16(mixed * Double(Int16.max))
+        }
+
+        var data = Data()
+        let byteRate = UInt32(sampleRate * 2)
+        let dataSize = UInt32(sampleCount * 2)
+        let chunkSize = UInt32(36) + dataSize
+
+        func appendU32(_ v: UInt32) {
+            var le = v.littleEndian
+            data.append(Data(bytes: &le, count: 4))
+        }
+        func appendU16(_ v: UInt16) {
+            var le = v.littleEndian
+            data.append(Data(bytes: &le, count: 2))
+        }
+
+        data.append(contentsOf: "RIFF".utf8)
+        appendU32(chunkSize)
+        data.append(contentsOf: "WAVE".utf8)
+        data.append(contentsOf: "fmt ".utf8)
+        appendU32(16)
+        appendU16(1) // PCM
+        appendU16(1) // Mono
+        appendU32(UInt32(sampleRate))
+        appendU32(byteRate)
+        appendU16(2) // Block align
+        appendU16(16) // Bits per sample
+        data.append(contentsOf: "data".utf8)
+        appendU32(dataSize)
+        samples.withUnsafeBufferPointer { buf in
+            data.append(UnsafeBufferPointer(start: UnsafeRawPointer(buf.baseAddress!).assumingMemoryBound(to: UInt8.self), count: Int(dataSize)))
+        }
+        return data
+    }
+}
+
 struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     let items: [MoodSelectorItem]
     let selectedId: String?
@@ -1315,13 +1470,12 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     }
 
     private func triggerGearTickIfNeeded(slotCount: Int) {
-        let count = max(slotCount, 5)
-        let stepAngle = (2.0 * .pi) / Double(count)
+        let teethCount = max(slotCount * 2, 18)
+        let stepAngle = (2.0 * .pi) / Double(teethCount)
         let currentStep = Int(floor((wheelRotation + stepAngle * 0.5) / stepAngle))
         if currentStep != lastTickStep {
             lastTickStep = currentStep
-            AudioServicesPlaySystemSound(1104)
-            UISelectionFeedbackGenerator().selectionChanged()
+            GearWheelFeedbackEngine.shared.playTick()
         }
     }
 
@@ -1411,6 +1565,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
         }
         .frame(minHeight: 160, maxHeight: ringHeight)
         .onAppear {
+            GearWheelFeedbackEngine.shared.prepare()
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 0.95).repeatForever(autoreverses: true)) {
                 heartbeatPhase = true
