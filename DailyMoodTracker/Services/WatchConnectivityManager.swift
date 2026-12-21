@@ -124,6 +124,23 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
     // MARK: - Payload Decoding
 
     private func handleIncomingPayload(_ payload: [String: Any]) {
+        if let action = payload["action"] as? String, action == "deleteEntry" {
+            guard
+                let idString = payload["id"] as? String,
+                let id = UUID(uuidString: idString)
+            else {
+                return
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let dataManager = self.dataManager else { return }
+                if let entry = dataManager.entries.first(where: { $0.id == id }) {
+                    dataManager.deleteEntry(entry)
+                }
+            }
+            return
+        }
+
         guard
             let idString = payload["id"] as? String,
             let id = UUID(uuidString: idString),

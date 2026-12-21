@@ -396,6 +396,37 @@ final class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
         sendEntryToPhone(watchEntry)
     }
 
+    func deleteEntry(_ entry: WatchTimelineEntry) {
+        let updated = todayEntries.filter { $0.id != entry.id }
+        persistWatchEntries(updated)
+
+        // Also remove from shared App Group entries if available
+        if let sharedDefaults = sharedDefaults,
+           let data = sharedDefaults.data(forKey: sharedEntriesKey),
+           var allShared = try? JSONDecoder().decode([SharedMoodEntry].self, from: data) {
+            allShared.removeAll { $0.id == entry.id }
+            if let encoded = try? JSONEncoder().encode(allShared) {
+                sharedDefaults.set(encoded, forKey: sharedEntriesKey)
+            }
+        }
+
+        sendDeleteToPhone(entry.id)
+    }
+
+    private func sendDeleteToPhone(_ id: UUID) {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        let payload: [String: Any] = [
+            "action": "deleteEntry",
+            "id": id.uuidString
+        ]
+
+        session.transferUserInfo(payload)
+        if session.isReachable {
+            session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
+        }
+    }
+
     private func sendEntryToPhone(_ entry: WatchTimelineEntry) {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default

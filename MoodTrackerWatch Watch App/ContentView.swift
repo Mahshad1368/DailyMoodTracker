@@ -52,35 +52,24 @@ struct ContentView: View {
                 VStack(spacing: 10) {
                     wheelSection
 
-                    // Selected mood label + quick actions
-                    VStack(spacing: 6) {
+                    // Selected mood label + compact breathing button
+                    HStack(spacing: 8) {
                         Text(selectedOption.name)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
 
-                        HStack(spacing: 8) {
-                            Button {
-                                logSelectedMood()
-                            } label: {
-                                Text("Log")
-                                    .font(.caption.weight(.semibold))
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(selectedOption.color)
-
-                            Button {
-                                breathingAccent = Color(watchHex: "8EAD9C")
-                                showingBreathing = true
-                            } label: {
-                                Image(systemName: "wind")
-                                    .font(.caption.weight(.semibold))
-                            }
-                            .buttonStyle(.bordered)
-                            .tint(Color(watchHex: "8EAD9C"))
-                            .accessibilityLabel("Breathing exercise")
+                        Button {
+                            breathingAccent = Color(watchHex: "8EAD9C")
+                            showingBreathing = true
+                        } label: {
+                            Image(systemName: "wind")
+                                .font(.caption.weight(.semibold))
                         }
+                        .buttonStyle(.bordered)
+                        .tint(Color(watchHex: "8EAD9C"))
+                        .fixedSize()
+                        .accessibilityLabel("Breathing exercise")
                     }
                     .padding(.horizontal, 6)
 
@@ -106,7 +95,10 @@ struct ContentView: View {
                             .padding(.top, 4)
 
                             ForEach(dataManager.todayEntries.prefix(6)) { entry in
-                                WatchTimelineRow(entry: entry)
+                                WatchTimelineRow(entry: entry) {
+                                    dataManager.deleteEntry(entry)
+                                    WKInterfaceDevice.current().play(.click)
+                                }
                             }
                         }
                         .padding(.horizontal, 4)
@@ -131,9 +123,9 @@ struct ContentView: View {
 
     private var wheelSection: some View {
         GeometryReader { geo in
-            let side = min(geo.size.width - 2, 184)
-            let ringRadius = side * 0.37
-            let centerSize = side * 0.42
+            let side = min(geo.size.width, 194)
+            let ringRadius = side * 0.39
+            let centerSize = side * 0.38
 
             ZStack {
                 // Subtle matte outer track
@@ -155,9 +147,9 @@ struct ContentView: View {
                         WKInterfaceDevice.current().play(.click)
                     } label: {
                         Text(item.option.emoji)
-                            .font(.system(size: 22))
-                            .scaleEffect(isSelected ? 1.3 : 1.0)
-                            .frame(width: 34, height: 34)
+                            .font(.system(size: 26))
+                            .scaleEffect(isSelected ? 1.32 : 1.0)
+                            .frame(width: 40, height: 40)
                             .background(
                                 Circle()
                                     .fill(isSelected ? item.option.color.opacity(0.28) : Color.clear)
@@ -176,31 +168,17 @@ struct ContentView: View {
                 Button {
                     logSelectedMood()
                 } label: {
-                    ZStack(alignment: .bottom) {
-                        ZStack {
-                            Circle()
-                                .fill(selectedOption.color.opacity(0.24))
-                                .frame(width: centerSize, height: centerSize)
+                    ZStack {
+                        Circle()
+                            .fill(selectedOption.color.opacity(0.24))
+                            .frame(width: centerSize, height: centerSize)
 
-                            Circle()
-                                .stroke(selectedOption.color.opacity(0.8), lineWidth: 2)
-                                .frame(width: centerSize, height: centerSize)
+                        Circle()
+                            .stroke(selectedOption.color.opacity(0.8), lineWidth: 2)
+                            .frame(width: centerSize, height: centerSize)
 
-                            Text(selectedOption.emoji)
-                                .font(.system(size: 34))
-                                .offset(y: -4)
-                        }
-
-                        Text("Save")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 2)
-                            .background(
-                                Capsule()
-                                    .fill(selectedOption.color)
-                            )
-                            .offset(y: 6)
+                        Text(selectedOption.emoji)
+                            .font(.system(size: 40))
                     }
                 }
                 .buttonStyle(.plain)
@@ -253,7 +231,7 @@ struct ContentView: View {
                 isHapticFeedbackEnabled: true
             )
         }
-        .frame(height: 184)
+        .frame(height: 192)
     }
 
     // MARK: - Actions
@@ -291,36 +269,99 @@ struct ContentView: View {
 
 struct WatchTimelineRow: View {
     let entry: WatchTimelineEntry
+    let onDelete: () -> Void
+
+    @State private var dragOffset: CGFloat = 0
+    @State private var isRevealed: Bool = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            if let clayAsset = entry.clayAssetName {
-                Image(clayAsset)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 24, height: 24)
-            } else {
-                Text(entry.displayEmoji)
-                    .font(.system(size: 20))
-                    .frame(width: 24, height: 24)
+        ZStack(alignment: .trailing) {
+            if dragOffset < -6 {
+                Button(role: .destructive) {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        dragOffset = 0
+                        isRevealed = false
+                        onDelete()
+                    }
+                } label: {
+                    Image(systemName: "trash.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44)
+                        .frame(maxHeight: .infinity)
+                        .background(Color.red)
+                        .cornerRadius(8)
+                }
+                .buttonStyle(.plain)
+                .opacity(min(1.0, max(0.0, Double((-dragOffset - 6) / 24.0))))
+                .accessibilityLabel("Delete entry")
             }
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text(entry.displayName)
-                    .font(.caption2.weight(.medium))
-                    .lineLimit(1)
+            HStack(spacing: 8) {
+                if let clayAsset = entry.clayAssetName {
+                    Image(clayAsset)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                } else {
+                    Text(entry.displayEmoji)
+                        .font(.system(size: 20))
+                        .frame(width: 24, height: 24)
+                }
 
-                Text(entry.formattedTime)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(entry.displayName)
+                        .font(.caption2.weight(.medium))
+                        .lineLimit(1)
+
+                    Text(entry.formattedTime)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
             }
-
-            Spacer()
+            .padding(.vertical, 5)
+            .padding(.horizontal, 8)
+            .background(entry.accentColor.opacity(0.14))
+            .cornerRadius(8)
+            .offset(x: dragOffset)
+            .onTapGesture {
+                if isRevealed {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                        dragOffset = 0
+                        isRevealed = false
+                    }
+                }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 12, coordinateSpace: .local)
+                    .onChanged { value in
+                        let base: CGFloat = isRevealed ? -50 : 0
+                        let proposed = base + value.translation.width
+                        dragOffset = min(0, max(proposed, -92))
+                    }
+                    .onEnded { _ in
+                        if dragOffset < -65 {
+                            WKInterfaceDevice.current().play(.click)
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                onDelete()
+                            }
+                        } else if dragOffset < -28 {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                                dragOffset = -50
+                                isRevealed = true
+                            }
+                        } else {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                                dragOffset = 0
+                                isRevealed = false
+                            }
+                        }
+                    }
+            )
         }
-        .padding(.vertical, 5)
-        .padding(.horizontal, 8)
-        .background(entry.accentColor.opacity(0.14))
-        .cornerRadius(8)
+        .clipped()
     }
 }
 

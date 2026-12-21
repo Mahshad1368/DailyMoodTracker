@@ -3266,15 +3266,14 @@ struct AddDetailsSheet: View {
 }
 
 
-// MARK: - Real-Time Synthesized Pure Breathing Sound Engine
+// MARK: - Real-Time Synthesized Pure Harmonic Breathing Sound Engine
 final class OceanBreathAudioEngine: ObservableObject {
     private var engine: AVAudioEngine?
     private var sourceNode: AVAudioSourceNode?
     private var currentPhase: Int = 0
     private var phaseElapsed: Float = 0.0
     private var currentGain: Float = 0.0
-    private var lpSample: Float = 0.0
-    private var hpSample: Float = 0.0
+    private var phase: Float = 0.0
 
     func start() {
         stop()
@@ -3300,32 +3299,33 @@ final class OceanBreathAudioEngine: ObservableObject {
                 self.phaseElapsed += invSampleRate
 
                 let targetGain: Float
-                let lpAlpha: Float
+                let freq: Float
 
                 switch self.currentPhase {
-                case 0: // Breathe in -> soft airy inhale swell, fading smoothly as lungs fill
-                    let attack = min(t / 0.35, 1.0)
-                    let fillFade = t > 0.72 ? max(0.25, 1.0 - ((t - 0.72) / 0.28) * 0.75) : 1.0
-                    targetGain = 0.22 * attack * fillFade
-                    lpAlpha = 0.14 + 0.12 * sin(t * .pi * 0.5)
-                case 2: // Breathe out -> warm descending exhale sigh
+                case 0: // Breathe in -> smooth rising harmonic tone (220 Hz -> 293.66 Hz)
+                    let swell = sin(t * .pi)
+                    targetGain = 0.14 * max(0.0, swell)
+                    freq = 220.0 + (293.66 - 220.0) * t
+                case 2: // Breathe out -> smooth descending harmonic tone (293.66 Hz -> 196.0 Hz)
                     let onset = min(t / 0.20, 1.0)
                     let decay = cos(t * .pi * 0.5)
-                    targetGain = 0.19 * onset * max(0.0, decay)
-                    lpAlpha = 0.18 - 0.13 * t
-                default: // Hold (phases 1 & 3) -> calm quietness
+                    targetGain = 0.13 * onset * max(0.0, decay)
+                    freq = 293.66 - (293.66 - 196.0) * t
+                default: // Hold (phases 1 & 3) -> pure quietness
                     targetGain = 0.0
-                    lpAlpha = 0.05
+                    freq = 220.0
                 }
 
                 self.currentGain += (targetGain - self.currentGain) * 0.0018
 
-                // Clean airy breath noise (high-pass removes low-end surf/rumble, low-pass shapes breath warmth)
-                let white = Float.random(in: -1...1) * 0.35
-                self.hpSample += 0.045 * (white - self.hpSample)
-                let airy = white - self.hpSample
-                self.lpSample += lpAlpha * (airy - self.lpSample)
-                let sample = max(-0.35, min(0.35, self.lpSample * self.currentGain))
+                self.phase += 2.0 * .pi * freq * invSampleRate
+                if self.phase >= 2.0 * .pi {
+                    self.phase -= 2.0 * .pi
+                }
+
+                let fundamental = sin(self.phase)
+                let secondHarmonic = sin(self.phase * 2.0) * 0.18
+                let sample = max(-0.35, min(0.35, (fundamental + secondHarmonic) * self.currentGain))
 
                 for buf in ablPointer {
                     let ptr = buf.mData?.assumingMemoryBound(to: Float.self)
@@ -3361,8 +3361,7 @@ final class OceanBreathAudioEngine: ObservableObject {
         engine = nil
         currentGain = 0.0
         phaseElapsed = 0.0
-        lpSample = 0.0
-        hpSample = 0.0
+        phase = 0.0
     }
 }
 
