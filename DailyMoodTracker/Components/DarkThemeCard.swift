@@ -1261,28 +1261,28 @@ struct MoodSelectorItem: Identifiable, Equatable {
 }
 
 enum WheelGearSoundStyle: String, CaseIterable, Identifiable {
-    case bezel = "bezel"
-    case mechanical = "mechanical"
-    case ceramic = "ceramic"
+    case bubble = "bubble"
     case wood = "wood"
+    case ceramic = "ceramic"
+    case bezel = "bezel"
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .bezel: return String(localized: "Watch Bezel")
-        case .mechanical: return String(localized: "Mechanical Gear")
-        case .ceramic: return String(localized: "Soft Ceramic")
-        case .wood: return String(localized: "Wood Detent")
+        case .bubble: return String(localized: "Soft Bubble")
+        case .wood: return String(localized: "Warm Wood")
+        case .ceramic: return String(localized: "Calm Pebble")
+        case .bezel: return String(localized: "Velvet Tick")
         }
     }
 
     var icon: String {
         switch self {
-        case .bezel: return "clock.arrow.circlepath"
-        case .mechanical: return "gearshape.2.fill"
-        case .ceramic: return "circle.hexagongrid.fill"
+        case .bubble: return "drop.fill"
         case .wood: return "leaf.fill"
+        case .ceramic: return "circle.hexagongrid.fill"
+        case .bezel: return "clock.arrow.circlepath"
         }
     }
 }
@@ -1292,6 +1292,7 @@ final class GearWheelFeedbackEngine {
     static let shared = GearWheelFeedbackEngine()
     static let soundStyleKey = "wheelGearSoundStyle"
 
+    private let feedbackQueue = DispatchQueue(label: "com.moodflex.gearfeedback", qos: .userInteractive)
     private let rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
     private let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
     private var hapticEngine: CHHapticEngine?
@@ -1301,25 +1302,32 @@ final class GearWheelFeedbackEngine {
     private var isPrepared = false
     private var loadedStyle: WheelGearSoundStyle?
     private var lastTickTime: CFAbsoluteTime = 0
-    private let minTickInterval: CFAbsoluteTime = 0.026
+    private let minTickInterval: CFAbsoluteTime = 0.036
 
     var currentStyle: WheelGearSoundStyle {
-        let raw = UserDefaults.standard.string(forKey: Self.soundStyleKey) ?? WheelGearSoundStyle.mechanical.rawValue
-        return WheelGearSoundStyle(rawValue: raw) ?? .mechanical
+        let raw = UserDefaults.standard.string(forKey: Self.soundStyleKey) ?? WheelGearSoundStyle.bubble.rawValue
+        return WheelGearSoundStyle(rawValue: raw) ?? .bubble
     }
 
     private init() {}
 
     func prepare() {
-        rigidGenerator.prepare()
-        heavyGenerator.prepare()
+        feedbackQueue.async { [weak self] in
+            self?.prepareOnQueue()
+        }
+    }
+
+    private func prepareOnQueue() {
+        DispatchQueue.main.async { [weak self] in
+            self?.rigidGenerator.prepare()
+            self?.heavyGenerator.prepare()
+        }
 
         let style = currentStyle
         if !isPrepared {
             isPrepared = true
 
-            // Configure audio session once using .ambient + .mixWithOthers so AirPods/headset
-            // routing is never hijacked or disrupted across Light/Dark theme changes.
+            // Keep .ambient + .mixWithOthers so AirPods/Bluetooth headset routing stays intact
             let session = AVAudioSession.sharedInstance()
             if session.category != .playAndRecord {
                 try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
@@ -1340,17 +1348,17 @@ final class GearWheelFeedbackEngine {
                         eventType: .hapticTransient,
                         parameters: [
                             CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.85)
+                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.78)
                         ],
                         relativeTime: 0
                     )
                     let body = CHHapticEvent(
                         eventType: .hapticTransient,
                         parameters: [
-                            CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.95),
-                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.35)
+                            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.30)
                         ],
-                        relativeTime: 0.004
+                        relativeTime: 0.005
                     )
                     let pattern = try CHHapticPattern(events: [sharp, body], parameters: [])
                     self.cachedPlayer = try engine.makePlayer(with: pattern)
@@ -1368,18 +1376,20 @@ final class GearWheelFeedbackEngine {
 
     func selectSoundStyle(_ style: WheelGearSoundStyle) {
         UserDefaults.standard.set(style.rawValue, forKey: Self.soundStyleKey)
-        rebuildPlayers(for: style)
-        lastTickTime = 0
-        playTick()
+        feedbackQueue.async { [weak self] in
+            self?.rebuildPlayers(for: style)
+            self?.lastTickTime = 0
+            self?.playTickOnQueue()
+        }
     }
 
     private func rebuildPlayers(for style: WheelGearSoundStyle) {
         loadedStyle = style
-        let wavData = Self.makeMechanicalClickWAV(style: style)
+        let wavData = Self.makeMellowClickWAV(style: style)
         var players: [AVAudioPlayer] = []
         for _ in 0..<4 {
             if let player = try? AVAudioPlayer(data: wavData) {
-                player.volume = 0.95
+                player.volume = 0.75
                 player.prepareToPlay()
                 players.append(player)
             }
@@ -1389,15 +1399,21 @@ final class GearWheelFeedbackEngine {
     }
 
     func playTick() {
+        feedbackQueue.async { [weak self] in
+            self?.playTickOnQueue()
+        }
+    }
+
+    private func playTickOnQueue() {
         let now = CFAbsoluteTimeGetCurrent()
         guard now - lastTickTime >= minTickInterval else { return }
         lastTickTime = now
 
         if !isPrepared || loadedStyle != currentStyle {
-            prepare()
+            prepareOnQueue()
         }
 
-        // 1. Strong firm mechanical haptic using pre-created player (zero main-thread allocation)
+        // 1. Strong firm haptic without blocking the UI thread
         if let player = cachedPlayer {
             do {
                 try player.start(atTime: 0)
@@ -1409,7 +1425,7 @@ final class GearWheelFeedbackEngine {
             fireFallbackHaptics()
         }
 
-        // 2. Crisp selected mechanical gear sound
+        // 2. Soft, pleasant mechanical sound routed cleanly to headset/speaker
         if !clickPlayers.isEmpty {
             let player = clickPlayers[nextPlayerIndex % clickPlayers.count]
             nextPlayerIndex += 1
@@ -1419,51 +1435,46 @@ final class GearWheelFeedbackEngine {
     }
 
     private func fireFallbackHaptics() {
-        rigidGenerator.impactOccurred(intensity: 1.0)
-        heavyGenerator.impactOccurred(intensity: 1.0)
+        DispatchQueue.main.async { [weak self] in
+            self?.rigidGenerator.impactOccurred(intensity: 1.0)
+            self?.heavyGenerator.impactOccurred(intensity: 1.0)
+        }
     }
 
-    private static func makeMechanicalClickWAV(style: WheelGearSoundStyle) -> Data {
+    private static func makeMellowClickWAV(style: WheelGearSoundStyle) -> Data {
         let sampleRate = 44100
-        let duration: Double
-        switch style {
-        case .bezel: duration = 0.020
-        case .mechanical: duration = 0.028
-        case .ceramic: duration = 0.024
-        case .wood: duration = 0.026
-        }
+        let duration = 0.032
         let sampleCount = Int(Double(sampleRate) * duration)
         var samples = [Int16](repeating: 0, count: sampleCount)
 
         for i in 0..<sampleCount {
             let t = Double(i) / Double(sampleRate)
+            // Smooth 1.5ms fade-in prevents harsh digital click
+            let attack = min(1.0, t / 0.0015)
             let mixed: Double
             switch style {
-            case .bezel:
-                // Swiss watch bezel: crisp high metallic click
-                let e1 = exp(-t * 250.0)
-                let e2 = exp(-t * 140.0)
-                mixed = sin(2.0 * .pi * 2400.0 * t) * 0.58 * e1
-                    + sin(2.0 * .pi * 920.0 * t) * 0.42 * e2
-            case .mechanical:
-                // Heavy steel gear ratchet: punchy low knock + metallic clack
-                let e1 = exp(-t * 180.0)
-                let e2 = exp(-t * 95.0)
-                mixed = sin(2.0 * .pi * 1550.0 * t) * 0.45 * e1
-                    + sin(2.0 * .pi * 460.0 * t) * 0.55 * e2
-                    + sin(2.0 * .pi * 210.0 * t) * 0.30 * e1
-            case .ceramic:
-                // Matte ceramic detent: smooth warm tap
-                let e1 = exp(-t * 165.0)
-                let e2 = exp(-t * 105.0)
-                mixed = sin(2.0 * .pi * 1050.0 * t) * 0.50 * e1
-                    + sin(2.0 * .pi * 380.0 * t) * 0.45 * e2
+            case .bubble:
+                // Soft water-bubble pop (warm upward sweep, zero harshness)
+                let freq = 290.0 + (t / duration) * 190.0
+                let env = exp(-t * 115.0)
+                mixed = sin(2.0 * .pi * freq * t) * 0.52 * env * attack
             case .wood:
-                // Organic wood notch: hollow warm tick
-                let e1 = exp(-t * 175.0)
-                let e2 = exp(-t * 115.0)
-                mixed = sin(2.0 * .pi * 640.0 * t) * 0.55 * e1
-                    + sin(2.0 * .pi * 230.0 * t) * 0.42 * e2
+                // Warm marimba/wood notch
+                let env1 = exp(-t * 125.0)
+                let env2 = exp(-t * 85.0)
+                mixed = (sin(2.0 * .pi * 245.0 * t) * 0.42 * env2
+                    + sin(2.0 * .pi * 370.0 * t) * 0.28 * env1) * attack
+            case .ceramic:
+                // Calm matte ceramic pebble tap
+                let env = exp(-t * 135.0)
+                mixed = (sin(2.0 * .pi * 310.0 * t) * 0.40
+                    + sin(2.0 * .pi * 175.0 * t) * 0.30) * env * attack
+            case .bezel:
+                // Soft velvet watch bezel tick
+                let env1 = exp(-t * 160.0)
+                let env2 = exp(-t * 100.0)
+                mixed = (sin(2.0 * .pi * 460.0 * t) * 0.35 * env1
+                    + sin(2.0 * .pi * 220.0 * t) * 0.30 * env2) * attack
             }
             let clamped = max(-1.0, min(1.0, mixed))
             samples[i] = Int16(clamped * Double(Int16.max))
@@ -1560,7 +1571,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     }
 
     private func triggerGearTickIfNeeded(slotCount: Int) {
-        let teethCount = max(slotCount * 2, 18)
+        let teethCount = max(slotCount, 12)
         let stepAngle = (2.0 * .pi) / Double(teethCount)
         let currentStep = Int(floor((wheelRotation + stepAngle * 0.5) / stepAngle))
         if currentStep != lastTickStep {

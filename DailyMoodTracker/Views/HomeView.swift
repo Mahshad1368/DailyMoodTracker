@@ -17,7 +17,7 @@ struct HomeView: View {
     @State private var selectedSpectrumMood: SpectrumMood?
     @State private var showingSpectrumCustomizer = false
     @State private var showingWheelSoundSheet = false
-    @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.mechanical.rawValue
+    @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.bubble.rawValue
     @State private var editingCustomEmoji: String? = nil
     @State private var showingDetailsSheet = false
     @State private var showingMoreMoodsSheet = false
@@ -1248,8 +1248,7 @@ struct HomeView: View {
     private func setupAudioSession() {
         let audioSession = AVAudioSession.sharedInstance()
         do {
-            // Use .defaultToSpeaker to play from loud speaker instead of earpiece
-            try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP])
             try audioSession.setActive(true)
         } catch {
             print("Failed to set up audio session: \(error)")
@@ -1313,6 +1312,7 @@ struct HomeView: View {
         // Load recorded audio data
         let audioFilename = getDocumentsDirectory().appendingPathComponent("recording.m4a")
         recordedAudioData = try? Data(contentsOf: audioFilename)
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
     }
 
     private func getDocumentsDirectory() -> URL {
@@ -3251,7 +3251,7 @@ final class OceanBreathAudioEngine: ObservableObject {
     func start() {
         stop()
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers, .allowBluetoothA2DP])
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             print("Ocean audio session error: \(error)")
@@ -3318,6 +3318,7 @@ final class OceanBreathAudioEngine: ObservableObject {
 
     func stop() {
         engine?.stop()
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         if let node = sourceNode {
             engine?.detach(node)
         }

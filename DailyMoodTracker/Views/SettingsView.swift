@@ -16,7 +16,7 @@ struct SettingsView: View {
     @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
     @State private var showingSpectrumCustomizer = false
     @AppStorage("biometricLockEnabled") private var biometricLockEnabled: Bool = false
-    @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.mechanical.rawValue
+    @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.bubble.rawValue
 
     // User preferences
     @State private var userName: String = UserDefaults.standard.string(forKey: "userName") ?? "User"
@@ -203,6 +203,36 @@ struct SettingsView: View {
                                 }
                             }
                         }
+                    }
+                    .padding(.horizontal, 18)
+
+                    // Language Picker Row (opens iOS Per-App Language in Settings)
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        Button {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "globe")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundColor(theme.accent)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Language")
+                                        .font(.system(.subheadline, design: .rounded))
+                                        .fontWeight(.semibold)
+                                        .foregroundColor(theme.textPrimary)
+                                    Text("English · Deutsch · فارسی")
+                                        .font(.system(.caption, design: .rounded))
+                                        .foregroundColor(theme.textSecondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.forward")
+                                    .font(.caption.bold())
+                                    .foregroundColor(theme.textSecondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal, 18)
 
