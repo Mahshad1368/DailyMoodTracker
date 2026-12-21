@@ -19,7 +19,7 @@ struct MoodPatternThresholds: Equatable {
     /// Minimum percentage-point difference between target weekday and other weekdays.
     let minimumWeekdayProportionDiff: Int
 
-    /// Minimum entries in both current and previous periods (handles zero/sparse baselines).
+    /// Minimum entries in current period for period-over-period comparisons.
     let minimumPeriodChangeEntries: Int
     /// Minimum distinct days in current period for period-over-period comparisons.
     let minimumPeriodChangeDistinctDays: Int
@@ -64,10 +64,10 @@ enum PatternTimeOfDay: String, CaseIterable, Equatable {
 
     var displayName: String {
         switch self {
-        case .morning: return L10n.string( "Morning")
-        case .afternoon: return L10n.string( "Afternoon")
-        case .evening: return L10n.string( "Evening")
-        case .night: return L10n.string( "Night")
+        case .morning: return L10n.string("Morning")
+        case .afternoon: return L10n.string("Afternoon")
+        case .evening: return L10n.string("Evening")
+        case .night: return L10n.string("Night")
         }
     }
 
@@ -115,11 +115,11 @@ enum MoodPatternType: String, Equatable {
 
     var label: String {
         switch self {
-        case .timeOfDay: return L10n.string( "Time of Day")
-        case .dayOfWeek: return L10n.string( "Day of Week")
-        case .periodChange: return L10n.string( "Period Comparison")
-        case .emotionalVariety: return L10n.string( "Emotional Variety")
-        case .activityAssociation: return L10n.string( "Tag Pattern")
+        case .timeOfDay: return L10n.string("Time of Day")
+        case .dayOfWeek: return L10n.string("Day of Week")
+        case .periodChange: return L10n.string("Compared with Previous Period")
+        case .emotionalVariety: return L10n.string("Emotional Variety")
+        case .activityAssociation: return L10n.string("Tag Pattern")
         }
     }
 
@@ -142,18 +142,89 @@ struct MoodPatternMetricRow: Identifiable, Equatable {
     var id: String { label + value }
 }
 
+enum MoodPatternSignalPayload {
+    case periodChange(
+        category: SpectrumMoodCategory,
+        currentCount: Int,
+        currentTotal: Int,
+        currentPct: Int,
+        previousCount: Int,
+        previousTotal: Int,
+        previousPct: Int,
+        isIncrease: Bool,
+        distinctDays: Int
+    )
+    case timeOfDay(
+        category: SpectrumMoodCategory,
+        highSlot: PatternTimeOfDay,
+        lowSlot: PatternTimeOfDay,
+        highCount: Int,
+        highTotal: Int,
+        highPct: Int,
+        lowCount: Int,
+        lowTotal: Int,
+        lowPct: Int,
+        distinctDays: Int
+    )
+    case dayOfWeek(
+        category: SpectrumMoodCategory,
+        weekday: Int,
+        weekdayName: String,
+        targetCount: Int,
+        targetTotal: Int,
+        targetPct: Int,
+        otherCount: Int,
+        otherTotal: Int,
+        otherPct: Int,
+        repeatedDays: Int
+    )
+    case emotionalVariety(
+        categories: [SpectrumMoodCategory],
+        categoryCounts: [(category: SpectrumMoodCategory, count: Int)],
+        totalEntries: Int,
+        distinctDays: Int,
+        range: AnalyticsDateRange
+    )
+    case activityAssociation(
+        tag: MoodTag,
+        category: SpectrumMoodCategory,
+        count: Int,
+        total: Int,
+        pct: Int,
+        distinctDays: Int
+    )
+}
+
+struct MoodPatternSignal {
+    let id: String
+    let type: MoodPatternType
+    let payload: MoodPatternSignalPayload
+    let accentCategory: SpectrumMoodCategory?
+    let iconEmoji: String?
+    let supportingEntries: [MoodEntry]
+    let distinctDaysCount: Int
+    let dateRangeStart: Date?
+    let dateRangeEnd: Date?
+    let priorityScore: Double
+}
+
 struct MoodPatternObservation: Identifiable {
     let id: String
     let type: MoodPatternType
-    let title: String
-    let message: String
+    let headline: String
+    let previewSummary: String
+    let description: String
+    let reflection: String
     let accentCategory: SpectrumMoodCategory?
     let iconEmoji: String?
     let supportingEntries: [MoodEntry]
     let distinctDaysCount: Int
     let metrics: [MoodPatternMetricRow]
-    let footnote: String?
+    let dateRangeText: String?
     let priorityScore: Double
+
+    var title: String { headline }
+    var message: String { description }
 }
 
 enum MoodPatternsEngine {
@@ -167,49 +238,49 @@ enum MoodPatternsEngine {
     ) -> [MoodPatternObservation] {
         guard !currentEntries.isEmpty else { return [] }
 
-        var candidates: [MoodPatternObservation] = []
+        var candidates: [MoodPatternSignal] = []
 
-        if let timePattern = detectTimeOfDayPattern(
+        if let timeSignal = detectTimeOfDaySignal(
             entries: currentEntries,
             calendar: calendar,
             thresholds: thresholds
         ) {
-            candidates.append(timePattern)
+            candidates.append(timeSignal)
         }
 
-        if let weekdayPattern = detectDayOfWeekPattern(
+        if let weekdaySignal = detectDayOfWeekSignal(
             entries: currentEntries,
             calendar: calendar,
             thresholds: thresholds
         ) {
-            candidates.append(weekdayPattern)
+            candidates.append(weekdaySignal)
         }
 
-        if let periodPattern = detectPeriodChangePattern(
+        if let periodSignal = detectPeriodChangeSignal(
             currentEntries: currentEntries,
             previousEntries: previousEntries,
             calendar: calendar,
             thresholds: thresholds
         ) {
-            candidates.append(periodPattern)
+            candidates.append(periodSignal)
         }
 
-        if let varietyPattern = detectEmotionalVarietyPattern(
+        if let varietySignal = detectEmotionalVarietySignal(
             entries: currentEntries,
             range: range,
             calendar: calendar,
             thresholds: thresholds
         ) {
-            candidates.append(varietyPattern)
+            candidates.append(varietySignal)
         }
 
-        if let activityPattern = detectActivityAssociationPattern(
+        if let activitySignal = detectActivityAssociationSignal(
             entries: currentEntries,
             calendar: calendar,
             excludedTags: excludedTags,
             thresholds: thresholds
         ) {
-            candidates.append(activityPattern)
+            candidates.append(activitySignal)
         }
 
         let sorted = candidates.sorted { lhs, rhs in
@@ -222,15 +293,52 @@ enum MoodPatternsEngine {
             return lhs.id < rhs.id
         }
 
-        return Array(sorted.prefix(thresholds.maxObservations))
+        let topSignals = Array(sorted.prefix(thresholds.maxObservations))
+        return PatternCopywriter.composeBatch(signals: topSignals)
+    }
+
+    // MARK: - Helpers
+
+    /// Picks the most frequently logged displayEmoji from matching entries (preserving custom emojis),
+    /// falling back to the category's default emoji.
+    private static func representativeEmoji(
+        from matchingEntries: [MoodEntry],
+        fallbackCategory: SpectrumMoodCategory
+    ) -> String {
+        guard !matchingEntries.isEmpty else { return fallbackCategory.emoji }
+        let sortedNewestFirst = matchingEntries.sorted { $0.date > $1.date }
+        var counts: [String: Int] = [:]
+        var latestDate: [String: Date] = [:]
+        for entry in sortedNewestFirst {
+            let emoji = entry.displayEmoji
+            counts[emoji, default: 0] += 1
+            if latestDate[emoji] == nil {
+                latestDate[emoji] = entry.date
+            }
+        }
+        let best = counts.max { lhs, rhs in
+            if lhs.value != rhs.value {
+                return lhs.value < rhs.value
+            }
+            return (latestDate[lhs.key] ?? .distantPast) < (latestDate[rhs.key] ?? .distantPast)
+        }
+        return best?.key ?? fallbackCategory.emoji
+    }
+
+    private static func dateBounds(for entries: [MoodEntry]) -> (start: Date?, end: Date?) {
+        guard let minDate = entries.map(\.date).min(),
+              let maxDate = entries.map(\.date).max() else {
+            return (nil, nil)
+        }
+        return (minDate, maxDate)
     }
 
     // MARK: - 1. Time of Day (Proportion-based across all 8 Spectrum categories)
-    private static func detectTimeOfDayPattern(
+    private static func detectTimeOfDaySignal(
         entries: [MoodEntry],
         calendar: Calendar,
         thresholds: MoodPatternThresholds
-    ) -> MoodPatternObservation? {
+    ) -> MoodPatternSignal? {
         let grouped = Dictionary(grouping: entries) { PatternTimeOfDay.from(date: $0.date, calendar: calendar) }
 
         let qualifiedSlots = PatternTimeOfDay.allCases.filter { slot in
@@ -254,7 +362,8 @@ enum MoodPatternsEngine {
             let lowTotal: Int
             let diff: Int
             let distinctDays: Int
-            let entries: [MoodEntry]
+            let matchingEntries: [MoodEntry]
+            let allSlotEntriesCount: Int
         }
 
         var best: Candidate?
@@ -264,17 +373,18 @@ enum MoodPatternsEngine {
                 for lowSlot in qualifiedSlots where highSlot != lowSlot {
                     let highList = grouped[highSlot] ?? []
                     let lowList = grouped[lowSlot] ?? []
-                    let highCount = highList.filter { $0.resolvedMood.spectrumCategory == category }.count
-                    let lowCount = lowList.filter { $0.resolvedMood.spectrumCategory == category }.count
-                    guard highCount > 0 else { continue }
+                    let highMatching = highList.filter { $0.resolvedMood.spectrumCategory == category }
+                    let highCount = highMatching.count
+                    guard highCount >= 2 else { continue }
 
+                    let highCategoryDistinctDays = Set(highMatching.map { calendar.startOfDay(for: $0.date) }).count
+                    guard highCategoryDistinctDays >= 2 else { continue }
+
+                    let lowCount = lowList.filter { $0.resolvedMood.spectrumCategory == category }.count
                     let highPct = Int(round((Double(highCount) / Double(highList.count)) * 100.0))
                     let lowPct = Int(round((Double(lowCount) / Double(lowList.count)) * 100.0))
                     let diff = highPct - lowPct
                     guard diff >= thresholds.minimumTimeSlotProportionDiff else { continue }
-
-                    let combined = (highList + lowList).sorted { $0.date > $1.date }
-                    let days = Set(combined.map { calendar.startOfDay(for: $0.date) }).count
 
                     let cand = Candidate(
                         category: category,
@@ -287,14 +397,15 @@ enum MoodPatternsEngine {
                         lowCount: lowCount,
                         lowTotal: lowList.count,
                         diff: diff,
-                        distinctDays: days,
-                        entries: combined
+                        distinctDays: highCategoryDistinctDays,
+                        matchingEntries: highMatching.sorted { $0.date > $1.date },
+                        allSlotEntriesCount: highList.count + lowList.count
                     )
 
                     if let currentBest = best {
                         if cand.diff != currentBest.diff {
                             if cand.diff > currentBest.diff { best = cand }
-                        } else if cand.entries.count > currentBest.entries.count {
+                        } else if cand.allSlotEntriesCount > currentBest.allSlotEntriesCount {
                             best = cand
                         }
                     } else {
@@ -306,55 +417,46 @@ enum MoodPatternsEngine {
 
         guard let win = best else { return nil }
 
-        let message = L10n.format(
-            "%@ appeared in %lld%% of your %@ check-ins, compared with %lld%% in the %@.",
-            win.category.displayName,
-            win.highPct,
-            win.highSlot.lowercaseName,
-            win.lowPct,
-            win.lowSlot.lowercaseName
-        )
-        let coverageScore = min(20.0, Double(win.entries.count))
+        let bounds = dateBounds(for: win.matchingEntries)
+        let coverageScore = min(20.0, Double(win.allSlotEntriesCount))
         let dayScore = Double(win.distinctDays) * 3.0
         let diffScore = Double(win.diff)
 
-        return MoodPatternObservation(
+        return MoodPatternSignal(
             id: "time-\(win.category.rawValue)-\(win.highSlot.rawValue)-\(win.lowSlot.rawValue)",
             type: .timeOfDay,
-            title: L10n.format("%@ vs %@", win.highSlot.displayName, win.lowSlot.displayName),
-            message: message,
+            payload: .timeOfDay(
+                category: win.category,
+                highSlot: win.highSlot,
+                lowSlot: win.lowSlot,
+                highCount: win.highCount,
+                highTotal: win.highTotal,
+                highPct: win.highPct,
+                lowCount: win.lowCount,
+                lowTotal: win.lowTotal,
+                lowPct: win.lowPct,
+                distinctDays: win.distinctDays
+            ),
             accentCategory: win.category,
-            iconEmoji: win.category.emoji,
-            supportingEntries: win.entries,
+            iconEmoji: representativeEmoji(from: win.matchingEntries, fallbackCategory: win.category),
+            supportingEntries: win.matchingEntries,
             distinctDaysCount: win.distinctDays,
-            metrics: [
-                MoodPatternMetricRow(
-                    label: L10n.format("%@ (%@)", win.highSlot.displayName, win.highSlot.boundaryDescription),
-                    value: L10n.format("%lld of %lld (%lld%%)", win.highCount, win.highTotal, win.highPct),
-                    category: win.category
-                ),
-                MoodPatternMetricRow(
-                    label: L10n.format("%@ (%@)", win.lowSlot.displayName, win.lowSlot.boundaryDescription),
-                    value: L10n.format("%lld of %lld (%lld%%)", win.lowCount, win.lowTotal, win.lowPct),
-                    category: nil
-                )
-            ],
-            footnote: L10n.string("Based on local time-of-day proportions rather than raw check-in counts."),
+            dateRangeStart: bounds.start,
+            dateRangeEnd: bounds.end,
             priorityScore: diffScore + dayScore + coverageScore
         )
     }
 
-    // MARK: - 2. Day of Week (Requires repeated weekdays)
-    private static func detectDayOfWeekPattern(
+    // MARK: - 2. Day of Week (Requires repeated weekdays & multi-day matching category)
+    private static func detectDayOfWeekSignal(
         entries: [MoodEntry],
         calendar: Calendar,
         thresholds: MoodPatternThresholds
-    ) -> MoodPatternObservation? {
-        // Calendar weekday: 1 = Sunday ... 7 = Saturday
+    ) -> MoodPatternSignal? {
         let grouped = Dictionary(grouping: entries) { calendar.component(.weekday, from: $0.date) }
         var localizedCalendar = calendar
         localizedCalendar.locale = AppLanguage.currentLocale
-        let weekdayNames = localizedCalendar.weekdaySymbols // Sunday-indexed (0...6)
+        let weekdayNames = localizedCalendar.weekdaySymbols
 
         struct Candidate {
             let weekday: Int
@@ -368,7 +470,7 @@ enum MoodPatternsEngine {
             let otherTotal: Int
             let repeatedDays: Int
             let diff: Int
-            let entries: [MoodEntry]
+            let matchingEntries: [MoodEntry]
         }
 
         var best: Candidate?
@@ -386,10 +488,14 @@ enum MoodPatternsEngine {
             let name = weekdayNames[(weekday - 1) % weekdayNames.count]
 
             for category in SpectrumMoodCategory.allCases {
-                let targetCount = targetEntries.filter { $0.resolvedMood.spectrumCategory == category }.count
-                guard targetCount > 0 else { continue }
-                let otherCount = otherEntries.filter { $0.resolvedMood.spectrumCategory == category }.count
+                let targetMatching = targetEntries.filter { $0.resolvedMood.spectrumCategory == category }
+                let targetCount = targetMatching.count
+                guard targetCount >= 2 else { continue }
 
+                let targetCategoryDistinctDays = Set(targetMatching.map { calendar.startOfDay(for: $0.date) }).count
+                guard targetCategoryDistinctDays >= 2 else { continue }
+
+                let otherCount = otherEntries.filter { $0.resolvedMood.spectrumCategory == category }.count
                 let pct = Int(round((Double(targetCount) / Double(targetEntries.count)) * 100.0))
                 let otherPct = Int(round((Double(otherCount) / Double(otherEntries.count)) * 100.0))
                 let diff = pct - otherPct
@@ -405,9 +511,9 @@ enum MoodPatternsEngine {
                     total: targetEntries.count,
                     otherCount: otherCount,
                     otherTotal: otherEntries.count,
-                    repeatedDays: repeatedDates,
+                    repeatedDays: targetCategoryDistinctDays,
                     diff: diff,
-                    entries: targetEntries.sorted { $0.date > $1.date }
+                    matchingEntries: targetMatching.sorted { $0.date > $1.date }
                 )
 
                 if let currentBest = best {
@@ -423,56 +529,51 @@ enum MoodPatternsEngine {
         }
 
         guard let win = best else { return nil }
+        let bounds = dateBounds(for: win.matchingEntries)
 
-        let message = L10n.format(
-            "%@ appeared in %lld%% of your %@ check-ins, compared with %lld%% on other days.",
-            win.category.displayName,
-            win.pct,
-            win.weekdayName,
-            win.otherPct
-        )
-
-        return MoodPatternObservation(
+        return MoodPatternSignal(
             id: "weekday-\(win.weekday)-\(win.category.rawValue)",
             type: .dayOfWeek,
-            title: L10n.format("%@ Pattern", win.weekdayName),
-            message: message,
+            payload: .dayOfWeek(
+                category: win.category,
+                weekday: win.weekday,
+                weekdayName: win.weekdayName,
+                targetCount: win.count,
+                targetTotal: win.total,
+                targetPct: win.pct,
+                otherCount: win.otherCount,
+                otherTotal: win.otherTotal,
+                otherPct: win.otherPct,
+                repeatedDays: win.repeatedDays
+            ),
             accentCategory: win.category,
-            iconEmoji: win.category.emoji,
-            supportingEntries: win.entries,
+            iconEmoji: representativeEmoji(from: win.matchingEntries, fallbackCategory: win.category),
+            supportingEntries: win.matchingEntries,
             distinctDaysCount: win.repeatedDays,
-            metrics: [
-                MoodPatternMetricRow(
-                    label: L10n.format("%@ (%lld days)", win.weekdayName, win.repeatedDays),
-                    value: L10n.format("%lld of %lld (%lld%%)", win.count, win.total, win.pct),
-                    category: win.category
-                ),
-                MoodPatternMetricRow(
-                    label: L10n.string("Other days"),
-                    value: L10n.format("%lld of %lld (%lld%%)", win.otherCount, win.otherTotal, win.otherPct),
-                    category: nil
-                )
-            ],
-            footnote: L10n.format("Only reported after repeated %@ check-ins across multiple weeks.", win.weekdayName),
+            dateRangeStart: bounds.start,
+            dateRangeEnd: bounds.end,
             priorityScore: Double(win.diff) + Double(win.repeatedDays) * 4.0 + min(15.0, Double(win.total))
         )
     }
 
-    // MARK: - 3. Changes Compared with Previous Period (Zero-baseline safe)
-    private static func detectPeriodChangePattern(
+    // MARK: - 3. Changes Compared with Previous Period (Sparse-baseline safe)
+    private static func detectPeriodChangeSignal(
         currentEntries: [MoodEntry],
         previousEntries: [MoodEntry],
         calendar: Calendar,
         thresholds: MoodPatternThresholds
-    ) -> MoodPatternObservation? {
-        // Suppress if either period lacks a meaningful baseline
+    ) -> MoodPatternSignal? {
         guard currentEntries.count >= thresholds.minimumPeriodChangeEntries,
-              previousEntries.count >= thresholds.minimumPeriodChangeEntries else {
+              previousEntries.count >= max(8, thresholds.minimumPeriodChangeEntries) else {
             return nil
         }
 
         let currentDays = Set(currentEntries.map { calendar.startOfDay(for: $0.date) }).count
-        guard currentDays >= thresholds.minimumPeriodChangeDistinctDays else { return nil }
+        let previousDays = Set(previousEntries.map { calendar.startOfDay(for: $0.date) }).count
+        guard currentDays >= max(3, thresholds.minimumPeriodChangeDistinctDays),
+              previousDays >= 3 else {
+            return nil
+        }
 
         struct Candidate {
             let category: SpectrumMoodCategory
@@ -482,20 +583,28 @@ enum MoodPatternsEngine {
             let previousCount: Int
             let absDiff: Int
             let isIncrease: Bool
+            let matchingEntries: [MoodEntry]
         }
 
         var best: Candidate?
 
         for category in SpectrumMoodCategory.allCases {
-            let curCount = currentEntries.filter { $0.resolvedMood.spectrumCategory == category }.count
-            let prevCount = previousEntries.filter { $0.resolvedMood.spectrumCategory == category }.count
-            // Require non-zero appearance in at least one and avoid misleading zero-to-tiny jumps
-            guard curCount > 0 || prevCount > 0 else { continue }
+            let curMatching = currentEntries.filter { $0.resolvedMood.spectrumCategory == category }
+            let prevMatching = previousEntries.filter { $0.resolvedMood.spectrumCategory == category }
+            let curCount = curMatching.count
+            let prevCount = prevMatching.count
+
+            guard max(curCount, prevCount) >= 3 else { continue }
+            if prevCount == 0 && (previousEntries.count < 10 || previousDays < 4) {
+                continue
+            }
 
             let curPct = Int(round((Double(curCount) / Double(currentEntries.count)) * 100.0))
             let prevPct = Int(round((Double(prevCount) / Double(previousEntries.count)) * 100.0))
             let absDiff = abs(curPct - prevPct)
             guard absDiff >= thresholds.minimumPeriodChangePercentPointDiff else { continue }
+
+            let supporting = (curCount > 0 ? curMatching : prevMatching).sorted { $0.date > $1.date }
 
             let cand = Candidate(
                 category: category,
@@ -504,7 +613,8 @@ enum MoodPatternsEngine {
                 currentCount: curCount,
                 previousCount: prevCount,
                 absDiff: absDiff,
-                isIncrease: curPct > prevPct
+                isIncrease: curPct > prevPct,
+                matchingEntries: supporting
             )
 
             if let currentBest = best {
@@ -515,57 +625,39 @@ enum MoodPatternsEngine {
         }
 
         guard let win = best else { return nil }
+        let bounds = dateBounds(for: currentEntries)
 
-        let message: String
-        if win.isIncrease {
-            message = L10n.format(
-                "%@ appeared more frequently in your check-ins than during the previous period (%lld%% vs %lld%%).",
-                win.category.displayName,
-                win.currentPct,
-                win.previousPct
-            )
-        } else {
-            message = L10n.format(
-                "%@ appeared less frequently in your check-ins than during the previous period (%lld%% vs %lld%%).",
-                win.category.displayName,
-                win.currentPct,
-                win.previousPct
-            )
-        }
-
-        return MoodPatternObservation(
-            id: "period-\(win.category.rawValue)",
+        return MoodPatternSignal(
+            id: "period-\(win.category.rawValue)-\(win.isIncrease ? "up" : "down")",
             type: .periodChange,
-            title: L10n.string("Compared with Previous Period"),
-            message: message,
+            payload: .periodChange(
+                category: win.category,
+                currentCount: win.currentCount,
+                currentTotal: currentEntries.count,
+                currentPct: win.currentPct,
+                previousCount: win.previousCount,
+                previousTotal: previousEntries.count,
+                previousPct: win.previousPct,
+                isIncrease: win.isIncrease,
+                distinctDays: currentDays
+            ),
             accentCategory: win.category,
-            iconEmoji: win.category.emoji,
-            supportingEntries: currentEntries.sorted { $0.date > $1.date },
+            iconEmoji: representativeEmoji(from: win.matchingEntries, fallbackCategory: win.category),
+            supportingEntries: win.matchingEntries,
             distinctDaysCount: currentDays,
-            metrics: [
-                MoodPatternMetricRow(
-                    label: L10n.string("Current period"),
-                    value: L10n.format("%lld of %lld (%lld%%)", win.currentCount, currentEntries.count, win.currentPct),
-                    category: win.category
-                ),
-                MoodPatternMetricRow(
-                    label: L10n.string("Previous period"),
-                    value: L10n.format("%lld of %lld (%lld%%)", win.previousCount, previousEntries.count, win.previousPct),
-                    category: nil
-                )
-            ],
-            footnote: L10n.string("Compares equivalent calendar intervals using percentage-point differences."),
+            dateRangeStart: bounds.start,
+            dateRangeEnd: bounds.end,
             priorityScore: Double(win.absDiff) + Double(currentDays) * 2.5 + 8.0
         )
     }
 
     // MARK: - 4. Emotional Variety
-    private static func detectEmotionalVarietyPattern(
+    private static func detectEmotionalVarietySignal(
         entries: [MoodEntry],
         range: AnalyticsDateRange,
         calendar: Calendar,
         thresholds: MoodPatternThresholds
-    ) -> MoodPatternObservation? {
+    ) -> MoodPatternSignal? {
         guard entries.count >= thresholds.minimumVarietyEntries else { return nil }
         let distinctDays = Set(entries.map { calendar.startOfDay(for: $0.date) }).count
         guard distinctDays >= thresholds.minimumVarietyDistinctDays else { return nil }
@@ -574,48 +666,42 @@ enum MoodPatternsEngine {
         let ordered = SpectrumMoodCategory.allCases.filter { uniqueCategories.contains($0) }
         guard !ordered.isEmpty else { return nil }
 
-        let message: String
-        if range == .sevenDays {
-            message = ordered.count == 1
-                ? L10n.format("You logged %lld emotion this week.", ordered.count)
-                : L10n.format("You logged %lld different emotions this week.", ordered.count)
-        } else {
-            message = ordered.count == 1
-                ? L10n.format("You logged %lld emotion in this period.", ordered.count)
-                : L10n.format("You logged %lld different emotions in this period.", ordered.count)
+        let categoryCounts = ordered.map { cat in
+            (category: cat, count: entries.filter { $0.resolvedMood.spectrumCategory == cat }.count)
         }
+        let sortedEntries = entries.sorted { $0.date > $1.date }
+        let bounds = dateBounds(for: sortedEntries)
 
-        let metrics = ordered.map { cat in
-            let count = entries.filter { $0.resolvedMood.spectrumCategory == cat }.count
-            return MoodPatternMetricRow(
-                label: cat.displayName,
-                value: count == 1 ? L10n.string("1 check-in") : L10n.format("%lld check-ins", count),
-                category: cat
-            )
-        }
+        let dominantCategory = categoryCounts.max(by: { $0.count < $1.count })?.category ?? ordered[0]
+        let dominantEntries = sortedEntries.filter { $0.resolvedMood.spectrumCategory == dominantCategory }
 
-        return MoodPatternObservation(
+        return MoodPatternSignal(
             id: "variety-\(range.rawValue)-\(ordered.count)",
             type: .emotionalVariety,
-            title: L10n.string("Emotional Variety"),
-            message: message,
+            payload: .emotionalVariety(
+                categories: ordered,
+                categoryCounts: categoryCounts,
+                totalEntries: entries.count,
+                distinctDays: distinctDays,
+                range: range
+            ),
             accentCategory: nil,
-            iconEmoji: ordered.first?.emoji,
-            supportingEntries: entries.sorted { $0.date > $1.date },
+            iconEmoji: representativeEmoji(from: dominantEntries, fallbackCategory: dominantCategory),
+            supportingEntries: sortedEntries,
             distinctDaysCount: distinctDays,
-            metrics: metrics,
-            footnote: nil,
+            dateRangeStart: bounds.start,
+            dateRangeEnd: bounds.end,
             priorityScore: 22.0 + Double(ordered.count) * 2.0 + Double(distinctDays) * 1.5
         )
     }
 
     // MARK: - 5. Repeated Activity & Mood Associations (Non-duplicating Mood Connections)
-    private static func detectActivityAssociationPattern(
+    private static func detectActivityAssociationSignal(
         entries: [MoodEntry],
         calendar: Calendar,
         excludedTags: Set<MoodTag>,
         thresholds: MoodPatternThresholds
-    ) -> MoodPatternObservation? {
+    ) -> MoodPatternSignal? {
         struct Candidate {
             let tag: MoodTag
             let category: SpectrumMoodCategory
@@ -623,31 +709,33 @@ enum MoodPatternsEngine {
             let total: Int
             let pct: Int
             let distinctDays: Int
-            let entries: [MoodEntry]
+            let matchingEntries: [MoodEntry]
         }
 
         var best: Candidate?
 
         for tag in MoodTag.allCases where !excludedTags.contains(tag) {
-            let matching = entries.filter { $0.tags.contains(tag) }
-            guard matching.count >= thresholds.minimumActivityPatternEntries else { continue }
+            let matchingTagEntries = entries.filter { $0.tags.contains(tag) }
+            guard matchingTagEntries.count >= thresholds.minimumActivityPatternEntries else { continue }
 
-            let distinctDays = Set(matching.map { calendar.startOfDay(for: $0.date) }).count
-            guard distinctDays >= thresholds.minimumActivityPatternDistinctDays else { continue }
+            let tagDistinctDays = Set(matchingTagEntries.map { calendar.startOfDay(for: $0.date) }).count
+            guard tagDistinctDays >= thresholds.minimumActivityPatternDistinctDays else { continue }
 
             for category in SpectrumMoodCategory.allCases {
-                let catCount = matching.filter { $0.resolvedMood.spectrumCategory == category }.count
-                let pct = Int(round((Double(catCount) / Double(matching.count)) * 100.0))
-                guard catCount >= 3, pct >= 50 else { continue }
+                let catMatching = matchingTagEntries.filter { $0.resolvedMood.spectrumCategory == category }
+                let catCount = catMatching.count
+                let catDistinctDays = Set(catMatching.map { calendar.startOfDay(for: $0.date) }).count
+                let pct = Int(round((Double(catCount) / Double(matchingTagEntries.count)) * 100.0))
+                guard catCount >= 3, catDistinctDays >= 2, pct >= 50 else { continue }
 
                 let cand = Candidate(
                     tag: tag,
                     category: category,
                     count: catCount,
-                    total: matching.count,
+                    total: matchingTagEntries.count,
                     pct: pct,
-                    distinctDays: distinctDays,
-                    entries: matching.sorted { $0.date > $1.date }
+                    distinctDays: catDistinctDays,
+                    matchingEntries: catMatching.sorted { $0.date > $1.date }
                 )
 
                 if let currentBest = best {
@@ -663,33 +751,25 @@ enum MoodPatternsEngine {
         }
 
         guard let win = best else { return nil }
+        let bounds = dateBounds(for: win.matchingEntries)
 
-        let message = L10n.format(
-            "%@ was logged with %@ in %lld of %lld check-ins across %lld days.",
-            win.tag.name,
-            win.category.displayName,
-            win.count,
-            win.total,
-            win.distinctDays
-        )
-
-        return MoodPatternObservation(
+        return MoodPatternSignal(
             id: "activity-\(win.tag.rawValue)-\(win.category.rawValue)",
             type: .activityAssociation,
-            title: L10n.format("%@ & %@", win.tag.name, win.category.displayName),
-            message: message,
+            payload: .activityAssociation(
+                tag: win.tag,
+                category: win.category,
+                count: win.count,
+                total: win.total,
+                pct: win.pct,
+                distinctDays: win.distinctDays
+            ),
             accentCategory: win.category,
-            iconEmoji: win.category.emoji,
-            supportingEntries: win.entries,
+            iconEmoji: representativeEmoji(from: win.matchingEntries, fallbackCategory: win.category),
+            supportingEntries: win.matchingEntries,
             distinctDaysCount: win.distinctDays,
-            metrics: [
-                MoodPatternMetricRow(
-                    label: L10n.format("%@ check-ins", win.tag.name),
-                    value: L10n.format("%lld of %lld (%lld%%)", win.count, win.total, win.pct),
-                    category: win.category
-                )
-            ],
-            footnote: L10n.string("Complementary tag pattern not shown in your top Mood Connections."),
+            dateRangeStart: bounds.start,
+            dateRangeEnd: bounds.end,
             priorityScore: Double(win.pct) * 0.4 + Double(win.distinctDays) * 3.0
         )
     }

@@ -139,7 +139,6 @@ struct InsightsView: View {
 
                             // 8. Your Weekly Story Access
                             let localWeeklyReport = WeeklyStoryEngine.build(allEntries: dataManager.entries)
-                            let validatedServerStory = WeeklyStoryEngine.validateBackendSummary(weeklyStory, against: localWeeklyReport)
                             Button(action: { showingWeeklyStory = true }) {
                                 InsightsSurfaceCard(isDark: isDarkMode) {
                                     VStack(alignment: .leading, spacing: 8) {
@@ -156,7 +155,7 @@ struct InsightsView: View {
                                                 .background(Capsule().fill(activeAccent))
                                         }
 
-                                        Text(validatedServerStory?.summary ?? localWeeklyReport.summarySubtitle)
+                                        Text(localWeeklyReport.summarySubtitle)
                                             .font(AppFont.caption())
                                             .foregroundColor(theme.textSecondary)
                                             .multilineTextAlignment(.leading)

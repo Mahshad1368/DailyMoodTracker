@@ -450,16 +450,16 @@
     "%lld check-ins": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Einträge"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld check-ins"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Einträge"
           }
         },
         "fa": {
@@ -1083,16 +1083,16 @@
     "1 check-in": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Eintrag"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "1 check-in"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Eintrag"
           }
         },
         "fa": {
@@ -7726,7 +7726,7 @@
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "دوره قبل"
+            "value": "بازهٔ قبل"
           }
         }
       }
@@ -7842,6 +7842,6532 @@
           "stringUnit": {
             "state": "translated",
             "value": "تحلیل‌های شما با هر بار ثبت حال‌وهوا رشد می‌کنند."
+          }
+        }
+      }
+    },
+    "Explore these moments": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore these moments"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Momente ansehen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرور این لحظه‌ها"
+          }
+        }
+      }
+    },
+    "View details": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View details"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details ansehen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جزئیات بیشتر"
+          }
+        }
+      }
+    },
+    "Date range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date range"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازهٔ زمانی"
+          }
+        }
+      }
+    },
+    "This period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This period"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Zeitraum"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این بازه"
+          }
+        }
+      }
+    },
+    "We're still getting to know each other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We're still getting to know each other"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wir lernen uns noch kennen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز داریم با هم آشنا می‌شیم"
+          }
+        }
+      }
+    },
+    "A few more check-ins across different days will help gentle patterns emerge naturally.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few more check-ins across different days will help gentle patterns emerge naturally."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit ein paar weiteren Einträgen an verschiedenen Tagen zeigen sich nach und nach erste Muster."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "با چند ثبت بیشتر در روزهای مختلف، الگوهای ملایم و واقعی کم‌کم خودشان را نشان می‌دهند."
+          }
+        }
+      }
+    },
+    "the morning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the morning"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "am Morgen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها"
+          }
+        }
+      }
+    },
+    "the afternoon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the afternoon"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "am Nachmittag"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها"
+          }
+        }
+      }
+    },
+    "the evening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the evening"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "am Abend"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها"
+          }
+        }
+      }
+    },
+    "the night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the night"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in der Nacht"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها"
+          }
+        }
+      }
+    },
+    "More uplifting days stood out lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More uplifting days stood out lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besonders schöne Momente stechen öfter hervor"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها لحظه‌های فوق‌العاده بیشتری داشتی"
+          }
+        }
+      }
+    },
+    "Brighter moments showed up more lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brighter moments showed up more lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freudige Momente haben zugenommen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها حال خوبت بیشتر دیده می‌شه"
+          }
+        }
+      }
+    },
+    "More calm settled in lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More calm settled in lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr ruhige Momente sind eingekehrt"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها آرامش بیشتری تجربه کردی"
+          }
+        }
+      }
+    },
+    "Steady, even days were more common": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady, even days were more common"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeglichene Tage überwogen zuletzt"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها حال‌وهوای متعادل‌تر بیشتر بوده"
+          }
+        }
+      }
+    },
+    "Heavier moments showed up more lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heavier moments showed up more lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerere Momente kamen zuletzt häufiger vor"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها لحظه‌های غمگین‌تر بیشتر بوده"
+          }
+        }
+      }
+    },
+    "Things felt more anxious lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Things felt more anxious lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In letzter Zeit war öfter Unruhe spürbar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها اضطراب بیشتر همراهت بوده"
+          }
+        }
+      }
+    },
+    "Anger has been showing up more lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anger has been showing up more lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wut war in letzter Zeit öfter da"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها بیشتر از عصبانیت گفتی"
+          }
+        }
+      }
+    },
+    "You've been feeling more drained lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You've been feeling more drained lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müdigkeit hat sich zuletzt öfter gezeigt"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها بیشتر از خستگی نوشتی"
+          }
+        }
+      }
+    },
+    "Fewer peak moments stood out lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fewer peak moments stood out lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besondere Hochs waren zuletzt seltener"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها لحظه‌های اوج کمتری ثبت شده"
+          }
+        }
+      }
+    },
+    "Bright moments felt quieter lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bright moments felt quieter lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freudige Momente waren zuletzt ruhiger"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها لحظه‌های شاد کمتر از قبل بوده"
+          }
+        }
+      }
+    },
+    "Calm felt harder to reach lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm felt harder to reach lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhe war zuletzt seltener spürbar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها آرامش کمتر از قبل بوده"
+          }
+        }
+      }
+    },
+    "Fewer neutral, in-between days lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fewer neutral, in-between days lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neutrale Tage waren zuletzt seltener"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها حال‌وهوای خنثی کمتر بوده"
+          }
+        }
+      }
+    },
+    "Heavier moments eased up lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heavier moments eased up lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerere Momente sind zuletzt seltener geworden"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها لحظه‌های غمگین‌تر کمتر شده"
+          }
+        }
+      }
+    },
+    "Anxious moments eased up lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anxious moments eased up lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unruhige Momente haben nachgelassen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها اضطراب کمتر از قبل بوده"
+          }
+        }
+      }
+    },
+    "Fewer moments of anger lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fewer moments of anger lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wut ist zuletzt seltener geworden"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها کمتر از عصبانیت گفتی"
+          }
+        }
+      }
+    },
+    "Tiredness eased up a bit lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiredness eased up a bit lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müdigkeit hat etwas nachgelassen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها خستگی کمی کمتر شده"
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt amazing, more than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt amazing, more than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge fühlten sich großartig an – mehr als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با حس فوق‌العاده همراه بوده که از قبل بیشتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt happy, up from earlier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt happy, up from earlier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren von Freude geprägt – mehr als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با حال خوب و شادی همراه بوده که از قبل بیشتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins carried calm, more than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins carried calm, more than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge brachten Ruhe mit – mehr als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با آرامش همراه بوده که از قبل بیشتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt neutral, more than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt neutral, more than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren ausgeglichen – mehr als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت متعادل و خنثی بوده که از قبل بیشتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt sad, more than earlier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt sad, more than earlier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge fühlten sich traurig an – mehr als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با غم همراه بوده که نسبت به قبل بیشتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins carried anxiety, more than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins carried anxiety, more than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren unruhig – mehr als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با اضطراب همراه بوده که نسبت به قبل بیشتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins carried anger, more than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins carried anger, more than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren von Wut geprägt – mehr als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با عصبانیت همراه بوده که نسبت به قبل بیشتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt tired, more than earlier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt tired, more than earlier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren von Müdigkeit geprägt – mehr als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با خستگی همراه بوده که نسبت به قبل بیشتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt amazing, fewer than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt amazing, fewer than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren großartig – seltener als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت حس فوق‌العاده داشته که از قبل کمتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt happy, less than earlier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt happy, less than earlier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren fröhlich – weniger als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با شادی همراه بوده که از قبل کمتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt calm, less than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt calm, less than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren ruhig – weniger als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با آرامش همراه بوده که از قبل کمتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt neutral, less than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt neutral, less than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren neutral – weniger als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت خنثی بوده که از قبل کمتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt sad, down from earlier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt sad, down from earlier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren traurig – weniger als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با غم همراه بوده که از قبل کمتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins carried anxiety, down from earlier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins carried anxiety, down from earlier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren unruhig – weniger als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با اضطراب همراه بوده که از قبل کمتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins carried anger, down from earlier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins carried anger, down from earlier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren wütend – weniger als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با عصبانیت همراه بوده که از قبل کمتره."
+          }
+        }
+      }
+    },
+    "About %lld in 10 of your recent check-ins felt tired, down from earlier.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld in 10 of your recent check-ins felt tired, down from earlier."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 deiner letzten Einträge waren müde – weniger als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدود %lld تا از هر ۱۰ ثبت اخیرت با خستگی همراه بوده که از قبل کمتره."
+          }
+        }
+      }
+    },
+    "Something in your recent days seems to have sparked real energy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something in your recent days seems to have sparked real energy."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas in deinen letzten Tagen scheint dir spürbar Energie gegeben zu haben."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انگار اتفاقی در این روزها انرژی و ذوق تازه‌ای برایت آورده."
+          }
+        }
+      }
+    },
+    "A warmer rhythm has been weaving through your recent days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A warmer rhythm has been weaving through your recent days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein hellerer Rhythmus zieht sich durch deine letzten Tage."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک ریتم گرم‌تر و روشن‌تر در روزهای اخیرت جریان داشته."
+          }
+        }
+      }
+    },
+    "There has been more room for ease and steadiness lately.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There has been more room for ease and steadiness lately."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gab zuletzt mehr Raum für Gelassenheit und Ruhe."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها جای بیشتری برای آرامش و ثبات در روزهایت بوده."
+          }
+        }
+      }
+    },
+    "Your days have leaned toward a quieter, steady middle ground.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your days have leaned toward a quieter, steady middle ground."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Tage bewegten sich zuletzt in einer ruhigen Mitte."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزهای اخیرت بیشتر در یک تعادل آرام و بی‌هیاهو گذشته."
+          }
+        }
+      }
+    },
+    "It looks like you've been carrying a bit more weight than usual.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It looks like you've been carrying a bit more weight than usual."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wirkt, als hättest du zuletzt etwas mehr Schwere getragen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به نظر می‌رسه این روزها بار عاطفی بیشتری روی دوشت بوده."
+          }
+        }
+      }
+    },
+    "Something may have been keeping your mind on edge lately.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something may have been keeping your mind on edge lately."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vielleicht hat dich etwas in letzter Zeit innerlich auf Trab gehalten."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاید چیزی این روزها ذهنت را بیشتر درگیر و نگران نگه داشته."
+          }
+        }
+      }
+    },
+    "Something may have been testing your patience lately.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something may have been testing your patience lately."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vielleicht hat dich zuletzt etwas besonders herausgefordert."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاید موضوعی این روزها بیشتر حوصله‌ات را سر برده."
+          }
+        }
+      }
+    },
+    "Your energy has been asking for a little more gentleness.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your energy has been asking for a little more gentleness."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Energie wünscht sich gerade etwas mehr Sanftheit."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انرژی‌ات این روزها بیشتر از قبل به استراحت و ملایمت نیاز داشته."
+          }
+        }
+      }
+    },
+    "Everyday rhythms may have been quieter than the previous stretch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyday rhythms may have been quieter than the previous stretch."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Alltag war vielleicht ruhiger als in der Zeit davor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ریتم این روزها نسبت به بازهٔ قبل کمی آرام‌تر و معمولی‌تر بوده."
+          }
+        }
+      }
+    },
+    "Your mood may have shifted toward quieter or more mixed tones.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your mood may have shifted toward quieter or more mixed tones."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Stimmung hat sich vielleicht in ruhigere Töne verschoben."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاید حال‌وهوایت این روزها بیشتر به سمت حس‌های آرام‌تر یا ترکیبی رفته."
+          }
+        }
+      }
+    },
+    "Things may have felt busier or less settled than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Things may have felt busier or less settled than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es war vielleicht etwas unruhiger oder voller als zuvor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاید این روزها شلوغ‌تر یا پرشتاب‌تر از قبل گذشته."
+          }
+        }
+      }
+    },
+    "Your recent days carried more noticeable emotional shifts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your recent days carried more noticeable emotional shifts."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine letzten Tage brachten deutlichere Stimmungswechsel mit."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در روزهای اخیرت فرازونشیب‌های احساسی واضح‌تری داشتی."
+          }
+        }
+      }
+    },
+    "There seems to be a little more breathing room than before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There seems to be a little more breathing room than before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es scheint wieder etwas mehr Luft zum Durchatmen zu geben."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انگار نسبت به قبل کمی فضای نفس کشیدن بیشتری پیدا شده."
+          }
+        }
+      }
+    },
+    "Things seem to have softened compared with the previous stretch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Things seem to have softened compared with the previous stretch."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Vergleich zu vorher wirkt vieles etwas ruhiger."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به نظر می‌رسه نسبت به بازهٔ قبل کمی آرام‌تر و سبک‌تر شده."
+          }
+        }
+      }
+    },
+    "Your patience seems to have had a little more space lately.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your patience seems to have had a little more space lately."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hattest zuletzt wieder etwas mehr inneren Spielraum."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها انگار صبر و حوصله‌ات فضای بیشتری داشته."
+          }
+        }
+      }
+    },
+    "Your energy seems to have lifted slightly compared with before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your energy seems to have lifted slightly compared with before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Energie wirkt im Vergleich zu vorher etwas leichter."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انگار توانت نسبت به بازهٔ قبل کمی بهتر شده."
+          }
+        }
+      }
+    },
+    "Mornings tend to feel brightest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornings tend to feel brightest"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens fühlt es sich oft am hellsten an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها بیشتر حال‌وهوای فوق‌العاده داشتی"
+          }
+        }
+      }
+    },
+    "Afternoons tend to feel brightest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoons tend to feel brightest"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachmittags fühlt es sich oft am hellsten an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها بیشتر حال‌وهوای فوق‌العاده داشتی"
+          }
+        }
+      }
+    },
+    "Evenings tend to feel brightest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evenings tend to feel brightest"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abends fühlt es sich oft am hellsten an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها بیشتر حال‌وهوای فوق‌العاده داشتی"
+          }
+        }
+      }
+    },
+    "Nights tend to feel brightest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights tend to feel brightest"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts fühlt es sich oft am hellsten an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها بیشتر حال‌وهوای فوق‌العاده داشتی"
+          }
+        }
+      }
+    },
+    "Mornings often feel lighter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornings often feel lighter"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens fühlt es sich oft leichter an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها بیشتر از حال خوبت گفتی"
+          }
+        }
+      }
+    },
+    "Afternoons often feel lighter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoons often feel lighter"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachmittags fühlt es sich oft leichter an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها بیشتر از حال خوبت گفتی"
+          }
+        }
+      }
+    },
+    "Evenings often feel lighter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evenings often feel lighter"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abends fühlt es sich oft leichter an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها بیشتر از حال خوبت گفتی"
+          }
+        }
+      }
+    },
+    "Nights often feel lighter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights often feel lighter"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts fühlt es sich oft leichter an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها بیشتر از حال خوبت گفتی"
+          }
+        }
+      }
+    },
+    "Mornings tend to bring more calm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornings tend to bring more calm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens kehrt bei dir öfter Ruhe ein"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها بیشتر از آرامش نوشتی"
+          }
+        }
+      }
+    },
+    "Afternoons tend to bring more calm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoons tend to bring more calm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachmittags kehrt bei dir öfter Ruhe ein"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها بیشتر از آرامش نوشتی"
+          }
+        }
+      }
+    },
+    "Evenings tend to bring more calm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evenings tend to bring more calm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abends kehrt bei dir öfter Ruhe ein"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها بیشتر از آرامش نوشتی"
+          }
+        }
+      }
+    },
+    "Nights tend to bring more calm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights tend to bring more calm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts kehrt bei dir öfter Ruhe ein"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها بیشتر از آرامش نوشتی"
+          }
+        }
+      }
+    },
+    "Mornings often feel steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornings often feel steady"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens fühlt es sich oft ausgeglichen an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها بیشتر متعادل و آرام بودی"
+          }
+        }
+      }
+    },
+    "Afternoons often feel steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoons often feel steady"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachmittags fühlt es sich oft ausgeglichen an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها بیشتر متعادل و آرام بودی"
+          }
+        }
+      }
+    },
+    "Evenings often feel steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evenings often feel steady"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abends fühlt es sich oft ausgeglichen an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها بیشتر متعادل و آرام بودی"
+          }
+        }
+      }
+    },
+    "Nights often feel steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights often feel steady"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts fühlt es sich oft ausgeglichen an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها بیشتر متعادل و آرام بودی"
+          }
+        }
+      }
+    },
+    "Mornings can feel heavier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornings can feel heavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens kann es sich schwerer anfühlen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها بیشتر از غم نوشتی"
+          }
+        }
+      }
+    },
+    "Afternoons can feel heavier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoons can feel heavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachmittags kann es sich schwerer anfühlen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها بیشتر از غم نوشتی"
+          }
+        }
+      }
+    },
+    "Evenings can feel heavier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evenings can feel heavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abends kann es sich schwerer anfühlen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها بیشتر از غم نوشتی"
+          }
+        }
+      }
+    },
+    "Nights can feel heavier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights can feel heavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts kann es sich schwerer anfühlen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها بیشتر از غم نوشتی"
+          }
+        }
+      }
+    },
+    "Mornings tend to feel more anxious": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornings tend to feel more anxious"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens ist öfter Unruhe spürbar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها بیشتر با اضطراب همراه بوده"
+          }
+        }
+      }
+    },
+    "Afternoons tend to feel more anxious": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoons tend to feel more anxious"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachmittags ist öfter Unruhe spürbar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها بیشتر با اضطراب همراه بوده"
+          }
+        }
+      }
+    },
+    "Evenings tend to feel more anxious": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evenings tend to feel more anxious"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abends ist öfter Unruhe spürbar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها بیشتر با اضطراب همراه بوده"
+          }
+        }
+      }
+    },
+    "Nights tend to feel more anxious": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights tend to feel more anxious"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts ist öfter Unruhe spürbar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها بیشتر با اضطراب همراه بوده"
+          }
+        }
+      }
+    },
+    "Frustration shows up more in the morning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frustration shows up more in the morning"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens zeigt sich öfter Frust"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها بیشتر از عصبانیت گفتی"
+          }
+        }
+      }
+    },
+    "Frustration shows up more in the afternoon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frustration shows up more in the afternoon"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachmittags zeigt sich öfter Frust"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها بیشتر از عصبانیت گفتی"
+          }
+        }
+      }
+    },
+    "Frustration shows up more in the evening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frustration shows up more in the evening"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abends zeigt sich öfter Frust"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها بیشتر از عصبانیت گفتی"
+          }
+        }
+      }
+    },
+    "Frustration shows up more at night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frustration shows up more at night"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts zeigt sich öfter Frust"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها بیشتر از عصبانیت گفتی"
+          }
+        }
+      }
+    },
+    "Mornings often feel low on energy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornings often feel low on energy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgens fehlt dir oft etwas Energie"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صبح‌ها بیشتر از خستگی نوشتی"
+          }
+        }
+      }
+    },
+    "Afternoons often feel low on energy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoons often feel low on energy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachmittags fehlt dir oft etwas Energie"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدازظهرها بیشتر از خستگی نوشتی"
+          }
+        }
+      }
+    },
+    "Evenings often feel low on energy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evenings often feel low on energy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abends fehlt dir oft etwas Energie"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصرها بیشتر از خستگی نوشتی"
+          }
+        }
+      }
+    },
+    "Nights often feel low on energy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights often feel low on energy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachts fehlt dir oft etwas Energie"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شب‌ها بیشتر از خستگی نوشتی"
+          }
+        }
+      }
+    },
+    "In %@, about %lld in 10 check-ins felt amazing — more than in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, about %lld in 10 check-ins felt amazing — more than in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 Einträgen %@ fühlten sich großartig an – häufiger als %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ حدود %lld تا از هر ۱۰ ثبتت حس فوق‌العاده داشته؛ بیشتر از %@."
+          }
+        }
+      }
+    },
+    "In %@, about %lld in 10 check-ins felt happy — more than in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, about %lld in 10 check-ins felt happy — more than in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 Einträgen %@ waren fröhlich – häufiger als %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ حدود %lld تا از هر ۱۰ ثبتت با شادی همراه بوده؛ بیشتر از %@."
+          }
+        }
+      }
+    },
+    "In %@, about %lld in 10 check-ins felt calm — more than in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, about %lld in 10 check-ins felt calm — more than in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 Einträgen %@ waren ruhig – häufiger als %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ حدود %lld تا از هر ۱۰ ثبتت با آرامش همراه بوده؛ بیشتر از %@."
+          }
+        }
+      }
+    },
+    "In %@, about %lld in 10 check-ins felt neutral — more than in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, about %lld in 10 check-ins felt neutral — more than in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 Einträgen %@ waren ausgeglichen – häufiger als %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ حدود %lld تا از هر ۱۰ ثبتت متعادل بوده؛ بیشتر از %@."
+          }
+        }
+      }
+    },
+    "In %@, about %lld in 10 check-ins felt sad — more than in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, about %lld in 10 check-ins felt sad — more than in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 Einträgen %@ fühlten sich traurig an – häufiger als %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ حدود %lld تا از هر ۱۰ ثبتت با غم همراه بوده؛ بیشتر از %@."
+          }
+        }
+      }
+    },
+    "In %@, about %lld in 10 check-ins felt anxious — more than in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, about %lld in 10 check-ins felt anxious — more than in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 Einträgen %@ waren unruhig – häufiger als %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ حدود %lld تا از هر ۱۰ ثبتت با اضطراب همراه بوده؛ بیشتر از %@."
+          }
+        }
+      }
+    },
+    "In %@, about %lld in 10 check-ins carried anger — more than in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, about %lld in 10 check-ins carried anger — more than in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 Einträgen %@ waren von Wut geprägt – häufiger als %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ حدود %lld تا از هر ۱۰ ثبتت با عصبانیت همراه بوده؛ بیشتر از %@."
+          }
+        }
+      }
+    },
+    "In %@, about %lld in 10 check-ins felt tired — more than in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@, about %lld in 10 check-ins felt tired — more than in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %lld von 10 Einträgen %@ waren müde – häufiger als %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ حدود %lld تا از هر ۱۰ ثبتت با خستگی همراه بوده؛ بیشتر از %@."
+          }
+        }
+      }
+    },
+    "This part of the day seems to give you a natural lift in %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This part of the day seems to give you a natural lift in %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Tageszeit scheint dir besonders gutzutun."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انگار در %@ راحت‌تر به این حالِ خوب می‌رسی."
+          }
+        }
+      }
+    },
+    "This part of your day often settles into a quiet, even pace.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This part of your day often settles into a quiet, even pace."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Tageszeit pendelt sich bei dir oft ruhig und gleichmäßig ein."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این بخش از روزت معمولاً ریتم آرام و یکنواختی دارد."
+          }
+        }
+      }
+    },
+    "Noticing when this feeling visits can make it easier to meet it gently.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noticing when this feeling visits can make it easier to meet it gently."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu merken, wann dieses Gefühl auftaucht, hilft dir, sanfter damit umzugehen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دیدنِ این که این حس بیشتر چه ساعتی سر می‌زنه، کمک می‌کنه با ملایمت بیشتری باهاش روبه‌رو بشی."
+          }
+        }
+      }
+    },
+    "%@s tend to feel especially bright": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@s tend to feel especially bright"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@tage fühlen sich oft besonders hell an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ها بیشتر حال‌وهوای فوق‌العاده داشتی"
+          }
+        }
+      }
+    },
+    "%@s often bring lighter moments": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@s often bring lighter moments"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@tage bringen oft leichtere Momente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ها بیشتر از حال خوبت گفتی"
+          }
+        }
+      }
+    },
+    "%@s tend to feel calmer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@s tend to feel calmer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@tage fühlen sich oft ruhiger an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ها بیشتر با آرامش همراه بوده"
+          }
+        }
+      }
+    },
+    "%@s often feel steady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@s often feel steady"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@tage fühlen sich oft ausgeglichen an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ها بیشتر متعادل و آرام بودی"
+          }
+        }
+      }
+    },
+    "%@s can feel a little heavier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@s can feel a little heavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@tage können sich etwas schwerer anfühlen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ها بیشتر از غم نوشتی"
+          }
+        }
+      }
+    },
+    "%@s tend to feel more tense": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@s tend to feel more tense"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@tage fühlen sich oft angespannter an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ها بیشتر با اضطراب همراه بوده"
+          }
+        }
+      }
+    },
+    "%@s carry more frustration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@s carry more frustration"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@tage bringen öfter Frust mit"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ها بیشتر از عصبانیت گفتی"
+          }
+        }
+      }
+    },
+    "%@s often feel more tiring": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@s often feel more tiring"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@tage fühlen sich oft ermüdender an"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ها بیشتر از خستگی نوشتی"
+          }
+        }
+      }
+    },
+    "On %@s, about %lld in 10 check-ins felt amazing compared with other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@s, about %lld in 10 check-ins felt amazing compared with other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %@tagen fühlten sich etwa %lld von 10 Einträgen großartig an – mehr als an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %@ها حدود %lld تا از هر ۱۰ ثبتت حس فوق‌العاده داشته؛ بیشتر از روزهای دیگر."
+          }
+        }
+      }
+    },
+    "On %@s, about %lld in 10 check-ins felt happy compared with other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@s, about %lld in 10 check-ins felt happy compared with other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %@tagen waren etwa %lld von 10 Einträgen fröhlich – mehr als an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %@ها حدود %lld تا از هر ۱۰ ثبتت با شادی همراه بوده؛ بیشتر از روزهای دیگر."
+          }
+        }
+      }
+    },
+    "On %@s, about %lld in 10 check-ins felt calm compared with other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@s, about %lld in 10 check-ins felt calm compared with other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %@tagen waren etwa %lld von 10 Einträgen ruhig – mehr als an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %@ها حدود %lld تا از هر ۱۰ ثبتت با آرامش همراه بوده؛ بیشتر از روزهای دیگر."
+          }
+        }
+      }
+    },
+    "On %@s, about %lld in 10 check-ins felt neutral compared with other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@s, about %lld in 10 check-ins felt neutral compared with other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %@tagen waren etwa %lld von 10 Einträgen ausgeglichen – mehr als an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %@ها حدود %lld تا از هر ۱۰ ثبتت متعادل بوده؛ بیشتر از روزهای دیگر."
+          }
+        }
+      }
+    },
+    "On %@s, about %lld in 10 check-ins felt sad compared with other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@s, about %lld in 10 check-ins felt sad compared with other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %@tagen fühlten sich etwa %lld von 10 Einträgen traurig an – mehr als an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %@ها حدود %lld تا از هر ۱۰ ثبتت با غم همراه بوده؛ بیشتر از روزهای دیگر."
+          }
+        }
+      }
+    },
+    "On %@s, about %lld in 10 check-ins felt anxious compared with other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@s, about %lld in 10 check-ins felt anxious compared with other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %@tagen waren etwa %lld von 10 Einträgen unruhig – mehr als an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %@ها حدود %lld تا از هر ۱۰ ثبتت با اضطراب همراه بوده؛ بیشتر از روزهای دیگر."
+          }
+        }
+      }
+    },
+    "On %@s, about %lld in 10 check-ins carried anger compared with other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@s, about %lld in 10 check-ins carried anger compared with other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %@tagen waren etwa %lld von 10 Einträgen von Wut geprägt – mehr als an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %@ها حدود %lld تا از هر ۱۰ ثبتت با عصبانیت همراه بوده؛ بیشتر از روزهای دیگر."
+          }
+        }
+      }
+    },
+    "On %@s, about %lld in 10 check-ins felt tired compared with other days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %@s, about %lld in 10 check-ins felt tired compared with other days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An %@tagen waren etwa %lld von 10 Einträgen müde – mehr als an anderen Tagen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %@ها حدود %lld تا از هر ۱۰ ثبتت با خستگی همراه بوده؛ بیشتر از روزهای دیگر."
+          }
+        }
+      }
+    },
+    "The rhythm of that day seems to support this feeling.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rhythm of that day seems to support this feeling."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rhythmus dieses Tages scheint dieses Gefühl zu unterstützen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ریتم این روز انگار از این حال‌وهوا پشتیبانی می‌کنه."
+          }
+        }
+      }
+    },
+    "That day tends to hold an even, unhurried tone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That day tends to hold an even, unhurried tone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Tag hat oft einen ruhigen, unaufgeregten Klang."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روز معمولاً حال‌وهوای آرام و بی‌شتابی داره."
+          }
+        }
+      }
+    },
+    "Knowing this rhythm can help you leave a little extra care for that day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knowing this rhythm can help you leave a little extra care for that day."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Muster zu kennen hilft dir, an diesem Tag besonders gut auf dich zu achten."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شناختن این ریتم کمک می‌کنه برای این روز کمی مراقبت بیشتری برای خودت کنار بذاری."
+          }
+        }
+      }
+    },
+    "A steady focus on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A steady focus on %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein ruhiger Fokus auf %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک حس غالب در این روزها: %@"
+          }
+        }
+      }
+    },
+    "Your check-ins this week stayed close to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your check-ins this week stayed close to %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Einträge dieser Woche blieben nah bei %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثبت‌های این هفته‌ات بیشتر نزدیک به حس %@ بود."
+          }
+        }
+      }
+    },
+    "Your check-ins in this period stayed close to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your check-ins in this period stayed close to %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Einträge in diesem Zeitraum blieben nah bei %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثبت‌هایت در این بازه بیشتر نزدیک به حس %@ بود."
+          }
+        }
+      }
+    },
+    "Staying in one emotional tone can be a quiet sign of what has been most present.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staying in one emotional tone can be a quiet sign of what has been most present."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In einer Stimmungslage zu bleiben zeigt oft, was gerade am stärksten da ist."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ماندن در یک حال‌وهوای مشخص نشان می‌دهد چه حسی این روزها پررنگ‌تر بوده."
+          }
+        }
+      }
+    },
+    "%lld emotional tones stood out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld emotional tones stood out"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Stimmungen stachen hervor"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld حال‌وهوای مختلف تجربه شد"
+          }
+        }
+      }
+    },
+    "You moved between %lld distinct feelings across %lld days this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You moved between %lld distinct feelings across %lld days this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast dich diese Woche an %lld Tagen zwischen %lld Gefühlen bewegt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته در %lld روز بین %lld احساس مختلف جابه‌جا شدی."
+          }
+        }
+      }
+    },
+    "You moved between %lld distinct feelings across %lld days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You moved between %lld distinct feelings across %lld days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast dich an %lld Tagen zwischen %lld verschiedenen Gefühlen bewegt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %lld روز بین %lld احساس مختلف جابه‌جا شدی."
+          }
+        }
+      }
+    },
+    "A few familiar feelings kept returning as your days unfolded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few familiar feelings kept returning as your days unfolded."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein paar vertraute Gefühle kehrten im Lauf der Tage immer wieder zurück."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چند حس آشنا در طول روزهایت مدام تکرار می‌شدند."
+          }
+        }
+      }
+    },
+    "A rich mix of %lld feelings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rich mix of %lld feelings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine bunte Mischung aus %lld Gefühlen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترکیبی رنگارنگ از %lld احساس"
+          }
+        }
+      }
+    },
+    "You noticed %lld different emotions across %lld days this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You noticed %lld different emotions across %lld days this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diese Woche an %lld Tagen %lld verschiedene Gefühle wahrgenommen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته در %lld روز، %lld احساس متفاوت را تجربه و ثبت کردی."
+          }
+        }
+      }
+    },
+    "You noticed %lld different emotions across %lld days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You noticed %lld different emotions across %lld days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast an %lld Tagen %lld verschiedene Gefühle wahrgenommen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %lld روز، %lld احساس متفاوت را تجربه و ثبت کردی."
+          }
+        }
+      }
+    },
+    "Giving each shift a name helps you see the full texture of your days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giving each shift a name helps you see the full texture of your days."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Veränderung einen Namen zu geben zeigt dir die ganze Vielfalt deiner Tage."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام‌گذاری هر تغییر کمک می‌کنه تصویر کامل‌تری از روزهایت ببینی."
+          }
+        }
+      }
+    },
+    "%@ often paired with feeling amazing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ often paired with feeling amazing"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ging oft mit einem großartigen Gefühl einher"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» اغلب با حس فوق‌العاده همراه بوده"
+          }
+        }
+      }
+    },
+    "%@ often paired with happiness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ often paired with happiness"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ging oft mit Freude einher"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» اغلب با حال خوب و شادی همراه بوده"
+          }
+        }
+      }
+    },
+    "%@ often went hand in hand with calm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ often went hand in hand with calm"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ging oft mit Ruhe einher"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» اغلب با آرامش همراه بوده"
+          }
+        }
+      }
+    },
+    "%@ often paired with a steady mood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ often paired with a steady mood"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ging oft mit Ausgeglichenheit einher"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» اغلب با حال متعادل همراه بوده"
+          }
+        }
+      }
+    },
+    "%@ showed up alongside sadness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ showed up alongside sadness"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tauchte oft zusammen mit Traurigkeit auf"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» بیشتر کنار غم دیده شده"
+          }
+        }
+      }
+    },
+    "%@ showed up alongside anxiety": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ showed up alongside anxiety"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tauchte oft zusammen mit Unruhe auf"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» بیشتر کنار اضطراب دیده شده"
+          }
+        }
+      }
+    },
+    "%@ showed up alongside frustration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ showed up alongside frustration"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tauchte oft zusammen mit Frust auf"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» بیشتر کنار عصبانیت دیده شده"
+          }
+        }
+      }
+    },
+    "%@ often paired with feeling tired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ often paired with feeling tired"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ging oft mit Müdigkeit einher"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» اغلب با خستگی همراه بوده"
+          }
+        }
+      }
+    },
+    "When you tagged %@, %lld of %lld check-ins across %lld days felt amazing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tagged %@, %lld of %lld check-ins across %lld days felt amazing."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „%@“ fühlten sich %lld von %lld Einträgen an %lld Tagen großartig an."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی «%@» را ثبت کردی، %lld از %lld بار در %lld روز حس فوق‌العاده داشتی."
+          }
+        }
+      }
+    },
+    "When you tagged %@, %lld of %lld check-ins across %lld days felt happy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tagged %@, %lld of %lld check-ins across %lld days felt happy."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „%@“ waren %lld von %lld Einträgen an %lld Tagen fröhlich."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی «%@» را ثبت کردی، %lld از %lld بار در %lld روز حال خوب داشتی."
+          }
+        }
+      }
+    },
+    "When you tagged %@, %lld of %lld check-ins across %lld days felt calm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tagged %@, %lld of %lld check-ins across %lld days felt calm."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „%@“ waren %lld von %lld Einträgen an %lld Tagen ruhig."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی «%@» را ثبت کردی، %lld از %lld بار در %lld روز آرامش داشتی."
+          }
+        }
+      }
+    },
+    "When you tagged %@, %lld of %lld check-ins across %lld days felt neutral.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tagged %@, %lld of %lld check-ins across %lld days felt neutral."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „%@“ waren %lld von %lld Einträgen an %lld Tagen neutral."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی «%@» را ثبت کردی، %lld از %lld بار در %lld روز متعادل بودی."
+          }
+        }
+      }
+    },
+    "When you tagged %@, %lld of %lld check-ins across %lld days felt sad.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tagged %@, %lld of %lld check-ins across %lld days felt sad."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „%@“ waren %lld von %lld Einträgen an %lld Tagen traurig."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی «%@» را ثبت کردی، %lld از %lld بار در %lld روز غمگین بودی."
+          }
+        }
+      }
+    },
+    "When you tagged %@, %lld of %lld check-ins across %lld days felt anxious.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tagged %@, %lld of %lld check-ins across %lld days felt anxious."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „%@“ waren %lld von %lld Einträgen an %lld Tagen unruhig."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی «%@» را ثبت کردی، %lld از %lld بار در %lld روز مضطرب بودی."
+          }
+        }
+      }
+    },
+    "When you tagged %@, %lld of %lld check-ins across %lld days carried anger.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tagged %@, %lld of %lld check-ins across %lld days carried anger."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „%@“ waren %lld von %lld Einträgen an %lld Tagen von Wut geprägt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی «%@» را ثبت کردی، %lld از %lld بار در %lld روز عصبانیت داشتی."
+          }
+        }
+      }
+    },
+    "When you tagged %@, %lld of %lld check-ins across %lld days felt tired.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you tagged %@, %lld of %lld check-ins across %lld days felt tired."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „%@“ waren %lld von %lld Einträgen an %lld Tagen müde."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی «%@» را ثبت کردی، %lld از %lld بار در %lld روز خسته بودی."
+          }
+        }
+      }
+    },
+    "It's a quiet clue about what tends to sit well with you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's a quiet clue about what tends to sit well with you."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein sanfter Hinweis darauf, was dir tendenziell guttut."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این یک نشانهٔ آرام است از چیزهایی که معمولاً حالت را بهتر می‌کنند."
+          }
+        }
+      }
+    },
+    "This activity often appears during grounded, even moments.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This activity often appears during grounded, even moments."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aktivität taucht oft in ruhigen, geerdeten Momenten auf."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این فعالیت بیشتر در لحظه‌های آرام و متعادل ظاهر می‌شود."
+          }
+        }
+      }
+    },
+    "Noticing this pairing gently helps you see what lingers around it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noticing this pairing gently helps you see what lingers around it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Verbindung wahrzunehmen hilft dir, den Zusammenhang besser zu verstehen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دیدنِ این هم‌زمانی کمک می‌کنه با کنجکاوی و ملایمت به شرایط اطرافش نگاه کنی."
+          }
+        }
+      }
+    },
+    "What made those bright moments feel so alive?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What made those bright moments feel so alive?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat diese schönen Momente so lebendig gemacht?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه چیزی آن لحظه‌های درخشان را برایت این‌قدر زنده کرد؟"
+          }
+        }
+      }
+    },
+    "How could you savor a small piece of that feeling this week?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How could you savor a small piece of that feeling this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie kannst du dir diese Woche ein kleines Stück davon bewahren?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چطور می‌توانی این هفته گوشه‌ای از آن حس خوب را دوباره مزه کنی؟"
+          }
+        }
+      }
+    },
+    "Who or what was around when things felt that good?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who or what was around when things felt that good?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer oder was war da, als es sich so gut angefühlt hat?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی حال‌وهوایت این‌قدر خوب بود، چه کسی یا چه چیزی کنارت بود؟"
+          }
+        }
+      }
+    },
+    "What small detail helped lift your mood in those moments?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What small detail helped lift your mood in those moments?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welches kleine Detail hat deine Stimmung in diesen Momenten gehoben?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه جزئی کوچکی در آن لحظه‌ها حالت را بهتر کرد؟"
+          }
+        }
+      }
+    },
+    "Is there a simple ritual from those days you'd like to revisit?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is there a simple ritual from those days you'd like to revisit?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gibt es ein kleines Ritual aus diesen Tagen, das du wiederholen möchtest?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عادت ساده‌ای از آن روزها هست که دلت بخواهد دوباره تکرارش کنی؟"
+          }
+        }
+      }
+    },
+    "What felt easiest or lightest when you checked in happy?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What felt easiest or lightest when you checked in happy?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat sich am leichtesten angefühlt, als du fröhlich warst?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی با حال خوب ثبت می‌کردی، چه چیزی برایت از همه سبک‌تر و راحت‌تر بود؟"
+          }
+        }
+      }
+    },
+    "What helped your mind settle in those quieter moments?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What helped your mind settle in those quieter moments?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat deinem Kopf geholfen, in diesen ruhigen Momenten zur Ruhe zu kommen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در آن لحظه‌های آرام‌تر، چه چیزی به ذهنت کمک کرد آرام بگیرد؟"
+          }
+        }
+      }
+    },
+    "Where in your day does that sense of ease come most naturally?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where in your day does that sense of ease come most naturally?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann in deinem Tag stellt sich diese Gelassenheit ganz von selbst ein?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در چه بخشی از روزت این حس راحتی طبیعی‌تر سراغت می‌آید؟"
+          }
+        }
+      }
+    },
+    "What would help protect a little more of that stillness?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What would help protect a little more of that stillness?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was würde helfen, etwas mehr von dieser Stille zu schützen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه چیزی کمک می‌کند کمی بیشتر از این سکون و آرامش مراقبت کنی؟"
+          }
+        }
+      }
+    },
+    "What did those steady, in-between moments feel like in your body?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What did those steady, in-between moments feel like in your body?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie haben sich diese ruhigen Zwischenmomente in deinem Körper angefühlt?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آن لحظه‌های متعادل و میانی در بدنت چه حسی داشتند؟"
+          }
+        }
+      }
+    },
+    "Was there a quiet comfort in having an uneventful stretch?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was there a quiet comfort in having an uneventful stretch?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lag eine stille Erleichterung in diesen unaufgeregten Tagen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آیا در آن روزهای بی‌هیاهو یک آسودگی آرام پنهان بود؟"
+          }
+        }
+      }
+    },
+    "What gently stands out when you look back at those ordinary days?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What gently stands out when you look back at those ordinary days?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was fällt dir auf, wenn du auf diese ganz normalen Tage zurückblickst?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی به آن روزهای معمولی برمی‌گردی، چه چیزی به آرامی توجهت را جلب می‌کند؟"
+          }
+        }
+      }
+    },
+    "What felt heaviest in those moments, and what softened it even slightly?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What felt heaviest in those moments, and what softened it even slightly?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat sich am schwersten angefühlt, und was hat es ein wenig gelindert?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در آن لحظه‌ها چه چیزی سنگین‌تر بود و چه چیزی حتی کمی نرم‌ترش کرد؟"
+          }
+        }
+      }
+    },
+    "What kind of comfort or space do you wish you had more of right now?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What kind of comfort or space do you wish you had more of right now?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Art von Trost oder Raum wünschst du dir gerade am meisten?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الان بیشتر به چه نوع آرامش یا فضایی نیاز داری؟"
+          }
+        }
+      }
+    },
+    "If a close friend felt this way, what gentle thing would you tell them?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If a close friend felt this way, what gentle thing would you tell them?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn ein enger Freund so fühlen würde, was würdest du ihm Sanftes sagen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگر یک دوست صمیمی این حس را داشت، چه جملهٔ مهربانانه‌ای به او می‌گفتی؟"
+          }
+        }
+      }
+    },
+    "What seemed to be asking for the most attention in your thoughts?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What seemed to be asking for the most attention in your thoughts?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat in deinen Gedanken am lautesten nach Aufmerksamkeit gerufen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در افکارت چه موضوعی بیشتر از همه توجه می‌خواست؟"
+          }
+        }
+      }
+    },
+    "What usually helps you feel even a little more grounded when tension rises?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What usually helps you feel even a little more grounded when tension rises?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hilft dir normalerweise, dich bei Anspannung etwas zu erden?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی تنش بالا می‌رود، معمولاً چه چیزی کمکت می‌کند کمی بیشتر روی زمین بمانی؟"
+          }
+        }
+      }
+    },
+    "Is there one small thing you can set down for today?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is there one small thing you can set down for today?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gibt es eine kleine Sache, die du für heute einfach ablegen kannst?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک کار کوچک هست که بتوانی برای امروز کنارش بگذاری؟"
+          }
+        }
+      }
+    },
+    "What boundary or unmet need might have been underneath that frustration?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What boundary or unmet need might have been underneath that frustration?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welches Bedürfnis oder welche Grenze lag vielleicht hinter diesem Frust?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشت آن عصبانیت، چه نیاز یا مرزی ممکن است نادیده گرفته شده باشد؟"
+          }
+        }
+      }
+    },
+    "What helped you release or cool down after those tense moments?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What helped you release or cool down after those tense moments?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat dir geholfen, nach diesen angespannten Momenten wieder durchzuatmen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعد از آن لحظه‌های پرتنش، چه چیزی کمکت کرد کمی آرام‌تر شوی؟"
+          }
+        }
+      }
+    },
+    "Looking back, what was the moment right before the frustration peaked?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking back, what was the moment right before the frustration peaked?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was war rückblickend der Moment kurz bevor der Frust am größten war?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی برمی‌گردی، درست قبل از اوج عصبانیت چه اتفاقی افتاده بود؟"
+          }
+        }
+      }
+    },
+    "What has been quietly taking the most out of your energy lately?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What has been quietly taking the most out of your energy lately?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat dir in letzter Zeit unbemerkt am meisten Energie gezogen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این روزها چه چیزی بی‌سروصدا بیشترین انرژی را از تو گرفته؟"
+          }
+        }
+      }
+    },
+    "What does real rest look like for you when you feel this drained?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What does real rest look like for you when you feel this drained?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie sieht echte Erholung für dich aus, wenn du so erschöpft bist?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی این‌قدر خسته‌ای، استراحت واقعی برای تو چه شکلی است؟"
+          }
+        }
+      }
+    },
+    "Could one small part of your day be made a little lighter?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could one small part of your day be made a little lighter?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt sich ein kleiner Teil deines Tages etwas leichter gestalten?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "می‌شود یک بخش کوچک از روزت را کمی سبک‌تر کرد؟"
+          }
+        }
+      }
+    },
+    "What stands out most when you look back at these moments?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What stands out most when you look back at these moments?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was sticht für dich besonders hervor, wenn du auf diese Momente blickst?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی به این لحظه‌ها برمی‌گردی، چه چیزی بیشتر از همه به چشم می‌آید؟"
+          }
+        }
+      }
+    },
+    "What felt most supportive around the time you logged these?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What felt most supportive around the time you logged these?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat dir rund um diese Einträge am meisten Halt gegeben?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حوالی زمانی که این‌ها را ثبت کردی، چه چیزی بیشتر حمایتت کرد؟"
+          }
+        }
+      }
+    },
+    "If you could offer yourself one gentle note right now, what would it say?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you could offer yourself one gentle note right now, what would it say?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du dir selbst jetzt eine sanfte Notiz schreiben könntest, was stünde darin?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگر همین الان می‌توانستی یک یادداشت مهربانانه برای خودت بنویسی، چه می‌گفتی؟"
+          }
+        }
+      }
+    },
+    "What small shift would make tomorrow feel a bit kinder?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What small shift would make tomorrow feel a bit kinder?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche kleine Veränderung würde den morgigen Tag etwas freundlicher machen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه تغییر کوچکی باعث می‌شود فردا برایت کمی مهربان‌تر بگذرد؟"
+          }
+        }
+      }
+    },
+    "Which of those feelings surprised you most to see side by side?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which of those feelings surprised you most to see side by side?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche dieser Gefühle haben dich nebeneinander am meisten überrascht?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دیدن کدام‌یک از این احساس‌ها در کنار هم برایت جالب‌تر بود؟"
+          }
+        }
+      }
+    },
+    "What helped you move through the shifts between one feeling and the next?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What helped you move through the shifts between one feeling and the next?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat dir geholfen, die Übergänge zwischen den Gefühlen zu begleiten?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه چیزی کمکت کرد از یک احساس به احساس بعدی عبور کنی؟"
+          }
+        }
+      }
+    },
+    "Looking at the whole mix, which mood felt most like home?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking at the whole mix, which mood felt most like home?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welches Gefühl fühlte sich in dieser Mischung am vertrautesten an?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در میان همهٔ این حس‌ها، کدام‌یک برایت آشناتر بود؟"
+          }
+        }
+      }
+    },
+    "What helped you feel more at ease this week?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What helped you feel more at ease this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat dir diese Woche geholfen, dich ruhiger zu fühlen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته چه چیزی باعث شد احساس آرامش بیشتری داشته باشی؟"
+          }
+        }
+      }
+    },
+    "What would you like to remember about this week?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What would you like to remember about this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was möchtest du aus dieser Woche in Erinnerung behalten?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوست داری چه چیزی از این هفته در خاطرت بماند؟"
+          }
+        }
+      }
+    },
+    "Which small moment felt most grounding this week?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which small moment felt most grounding this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcher kleine Moment hat dir diese Woche am meisten Halt gegeben?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کدام لحظه کوچک این هفته بیشتر از همه به تو حس قرار و آرامش داد؟"
+          }
+        }
+      }
+    },
+    "Your week in review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your week in review"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wochenrückblick"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مروری بر هفته تو"
+          }
+        }
+      }
+    },
+    "Here is a quiet space for your weekly recap. Log a few check-ins next week to see your patterns unfold.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Here is a quiet space for your weekly recap. Log a few check-ins next week to see your patterns unfold."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ist ein ruhiger Ort für deinen Wochenrückblick. Erfasse nächste Woche ein paar Check-ins, damit sich deine Muster zeigen können."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اینجا یک فضای آرام برای مرور هفتگی توست. هفته آینده چند چک-این ثبت کن تا الگوهایت کم‌کم شکل بگیرند."
+          }
+        }
+      }
+    },
+    "%@, here is a quiet space for your weekly recap. Log a few check-ins next week to see your patterns unfold.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, here is a quiet space for your weekly recap. Log a few check-ins next week to see your patterns unfold."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, hier ist ein ruhiger Ort für deinen Wochenrückblick. Erfasse nächste Woche ein paar Check-ins, damit sich deine Muster zeigen können."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@، اینجا یک فضای آرام برای مرور هفتگی توست. هفته آینده چند چک-این ثبت کن تا الگوهایت کم‌کم شکل بگیرند."
+          }
+        }
+      }
+    },
+    "Here is a look back at the moments you checked in with yourself this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Here is a look back at the moments you checked in with yourself this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier ist ein Rückblick auf die Momente, in denen du diese Woche bei dir eingecheckt hast."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اینجا نگاهی به لحظه‌هایی می‌اندازیم که این هفته با خودت چک-این کردی."
+          }
+        }
+      }
+    },
+    "%@, here is a look back at the moments you checked in with yourself this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, here is a look back at the moments you checked in with yourself this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, hier ist ein Rückblick auf die Momente, in denen du diese Woche bei dir eingecheckt hast."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@، اینجا نگاهی به لحظه‌هایی می‌اندازیم که این هفته با خودت چک-این کردی."
+          }
+        }
+      }
+    },
+    "Your check-ins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your check-ins"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Check-ins"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چک-این‌های تو"
+          }
+        }
+      }
+    },
+    "1 emotion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 emotion"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Emotion"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۱ احساس"
+          }
+        }
+      }
+    },
+    "%lld different emotions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld different emotions"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld verschiedene Emotionen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld احساس مختلف"
+          }
+        }
+      }
+    },
+    "You paused to log %@ across %@, noticing %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You paused to log %@ across %@, noticing %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast innegehalten, um %@ an %@ festzuhalten, und dabei %@ wahrgenommen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای ثبت %@ در %@ مکث کردی و %@ را تجربه کردی."
+          }
+        }
+      }
+    },
+    "Check-ins logged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check-ins logged"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasste Check-ins"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چک-این‌های ثبت‌شده"
+          }
+        }
+      }
+    },
+    "Days logged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days logged"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasste Tage"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزهای ثبت‌شده"
+          }
+        }
+      }
+    },
+    "%lld of 7": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of 7"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von 7"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld از ۷"
+          }
+        }
+      }
+    },
+    "Different emotions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Different emotions"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiedene Emotionen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احساسات مختلف"
+          }
+        }
+      }
+    },
+    "Your emotional mix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your emotional mix"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Gefühlsmischung"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترکیب احساسات تو"
+          }
+        }
+      }
+    },
+    "Share of logged check-ins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of logged check-ins"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteil der erfassten Check-ins"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سهم چک-این‌های ثبت‌شده"
+          }
+        }
+      }
+    },
+    "%@ (%lld%%) and %@ (%lld%%) made up most of your logged check-ins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld%%) and %@ (%lld%%) made up most of your logged check-ins."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld%%) und %@ (%lld%%) machten den Großteil deiner erfassten Check-ins aus."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld%%) و %@ (%lld%%) بیشترین سهم را در چک-این‌های ثبت‌شده تو داشتند."
+          }
+        }
+      }
+    },
+    "%@ was the emotion you logged across your check-ins this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was the emotion you logged across your check-ins this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ war die Emotion, die du diese Woche bei deinen Check-ins erfasst hast."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ احساسی بود که این هفته در چک-این‌هایت ثبت کردی."
+          }
+        }
+      }
+    },
+    "What changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What changed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was sich verändert hat"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه چیزی تغییر کرد"
+          }
+        }
+      }
+    },
+    "Compared with the previous week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared with the previous week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Vergleich zur Vorwoche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در مقایسه با هفته قبل"
+          }
+        }
+      }
+    },
+    "Mood connections": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mood connections"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimmungsverbindungen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارتباط‌های احساسی"
+          }
+        }
+      }
+    },
+    "A moment to reflect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A moment to reflect"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Moment zum Innehalten"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لحظه‌ای برای تأمل"
+          }
+        }
+      }
+    },
+    "Optional & private to you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional & private to you"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional & nur für dich"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختیاری و کاملاً خصوصی برای خودت"
+          }
+        }
+      }
+    },
+    "Take a quiet breath before closing your weekly story.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a quiet breath before closing your weekly story."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm einen ruhigen Atemzug, bevor du deine Wochenstory schließt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیش از بستن داستان هفتگی، یک نفس آرام بکش."
+          }
+        }
+      }
+    },
+    "Tap to view your weekly story for %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to view your weekly story for %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe, um deine Wochenstory für %@ anzusehen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای دیدن داستان هفتگی %@ ضربه بزن."
+          }
+        }
+      }
+    },
+    "%@ this week · %@ appeared most often.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ this week · %@ appeared most often."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ diese Woche · %@ erschien am häufigsten."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ در این هفته · %@ بیشتر از همه دیده شد."
+          }
+        }
+      }
+    },
+    "%@ logged this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ logged this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ diese Woche erfasst."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ در این هفته ثبت شد."
+          }
+        }
+      }
+    },
+    "%@ %@ (%@) on MoodFlex.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@ (%@) on MoodFlex."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@ (%@) auf MoodFlex."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@ (%@) در MoodFlex."
+          }
+        }
+      }
+    },
+    "%@ and %@ shared the space this week, showing up almost equally.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and %@ shared the space this week, showing up almost equally."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ und %@ haben diese Woche fast gleich viel Raum eingenommen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته %@ و %@ تقریباً به یک اندازه کنارت بودند."
+          }
+        }
+      }
+    },
+    "%@ appeared most often this week, alongside moments of %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ appeared most often this week, alongside moments of %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ zeigte sich diese Woche am häufigsten, neben Momenten voller %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته بیشتر از همه احساس %@ داشتی، در کنار لحظه‌هایی از %@."
+          }
+        }
+      }
+    },
+    "%@ appeared most often this week.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ appeared most often this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ zeigte sich diese Woche am häufigsten."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته بیشتر از همه احساس %@ داشتی."
+          }
+        }
+      }
+    },
+    "%@ was the feeling you noticed across your check-ins this week.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ was the feeling you noticed across your check-ins this week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ war das Gefühl, das du diese Woche bei deinen Check-ins bemerkt hast."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در ثبت‌های این هفته‌ات، %@ حسی بود که بیشتر از همه با آن روبه‌رو شدی."
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        }
+      }
+    },
+    "A bright, uplifted week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A bright, uplifted week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine helle, beschwingte Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هفته‌ای روشن و پرانرژی"
+          }
+        }
+      }
+    },
+    "A heavier week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A heavier week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine etwas schwerere Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هفته‌ای کمی سنگین‌تر"
+          }
+        }
+      }
+    },
+    "A lot on your mind": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A lot on your mind"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viel im Kopf diese Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هفته‌ای پر از دغدغه‌های ذهنی"
+          }
+        }
+      }
+    },
+    "A low-energy week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A low-energy week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Woche mit wenig Energie"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هفته‌ای کم‌انرژی"
+          }
+        }
+      }
+    },
+    "A memory from this week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A memory from this week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Erinnerung aus dieser Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک خاطره از این هفته"
+          }
+        }
+      }
+    },
+    "A mix of feelings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A mix of feelings"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Mischung aus Gefühlen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترکیبی از احساسات مختلف"
+          }
+        }
+      }
+    },
+    "A moment for myself, every day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A moment for myself, every day."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeden Tag ein Moment für mich."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر روز، لحظه‌ای برای خودم."
+          }
+        }
+      }
+    },
+    "A quiet pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quiet pause"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine ruhige Pause"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک مکث آرام"
+          }
+        }
+      }
+    },
+    "A quiet pause, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quiet pause, %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine ruhige Pause, %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک مکث آرام، %@"
+          }
+        }
+      }
+    },
+    "A quiet week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quiet week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine ruhige Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هفته‌ای آرام"
+          }
+        }
+      }
+    },
+    "A quiet, grounded week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quiet, grounded week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine ruhige, geerdete Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هفته‌ای آرام و متعادل"
+          }
+        }
+      }
+    },
+    "A single day of check-ins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A single day of check-ins"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check-ins an einem Tag"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثبت‌های یک روز"
+          }
+        }
+      }
+    },
+    "A small moment you captured along the way.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A small moment you captured along the way."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kleiner Moment, den du unterwegs festgehalten hast."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لحظه کوچکی که در طول هفته ثبتش کردی."
+          }
+        }
+      }
+    },
+    "A steady, calm week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A steady, calm week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine ruhige, beständige Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هفته‌ای آرام و باثبات"
+          }
+        }
+      }
+    },
+    "Across %lld check-ins on one day, %@ appeared most.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Across %lld check-ins on one day, %@ appeared most."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei %lld Check-ins an einem Tag zeigte sich %@ am häufigsten."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %lld ثبت در یک روز، %@ بیشتر از همه دیده شد."
+          }
+        }
+      }
+    },
+    "Allow Photo Library access in Settings to save your weekly recap card.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Photo Library access in Settings to save your weekly recap card."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte erlaube den Zugriff auf deine Fotos in den Einstellungen, um deine Wochenkarte zu speichern."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای ذخیره کارت مرور هفته، لطفاً در تنظیمات اجازه دسترسی به گالری عکس‌ها را فعال کن."
+          }
+        }
+      }
+    },
+    "Anxiety appeared most often this week. You paused to check in with yourself even when things felt unsettled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anxiety appeared most often this week. You paused to check in with yourself even when things felt unsettled."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unruhe zeigte sich diese Woche am häufigsten. Du hast trotzdem innegehalten und bei dir eingecheckt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته اضطراب بیشتر از همه سر زد. با این حال مکث کردی و حال خودت را دیدی، حتی وقتی اوضاع کمی ناآرام بود."
+          }
+        }
+      }
+    },
+    "Could not create image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not create image"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild konnte nicht erstellt werden"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ساخت تصویر انجام نشد"
+          }
+        }
+      }
+    },
+    "Could not save image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save image"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild konnte nicht gespeichert werden"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذخیره تصویر انجام نشد"
+          }
+        }
+      }
+    },
+    "Finish": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پایان"
+          }
+        }
+      }
+    },
+    "Frustration or anger came up most often this week. Giving those feelings a place to land is a meaningful step.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frustration or anger came up most often this week. Giving those feelings a place to land is a meaningful step."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frust oder Ärger kam diese Woche am häufigsten auf. Diesen Gefühlen Raum zu geben, ist ein wichtiger Schritt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته خشم یا کلافگی بیشتر از همه خودش را نشان داد. اینکه به این احساسات هم جا بدهی دیده شوند، قدم ارزشمندی است."
+          }
+        }
+      }
+    },
+    "Here's how your week felt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Here's how your week felt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So hat sich deine Woche angefühlt"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هفته‌ات این‌طور گذشت"
+          }
+        }
+      }
+    },
+    "Hey %@, here's your week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hey %@, here's your week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hey %@, hier ist deine Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سلام %@، این هم مرور هفته‌ات"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbergen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان کردن"
+          }
+        }
+      }
+    },
+    "Hides mood names, emojis, and counts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides mood names, emojis, and counts."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbirgt Stimmungsnamen, Emojis und Zahlen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام احساسات، ایموجی‌ها و آمار را پنهان می‌کند."
+          }
+        }
+      }
+    },
+    "No check-ins were logged this week. Whenever you're ready, a single tap is enough to begin.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No check-ins were logged this week. Whenever you're ready, a single tap is enough to begin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Woche wurden keine Check-ins erfasst. Wenn du bereit bist, reicht ein kurzer Tipp zum Starten."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته هنوز ثبتی انجام نشده است. هر وقت آماده بودی، یک ضربه برای شروع کافی است."
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باشه"
+          }
+        }
+      }
+    },
+    "One moment noticed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One moment noticed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein wahrgenommener Moment"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک لحظه ثبت‌شده"
+          }
+        }
+      }
+    },
+    "Pause voice note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause voice note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnotiz pausieren"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف یادداشت صوتی"
+          }
+        }
+      }
+    },
+    "Photo unavailable on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo unavailable on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto auf diesem Gerät nicht verfügbar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این عکس در این دستگاه در دسترس نیست."
+          }
+        }
+      }
+    },
+    "Photos Access Needed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos Access Needed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff auf Fotos erforderlich"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیاز به دسترسی به گالری"
+          }
+        }
+      }
+    },
+    "Play voice note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play voice note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnotiz abspielen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پخش یادداشت صوتی"
+          }
+        }
+      }
+    },
+    "Please try again in a moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please try again in a moment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte versuche es gleich noch einmal."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لطفاً چند لحظه دیگر دوباره امتحان کن."
+          }
+        }
+      }
+    },
+    "Privacy Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Mode"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privatsphäre-Modus"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت محرمانه"
+          }
+        }
+      }
+    },
+    "Quiet moments of self-reflection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quiet moments of self-reflection."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhige Momente der Selbstreflexion."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لحظه‌هایی آرام برای خوداندیشی."
+          }
+        }
+      }
+    },
+    "Reveal memory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal memory"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erinnerung anzeigen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش خاطره"
+          }
+        }
+      }
+    },
+    "Sadness showed up most often this week. Noticing heavy moments without judging them takes quiet strength.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sadness showed up most often this week. Noticing heavy moments without judging them takes quiet strength."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traurigkeit zeigte sich diese Woche am häufigsten. Schwere Momente ohne Bewertung wahrzunehmen, braucht stille Stärke."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته غم بیشتر از همه همراهت بود. دیدن لحظه‌های سنگین بدون قضاوت کردنشان، نشانه یک قدرت آرام درونی است."
+          }
+        }
+      }
+    },
+    "Save Image": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Image"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild speichern"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذخیره تصویر"
+          }
+        }
+      }
+    },
+    "Save or share a quiet snapshot of your week.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or share a quiet snapshot of your week."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichere oder teile einen ruhigen Rückblick auf deine Woche."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک تصویر آرام از حال‌وهوای این هفته‌ات ذخیره یا هم‌رسانی کن."
+          }
+        }
+      }
+    },
+    "Saved to Photos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to Photos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Fotos gespeichert"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در گالری ذخیره شد"
+          }
+        }
+      }
+    },
+    "Saving...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving..."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern..."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال ذخیره..."
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هم‌رسانی"
+          }
+        }
+      }
+    },
+    "Something interesting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something interesting"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas Interessantes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک نکته جالب"
+          }
+        }
+      }
+    },
+    "Strong feelings this week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strong feelings this week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starke Gefühle diese Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احساسات پررنگ این هفته"
+          }
+        }
+      }
+    },
+    "Take a quiet breath. You can jot down a thought or skip ahead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a quiet breath. You can jot down a thought or skip ahead."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atme kurz durch. Du kannst einen Gedanken notieren oder weitergehen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک نفس آرام بکش. می‌توانی یادداشتی بنویسی یا خیلی راحت رد شوی."
+          }
+        }
+      }
+    },
+    "The feeling of your week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The feeling of your week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gefühl deiner Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حال‌وهوای هفته‌ات"
+          }
+        }
+      }
+    },
+    "This moment includes a personal memory. Reveal it when you have privacy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This moment includes a personal memory. Reveal it when you have privacy."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Moment enthält eine persönliche Erinnerung. Öffne sie, wenn du ungestört bist."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این لحظه یک خاطره شخصی دارد. هر وقت در فضای خصوصی بودی بازش کن."
+          }
+        }
+      }
+    },
+    "Through all the shifts this week, what moment stands out most to you?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Through all the shifts this week, what moment stands out most to you?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcher Moment bleibt dir bei all den Veränderungen dieser Woche besonders im Gedächtnis?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در میان همه تغییرهای این هفته، کدام لحظه بیشتر در ذهنت مانده است؟"
+          }
+        }
+      }
+    },
+    "Tiredness showed up most often this week. Your check-ins reflect a week that may have asked a lot of your energy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiredness showed up most often this week. Your check-ins reflect a week that may have asked a lot of your energy."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müdigkeit zeigte sich diese Woche am häufigsten. Deine Check-ins spiegeln eine Woche wider, die viel Energie gekostet hat."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته خستگی بیشتر از همه دیده شد. ثبت‌هایت نشان می‌دهند هفته‌ای بوده که شاید انرژی زیادی از تو گرفته باشد."
+          }
+        }
+      }
+    },
+    "Voice note unavailable on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice note unavailable on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnotiz auf diesem Gerät nicht verfügbar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این یادداشت صوتی در این دستگاه در دسترس نیست."
+          }
+        }
+      }
+    },
+    "WEEKLY RECAP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WEEKLY RECAP"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WOCHENRÜCKBLICK"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرور هفته"
+          }
+        }
+      }
+    },
+    "Warmth led your week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warmth led your week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wärme prägte deine Woche"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گرما و حال خوب همراه هفته‌ات بود"
+          }
+        }
+      }
+    },
+    "Weekly Recap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly Recap"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wochenrückblick"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کارت مرور هفته"
+          }
+        }
+      }
+    },
+    "What boundary or need was asking for your attention this week?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What boundary or need was asking for your attention this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Grenze oder welches Bedürfnis wollte diese Woche deine Aufmerksamkeit?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته کدام مرز یا نیاز درونت بیشتر دنبال توجه تو بود؟"
+          }
+        }
+      }
+    },
+    "What felt heaviest this week, and what would feel gentle right now?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What felt heaviest this week, and what would feel gentle right now?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat sich diese Woche am schwersten angefühlt – und was täte dir jetzt gut?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته چه چیزی برایت سنگین‌تر بود و الان چه چیزی می‌تواند کمی آرامت کند؟"
+          }
+        }
+      }
+    },
+    "What felt steady or quietly supportive in your days this week?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What felt steady or quietly supportive in your days this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat sich in deinen Tagen diese Woche ruhig und verlässlich angefühlt?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته چه چیزی در روزهایت آرامش و ثبات بیشتری برایت داشت؟"
+          }
+        }
+      }
+    },
+    "What helped you stay grounded and at ease this week?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What helped you stay grounded and at ease this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat dir geholfen, diese Woche ruhig und geerdet zu bleiben?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه چیزی به تو کمک کرد این هفته آرام‌تر و متعادل‌تر بمانی؟"
+          }
+        }
+      }
+    },
+    "What shifted this week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What shifted this week"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was sich diese Woche verändert hat"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغییر این هفته"
+          }
+        }
+      }
+    },
+    "What small thing brought you a bit of warmth this week?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What small thing brought you a bit of warmth this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Kleinigkeit hat dir diese Woche ein bisschen Wärme geschenkt?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه اتفاق کوچکی این هفته کمی گرما و دلخوشی به تو داد؟"
+          }
+        }
+      }
+    },
+    "What sparked the moments that felt brightest this week?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What sparked the moments that felt brightest this week?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat die hellsten Momente dieser Woche ausgelöst?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه چیزی روشن‌ترین لحظه‌های این هفته را ساخت؟"
+          }
+        }
+      }
+    },
+    "What was on your mind most this week, and what helped you breathe?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was on your mind most this week, and what helped you breathe?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was hat dich diese Woche am meisten beschäftigt – und wobei konntest du durchatmen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته فکرت بیشتر درگیر چه بود و چه چیزی به تو کمک کرد نفس بکشی؟"
+          }
+        }
+      }
+    },
+    "What would you like to carry gently into the week ahead?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What would you like to carry gently into the week ahead?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was möchtest du sanft mit in die nächste Woche nehmen?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوست داری چه چیزی را با آرامش به هفته پیش رو ببری؟"
+          }
+        }
+      }
+    },
+    "Where did your energy go this week, and what kind of rest sounds good?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where did your energy go this week, and what kind of rest sounds good?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wohin ist deine Energie diese Woche geflossen – und welche Art von Pause klingt gut?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انرژی‌ات این هفته بیشتر کجا رفت و الان چه نوع استراحتی به دلت می‌نشیند؟"
+          }
+        }
+      }
+    },
+    "You checked in %@ across %@, taking a moment to notice how you felt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You checked in %@ across %@, taking a moment to notice how you felt."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast %@ an %@ eingecheckt und dir Zeit genommen, deine Gefühle wahrzunehmen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در طول %2$@، %1$@ حال خودت را ثبت کردی و لحظه‌ای به احساساتت توجه داشتی."
+          }
+        }
+      }
+    },
+    "You checked in once this week and noticed %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You checked in once this week and noticed %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diese Woche einmal eingecheckt und %@ bemerkt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته یک بار حال خودت را ثبت کردی و متوجه %@ شدی."
+          }
+        }
+      }
+    },
+    "You logged %@ across %lld check-ins on one day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged %@ across %lld check-ins on one day."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast %@ bei %lld Check-ins an einem Tag erfasst."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در یک روز %2$lld بار حس %1$@ را ثبت کردی."
+          }
+        }
+      }
+    },
+    "You moved through %lld different emotions this week, with %@ and %@ appearing most often.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You moved through %lld different emotions this week, with %@ and %@ appearing most often."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist diese Woche durch %lld verschiedene Gefühle gegangen, wobei %@ und %@ am häufigsten vorkamen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این هفته %lld احساس مختلف را تجربه کردی که %@ و %@ بیشتر از همه تکرار شدند."
+          }
+        }
+      }
+    },
+    "You paused for %@ across %@. Even one honest moment counts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You paused for %@ across %@. Even one honest moment counts."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast für %@ an %@ innegehalten. Schon ein einziger ehrlicher Moment zählt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در %2$@ برای %1$@ مکث کردی. حتی یک لحظه صادقانه هم ارزشمند است."
+          }
+        }
+      }
+    },
+    "Your weekly keepsake": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your weekly keepsake"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Wochen-Andenken"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یادگاری این هفته"
+          }
+        }
+      }
+    },
+    "Your weekly recap card has been saved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your weekly recap card has been saved."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Wochenkarte wurde gespeichert."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کارت مرور هفته در گالری ذخیره شد."
           }
         }
       }

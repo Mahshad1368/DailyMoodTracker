@@ -230,6 +230,13 @@ struct WatchBreathingView: View {
             }
         }
 
+        var durationSeconds: Int {
+            switch self {
+            case .holdIn, .holdOut: return 2
+            case .breatheIn, .breatheOut: return 4
+            }
+        }
+
         var targetScale: CGFloat {
             switch self {
             case .breatheIn, .holdIn: return 1.0
@@ -386,7 +393,7 @@ struct WatchBreathingView: View {
 
     private func startPhase(_ nextPhase: Phase) {
         phase = nextPhase
-        secondsRemaining = phaseDuration
+        secondsRemaining = nextPhase.durationSeconds
         switch nextPhase {
         case .breatheIn:
             WatchBreathSoundEngine.shared.playInhale(enabled: soundEnabled)
@@ -395,7 +402,7 @@ struct WatchBreathingView: View {
         case .holdIn, .holdOut:
             WatchBreathSoundEngine.shared.stop()
         }
-        withAnimation(.easeInOut(duration: Double(phaseDuration))) {
+        withAnimation(.easeInOut(duration: Double(nextPhase.durationSeconds))) {
             ringScale = nextPhase.targetScale
         }
     }

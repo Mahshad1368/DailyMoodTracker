@@ -65,13 +65,25 @@ final class WeeklyStoriesArchiveTests: XCTestCase {
             note: "SECRET_PRIVATE_NOTE_DO_NOT_ARCHIVE",
             tags: [.exercise]
         )
+        let t1 = makeDate(2026, 12, 17, hour: 19, calendar: calendar)
+        let t2 = makeDate(2026, 12, 17, hour: 20, calendar: calendar)
         let decReport = WeeklyStoryEngine.build(allEntries: [sensitiveEntry], referenceDate: dec17, calendar: calendar)
-        store.recordIfEligible(report: decReport)
-        store.recordIfEligible(report: decReport) // Duplicate attempt for same week
+        store.recordIfEligible(report: decReport, now: t1)
+        store.recordIfEligible(report: decReport, now: t2) // Duplicate attempt for same week
 
         check(store.stories.count == 1, "Duplicate generation for same week does not create duplicate archive entries")
+        check(store.stories[0].generatedAt == t1, "Duplicate recordIfEligible preserves original generatedAt")
         check(store.stories[0].calculationVersion == ArchivedWeeklyStory.currentCalculationVersion, "Calculation version persisted")
         check(store.stories[0].entryCount == 1, "First weekly report records 1 check-in")
+
+        // Legacy JSON without shareHeadline decodes cleanly
+        let legacyJSON = """
+        [{"id":"2026-W50","intervalStart":"2026-12-04T00:00:00Z","intervalEnd":"2026-12-10T23:59:59Z","formattedInterval":"Dec 4 – Dec 10","entryCount":3,"distinctDaysCount":2,"distinctEmotionsCount":1,"dominantCategoryRaw":"calm","dominantEmoji":"😌","summarySubtitle":"3 check-ins","calculationVersion":1,"generatedAt":"2026-12-10T18:00:00Z"}]
+        """
+        let legacyDecoder = JSONDecoder()
+        legacyDecoder.dateDecodingStrategy = .iso8601
+        let decodedLegacy = try? legacyDecoder.decode([ArchivedWeeklyStory].self, from: Data(legacyJSON.utf8))
+        check(decodedLegacy?.count == 1 && decodedLegacy?.first?.shareHeadline == nil, "Legacy archived JSON without shareHeadline decodes cleanly")
 
         // Verify sensitive note is NOT stored in archive JSON
         let rawJSON = (try? String(contentsOf: tempURL, encoding: .utf8)) ?? ""

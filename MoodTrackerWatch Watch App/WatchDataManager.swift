@@ -269,11 +269,29 @@ final class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func rebuildMoodOptions() {
-        let coreEmojis = Set(WatchMoodOption.coreSpectrumOptions.map(\.emoji))
-        var seen = Set<String>()
-        var customOptions: [WatchMoodOption] = []
+        let lockedCoreRaw = ["happy", "neutral", "sad", "angry", "tired"]
+        let replaceableExtraRaw = ["amazing", "calm", "anxious"]
 
-        for emoji in savedCustomEmojis where !coreEmojis.contains(emoji) && seen.insert(emoji).inserted {
+        let byRaw = Dictionary(uniqueKeysWithValues: WatchMoodOption.coreSpectrumOptions.map { ($0.spectrumMoodRaw, $0) })
+        var seenEmojis = Set<String>()
+        var result: [WatchMoodOption] = []
+
+        for raw in lockedCoreRaw {
+            if let option = byRaw[raw], seenEmojis.insert(option.emoji).inserted {
+                result.append(option)
+            }
+        }
+
+        let uniqueCustom = savedCustomEmojis.filter { seenEmojis.insert($0).inserted }
+        let remainingExtraCount = max(0, replaceableExtraRaw.count - uniqueCustom.count)
+
+        for raw in replaceableExtraRaw.prefix(remainingExtraCount) {
+            if let option = byRaw[raw], seenEmojis.insert(option.emoji).inserted {
+                result.append(option)
+            }
+        }
+
+        for emoji in uniqueCustom {
             let profile = customProfiles[emoji]
             let baseSpectrum = WatchMoodOption.spectrumOption(for: profile?.spectrumMoodRaw)
                 ?? WatchMoodOption.coreSpectrumOptions[3] // neutral
@@ -285,7 +303,7 @@ final class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
             }()
             let resolvedHex = profile?.colorHex ?? baseSpectrum.colorHex
 
-            customOptions.append(
+            result.append(
                 WatchMoodOption(
                     id: "custom_\(emoji)",
                     emoji: emoji,
@@ -300,7 +318,7 @@ final class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
             )
         }
 
-        moodOptions = WatchMoodOption.coreSpectrumOptions + customOptions
+        moodOptions = result
     }
 
     /// Load today's entries from Watch UserDefaults (with App Group fallback)

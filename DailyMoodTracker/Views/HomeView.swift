@@ -271,7 +271,7 @@ struct HomeView: View {
                                         appLanguageRaw = lang.rawValue
                                     } label: {
                                         HStack {
-                                            Text(lang.displayName)
+                                            Text(lang.shortCode)
                                             if appLanguageRaw == lang.rawValue {
                                                 Image(systemName: "checkmark")
                                             }
@@ -288,7 +288,7 @@ struct HomeView: View {
                                             .fill(isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
                                     )
                             }
-                            .accessibilityLabel("Language")
+                            .accessibilityLabel(L10n.string("Language"))
 
                             Button {
                                 showingWheelSoundSheet = true
@@ -3065,12 +3065,16 @@ struct InstantReliefSheet: View {
         .padding(.top, 2)
     }
 
+    private func duration(for index: Int) -> Int {
+        (index == 1 || index == 3) ? 2 : 4
+    }
+
     private func startBreathing() {
         stopBreathing()
         if completedCycles >= 3 { completedCycles = 0 }
         isBreathing = true
         phaseIndex = 0
-        secondsLeft = 4
+        secondsLeft = duration(for: 0)
         oceanAudio.setStyle(selectedBreathStyle)
         oceanAudio.start()
         animatePhase()
@@ -3089,7 +3093,7 @@ struct InstantReliefSheet: View {
                     }
                 }
                 phaseIndex = next
-                secondsLeft = 4
+                secondsLeft = duration(for: next)
                 animatePhase()
             }
         }
@@ -3098,11 +3102,12 @@ struct InstantReliefSheet: View {
     private func animatePhase() {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         oceanAudio.setPhase(phaseIndex)
+        let dur = Double(duration(for: phaseIndex))
         phaseProgress = 0
-        withAnimation(.linear(duration: 4.0)) {
+        withAnimation(.linear(duration: dur)) {
             phaseProgress = 1.0
         }
-        withAnimation(.easeInOut(duration: 3.9)) {
+        withAnimation(.easeInOut(duration: max(0.3, dur - 0.1))) {
             switch phaseIndex {
             case 0, 1: circleScale = 1.12
             default: circleScale = 0.72
@@ -3116,7 +3121,7 @@ struct InstantReliefSheet: View {
         breathingTimer?.invalidate()
         breathingTimer = nil
         phaseProgress = 0
-        secondsLeft = 4
+        secondsLeft = duration(for: 0)
         withAnimation(.easeOut(duration: 0.3)) {
             circleScale = 0.72
         }

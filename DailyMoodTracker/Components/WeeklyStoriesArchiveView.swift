@@ -8,19 +8,14 @@ struct WeeklyStoriesArchiveView: View {
     @ObservedObject private var archiveStore = WeeklyStoryArchiveStore.shared
     @ObservedObject private var themeManager = MoodThemeManager.shared
     @State private var selectedStory: ArchivedWeeklyStory? = nil
+    @State private var sharePreviewStory: ArchivedWeeklyStory? = nil
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
     }
 
     private func categoryColor(_ category: SpectrumMoodCategory?) -> Color {
-        guard let category else {
-            return themeManager.activeAccent(isDark: isDark)
-        }
-        if let sm = SpectrumMood(rawValue: category.rawValue) {
-            return themeManager.color(for: sm)
-        }
-        return category.v1MoodType.color
+        category?.mutedAccentColor ?? themeManager.activeAccent(isDark: isDark)
     }
 
     var body: some View {
@@ -32,7 +27,7 @@ struct WeeklyStoriesArchiveView: View {
                 if groups.isEmpty {
                     VStack(spacing: 14) {
                         MoodEmojiView(emoji: "🌿", style: .clay, size: 54)
-                        Text("Your weekly stories will appear here.")
+                        Text(L10n.string("Your weekly stories will appear here."))
                             .font(AppFont.subheadline(design: .serif))
                             .foregroundColor(theme.textSecondary)
                             .multilineTextAlignment(.center)
@@ -50,49 +45,62 @@ struct WeeklyStoriesArchiveView: View {
                                         .padding(.horizontal, 4)
 
                                     ForEach(group.stories) { story in
-                                        Button(action: { selectedStory = story }) {
-                                            InsightsSurfaceCard(isDark: isDark, padding: 14) {
-                                                HStack(spacing: 12) {
-                                                    let accent = categoryColor(story.dominantCategory)
-                                                    ZStack {
-                                                        Circle()
-                                                            .fill(accent.opacity(0.18))
-                                                            .frame(width: 44, height: 44)
-                                                        MoodEmojiView(
-                                                            emoji: story.dominantEmoji ?? "🌿",
-                                                            style: .clay,
-                                                            size: 30
-                                                        )
-                                                    }
-
-                                                    VStack(alignment: .leading, spacing: 3) {
-                                                        Text(story.formattedInterval)
-                                                            .font(AppFont.subheadline(design: .serif))
-                                                            .fontWeight(.semibold)
-                                                            .foregroundColor(theme.textPrimary)
-
-                                                        Text(story.summarySubtitle)
-                                                            .font(AppFont.caption())
-                                                            .foregroundColor(theme.textSecondary)
-                                                            .lineLimit(2)
-
-                                                        if archiveStore.hasReflection(for: story.id) {
-                                                            Label("Reflection saved", systemImage: "text.quote")
-                                                                .font(AppFont.font(size: 10, weight: .medium))
-                                                                .foregroundColor(accent)
-                                                                .padding(.top, 2)
+                                        let accent = categoryColor(story.dominantCategory)
+                                        InsightsSurfaceCard(isDark: isDark, padding: 14) {
+                                            HStack(spacing: 12) {
+                                                Button(action: { selectedStory = story }) {
+                                                    HStack(spacing: 12) {
+                                                        ZStack {
+                                                            Circle()
+                                                                .fill(accent.opacity(0.16))
+                                                                .frame(width: 48, height: 48)
+                                                            MoodEmojiView(
+                                                                emoji: story.dominantEmoji ?? "🌿",
+                                                                style: .clay,
+                                                                size: 32
+                                                            )
                                                         }
+
+                                                        VStack(alignment: .leading, spacing: 3) {
+                                                            Text(story.localizedInterval())
+                                                                .font(AppFont.caption(weight: .medium))
+                                                                .foregroundColor(theme.textSecondary)
+
+                                                            Text(story.localizedHeadline())
+                                                                .font(AppFont.subheadline(weight: .semibold, design: .serif))
+                                                                .foregroundColor(theme.textPrimary)
+                                                                .lineLimit(1)
+
+                                                            Text(story.localizedSummarySubtitle())
+                                                                .font(AppFont.caption())
+                                                                .foregroundColor(theme.textSecondary)
+                                                                .lineLimit(2)
+
+                                                            if archiveStore.hasReflection(for: story.id) {
+                                                                Label(L10n.string("Reflection saved"), systemImage: "text.quote")
+                                                                    .font(AppFont.font(size: 10, weight: .medium))
+                                                                    .foregroundColor(accent)
+                                                                    .padding(.top, 2)
+                                                            }
+                                                        }
+
+                                                        Spacer(minLength: 4)
                                                     }
-
-                                                    Spacer(minLength: 4)
-
-                                                    Image(systemName: "chevron.forward")
-                                                        .font(.caption2.bold())
-                                                        .foregroundColor(theme.textSecondary.opacity(0.6))
+                                                    .contentShape(Rectangle())
                                                 }
+                                                .buttonStyle(.plain)
+
+                                                Button(action: { sharePreviewStory = story }) {
+                                                    Image(systemName: "square.and.arrow.up")
+                                                        .font(.system(size: 14, weight: .medium))
+                                                        .foregroundColor(accent)
+                                                        .frame(width: 34, height: 34)
+                                                        .background(Circle().fill(accent.opacity(0.12)))
+                                                }
+                                                .buttonStyle(.plain)
+                                                .accessibilityLabel(L10n.string("Share weekly summary"))
                                             }
                                         }
-                                        .buttonStyle(.plain)
                                     }
                                 }
                             }
@@ -101,16 +109,22 @@ struct WeeklyStoriesArchiveView: View {
                     }
                 }
             }
-            .navigationTitle("Weekly Stories")
+            .navigationTitle(L10n.string("Weekly Stories"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button(L10n.string("Done")) { dismiss() }
                         .foregroundColor(themeManager.activeAccent(isDark: isDark))
                 }
             }
             .onAppear {
                 archiveStore.reconcile(with: dataManager.entries)
+            }
+            .sheet(item: $sharePreviewStory) { story in
+                WeeklySharePreviewView(
+                    model: WeeklyShareCardModel.from(archivedStory: story, entries: dataManager.entries),
+                    isDark: isDark
+                )
             }
             .overlay {
                 if let story = selectedStory {
@@ -118,6 +132,7 @@ struct WeeklyStoriesArchiveView: View {
                         entries: dataManager.entries,
                         isDark: isDark,
                         referenceDate: story.anchorDate,
+                        shouldRecordInArchive: false,
                         onDismiss: { selectedStory = nil },
                         onStartBreathing: { _ in selectedStory = nil }
                     )

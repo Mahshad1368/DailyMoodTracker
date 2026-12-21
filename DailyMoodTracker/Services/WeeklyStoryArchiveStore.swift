@@ -15,8 +15,39 @@ struct ArchivedWeeklyStory: Identifiable, Codable, Equatable {
     let dominantCategoryRaw: String?
     let dominantEmoji: String?
     let summarySubtitle: String
+    let shareHeadline: String?
     let calculationVersion: Int
     let generatedAt: Date
+
+    init(
+        id: String,
+        intervalStart: Date,
+        intervalEnd: Date,
+        formattedInterval: String,
+        entryCount: Int,
+        distinctDaysCount: Int,
+        distinctEmotionsCount: Int,
+        dominantCategoryRaw: String?,
+        dominantEmoji: String?,
+        summarySubtitle: String,
+        shareHeadline: String? = nil,
+        calculationVersion: Int,
+        generatedAt: Date
+    ) {
+        self.id = id
+        self.intervalStart = intervalStart
+        self.intervalEnd = intervalEnd
+        self.formattedInterval = formattedInterval
+        self.entryCount = entryCount
+        self.distinctDaysCount = distinctDaysCount
+        self.distinctEmotionsCount = distinctEmotionsCount
+        self.dominantCategoryRaw = dominantCategoryRaw
+        self.dominantEmoji = dominantEmoji
+        self.summarySubtitle = summarySubtitle
+        self.shareHeadline = shareHeadline
+        self.calculationVersion = calculationVersion
+        self.generatedAt = generatedAt
+    }
 
     var anchorDate: Date {
         intervalEnd
@@ -41,6 +72,34 @@ struct ArchivedWeeklyStory: Identifiable, Codable, Equatable {
         formatter.locale = AppLanguage.currentLocale
         formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
         return formatter.string(from: intervalEnd)
+    }
+
+    func localizedInterval(calendar: Calendar = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = AppLanguage.currentLocale
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return "\(formatter.string(from: intervalStart)) – \(formatter.string(from: intervalEnd))"
+    }
+
+    func localizedSummarySubtitle() -> String {
+        WeeklyStoryEngine.summarySubtitle(
+            entryCount: entryCount,
+            dominantCategory: dominantCategory,
+            formattedInterval: localizedInterval()
+        )
+    }
+
+    func localizedHeadline() -> String {
+        if let shareHeadline, !shareHeadline.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return shareHeadline
+        }
+        if let dom = dominantCategory {
+            return dom.displayName
+        }
+        return L10n.string("Your Weekly Story")
     }
 }
 
@@ -75,25 +134,41 @@ final class WeeklyStoryArchiveStore: ObservableObject {
     func recordIfEligible(report: WeeklyStoryReport, now: Date = Date()) {
         guard report.entryCount > 0 else { return }
 
-        let item = ArchivedWeeklyStory(
-            id: report.weekIdentifier,
-            intervalStart: report.intervalStart,
-            intervalEnd: report.intervalEnd,
-            formattedInterval: report.formattedInterval,
-            entryCount: report.entryCount,
-            distinctDaysCount: report.distinctDaysCount,
-            distinctEmotionsCount: report.distinctEmotionsCount,
-            dominantCategoryRaw: report.dominantCategory?.rawValue,
-            dominantEmoji: report.dominantCategory?.emoji,
-            summarySubtitle: report.summarySubtitle,
-            calculationVersion: ArchivedWeeklyStory.currentCalculationVersion,
-            generatedAt: now
-        )
-
-        if let idx = stories.firstIndex(where: { $0.id == item.id }) {
-            stories[idx] = item
+        if let idx = stories.firstIndex(where: { $0.id == report.weekIdentifier }) {
+            let existing = stories[idx]
+            let preserved = ArchivedWeeklyStory(
+                id: existing.id,
+                intervalStart: existing.intervalStart,
+                intervalEnd: existing.intervalEnd,
+                formattedInterval: existing.formattedInterval,
+                entryCount: report.entryCount,
+                distinctDaysCount: report.distinctDaysCount,
+                distinctEmotionsCount: report.distinctEmotionsCount,
+                dominantCategoryRaw: report.dominantCategory?.rawValue,
+                dominantEmoji: report.dominantDisplayEmoji ?? report.dominantCategory?.emoji,
+                summarySubtitle: report.summarySubtitle,
+                shareHeadline: report.shareHeadline,
+                calculationVersion: ArchivedWeeklyStory.currentCalculationVersion,
+                generatedAt: existing.generatedAt
+            )
+            stories[idx] = preserved
         } else {
-            stories.append(item)
+            let created = ArchivedWeeklyStory(
+                id: report.weekIdentifier,
+                intervalStart: report.intervalStart,
+                intervalEnd: report.intervalEnd,
+                formattedInterval: report.formattedInterval,
+                entryCount: report.entryCount,
+                distinctDaysCount: report.distinctDaysCount,
+                distinctEmotionsCount: report.distinctEmotionsCount,
+                dominantCategoryRaw: report.dominantCategory?.rawValue,
+                dominantEmoji: report.dominantDisplayEmoji ?? report.dominantCategory?.emoji,
+                summarySubtitle: report.summarySubtitle,
+                shareHeadline: report.shareHeadline,
+                calculationVersion: ArchivedWeeklyStory.currentCalculationVersion,
+                generatedAt: now
+            )
+            stories.append(created)
         }
         sortAndPersist()
     }
@@ -135,8 +210,9 @@ final class WeeklyStoryArchiveStore: ObservableObject {
                 distinctDaysCount: regenerated.distinctDaysCount,
                 distinctEmotionsCount: regenerated.distinctEmotionsCount,
                 dominantCategoryRaw: regenerated.dominantCategory?.rawValue,
-                dominantEmoji: regenerated.dominantCategory?.emoji,
+                dominantEmoji: regenerated.dominantDisplayEmoji ?? regenerated.dominantCategory?.emoji,
                 summarySubtitle: regenerated.summarySubtitle,
+                shareHeadline: regenerated.shareHeadline,
                 calculationVersion: ArchivedWeeklyStory.currentCalculationVersion,
                 generatedAt: existing.generatedAt
             )

@@ -129,29 +129,47 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 4) {
+            ZStack {
                 wheelSection
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .offset(y: -8)
                     .environment(\.layoutDirection, .leftToRight)
 
-                // Selected mood label + compact breathing button
-                HStack(spacing: 8) {
-                    Text(loggedBannerText ?? selectedOption.name)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(loggedBannerText != nil ? selectedOption.color : .primary)
-                        .lineLimit(1)
-
-                    Button {
-                        breathingAccent = Color(watchHex: "8EAD9C")
-                        showingBreathing = true
-                    } label: {
-                        Image(systemName: "wind")
-                            .font(.caption.weight(.semibold))
+                // Minimal corner overlays so the wheel fills the entire Watch screen
+                VStack {
+                    HStack {
+                        if let banner = loggedBannerText {
+                            Text(banner)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(selectedOption.color)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Color.black.opacity(0.65)))
+                        }
+                        Spacer()
                     }
-                    .buttonStyle(.bordered)
-                    .tint(Color(watchHex: "8EAD9C"))
-                    .fixedSize()
-                    .accessibilityLabel("Breathing exercise")
+                    Spacer()
+                    HStack {
+                        Text(selectedOption.name)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+
+                        Spacer()
+
+                        Button {
+                            breathingAccent = Color(watchHex: "8EAD9C")
+                            showingBreathing = true
+                        } label: {
+                            Image(systemName: "wind")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Color(watchHex: "8EAD9C"))
+                                .frame(width: 28, height: 28)
+                                .background(Circle().fill(Color(watchHex: "8EAD9C").opacity(0.18)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Breathing exercise")
+                    }
                 }
                 .padding(.horizontal, 6)
                 .padding(.bottom, 2)
@@ -173,8 +191,8 @@ struct ContentView: View {
     private var wheelSection: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
-            let ringRadius = side * 0.36
-            let centerSize = side * 0.43
+            let ringRadius = side * 0.39
+            let centerSize = side * 0.35
             let slotCount = max(visibleRingSlots.count, 1)
             let stepDegrees = 360.0 / Double(slotCount)
             let continuousDelta = wrappedCrownDelta
@@ -198,8 +216,8 @@ struct ContentView: View {
                         }
                     } label: {
                         Text(item.option.emoji)
-                            .font(.system(size: 30))
-                            .scaleEffect(isSelected ? 1.28 : 1.0)
+                            .font(.system(size: 33))
+                            .scaleEffect(isSelected ? 1.24 : 1.0)
                             .frame(width: 44, height: 44)
                             .background(
                                 Circle()
@@ -229,15 +247,15 @@ struct ContentView: View {
                             .frame(width: centerSize, height: centerSize)
 
                         Text(selectedOption.emoji)
-                            .font(.system(size: 44))
-                            .offset(y: -5)
+                            .font(.system(size: 42))
+                            .offset(y: -4)
 
                         VStack {
                             Spacer()
                             Text("Press")
-                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .font(.system(size: 9, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.secondary)
-                                .padding(.bottom, 6)
+                                .padding(.bottom, 4)
                         }
                         .frame(width: centerSize, height: centerSize)
                     }
@@ -248,8 +266,8 @@ struct ContentView: View {
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Circle())
-            .gesture(
-                DragGesture(minimumDistance: 10, coordinateSpace: .local)
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 2, coordinateSpace: .local)
                     .onChanged { value in
                         let dx = value.location.x - side / 2
                         let dy = value.location.y - side / 2
