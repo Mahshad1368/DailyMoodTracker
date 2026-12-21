@@ -12,7 +12,7 @@ struct ContentView: View {
     @StateObject private var dataManager = WatchDataManager.shared
 
     @State private var crownValue: Double = 0
-    @State private var dragAccumulated: CGFloat = 0
+    @State private var lastDragAngle: Double?
     @State private var showingBreathing = false
     @State private var breathingAccent: Color = Color(watchHex: "8EAD9C")
     @State private var loggedBannerText: String?
@@ -131,9 +131,9 @@ struct ContentView: View {
 
     private var wheelSection: some View {
         GeometryReader { geo in
-            let side = min(geo.size.width, 152)
-            let ringRadius = side * 0.36
-            let centerSize = side * 0.40
+            let side = min(geo.size.width - 2, 184)
+            let ringRadius = side * 0.37
+            let centerSize = side * 0.42
 
             ZStack {
                 // Subtle matte outer track
@@ -149,65 +149,97 @@ struct ContentView: View {
                     let isSelected = item.optionIndex == selectedIndex
 
                     Button {
-                        withAnimation(.easeOut(duration: 0.2)) {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                             crownValue = Double(item.optionIndex)
                         }
                         WKInterfaceDevice.current().play(.click)
                     } label: {
                         Text(item.option.emoji)
-                            .font(.system(size: isSelected ? 21 : 16))
-                            .frame(width: 28, height: 28)
+                            .font(.system(size: 22))
+                            .scaleEffect(isSelected ? 1.3 : 1.0)
+                            .frame(width: 34, height: 34)
                             .background(
                                 Circle()
                                     .fill(isSelected ? item.option.color.opacity(0.28) : Color.clear)
                             )
                             .overlay(
                                 Circle()
-                                    .stroke(isSelected ? item.option.color.opacity(0.8) : Color.clear, lineWidth: 1.5)
+                                    .stroke(isSelected ? item.option.color.opacity(0.85) : Color.clear, lineWidth: 1.5)
                             )
+                            .animation(.spring(response: 0.28, dampingFraction: 0.68), value: isSelected)
                     }
                     .buttonStyle(.plain)
                     .offset(x: x, y: y)
                 }
 
-                // Central preview circle (tap to log)
+                // Central preview circle (tap to save)
                 Button {
                     logSelectedMood()
                 } label: {
-                    ZStack {
-                        Circle()
-                            .fill(selectedOption.color.opacity(0.22))
-                            .frame(width: centerSize, height: centerSize)
+                    ZStack(alignment: .bottom) {
+                        ZStack {
+                            Circle()
+                                .fill(selectedOption.color.opacity(0.24))
+                                .frame(width: centerSize, height: centerSize)
 
-                        Circle()
-                            .stroke(selectedOption.color.opacity(0.75), lineWidth: 2)
-                            .frame(width: centerSize, height: centerSize)
+                            Circle()
+                                .stroke(selectedOption.color.opacity(0.8), lineWidth: 2)
+                                .frame(width: centerSize, height: centerSize)
 
-                        Text(selectedOption.emoji)
-                            .font(.system(size: 28))
+                            Text(selectedOption.emoji)
+                                .font(.system(size: 34))
+                                .offset(y: -4)
+                        }
+
+                        Text("Save")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(
+                                Capsule()
+                                    .fill(selectedOption.color)
+                            )
+                            .offset(y: 6)
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Log \(selectedOption.name)")
+                .accessibilityLabel("Save \(selectedOption.name)")
             }
             .frame(width: side, height: side)
             .frame(maxWidth: .infinity)
             .contentShape(Circle())
             .gesture(
-                DragGesture(minimumDistance: 12)
+                DragGesture(minimumDistance: 6, coordinateSpace: .local)
                     .onChanged { value in
-                        let stepWidth: CGFloat = 24
-                        let delta = value.translation.width - dragAccumulated
-                        if abs(delta) >= stepWidth {
-                            let step = delta > 0 ? 1 : -1
-                            dragAccumulated = value.translation.width
-                            let count = max(options.count, 1)
-                            crownValue = Double(normalizedIndex(selectedIndex + step, count: count))
-                            WKInterfaceDevice.current().play(.click)
+                        let dx = value.location.x - side / 2
+                        let dy = value.location.y - side / 2
+                        let angle = atan2(dy, dx)
+
+                        if let prev = lastDragAngle {
+                            var delta = angle - prev
+                            while delta > .pi { delta -= 2 * .pi }
+                            while delta < -.pi { delta += 2 * .pi }
+
+                            let slotCount = Double(max(visibleRingSlots.count, 1))
+                            let stepAngle = (2.0 * .pi) / slotCount
+                            let prevIndex = selectedIndex
+                            let count = Double(max(options.count, 1))
+                            let next = crownValue + delta / stepAngle
+                            crownValue = ((next.truncatingRemainder(dividingBy: count)) + count)
+                                .truncatingRemainder(dividingBy: count)
+
+                            if selectedIndex != prevIndex {
+                                WKInterfaceDevice.current().play(.click)
+                            }
                         }
+                        lastDragAngle = angle
                     }
                     .onEnded { _ in
-                        dragAccumulated = 0
+                        lastDragAngle = nil
+                        withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                            crownValue = Double(selectedIndex)
+                        }
                     }
             )
             .focusable(true)
@@ -221,7 +253,7 @@ struct ContentView: View {
                 isHapticFeedbackEnabled: true
             )
         }
-        .frame(height: 152)
+        .frame(height: 184)
     }
 
     // MARK: - Actions

@@ -58,25 +58,30 @@ struct SettingsView: View {
             // Dynamic theme gradient background
             DarkThemeBackground(isDark: isDarkMode)
 
-            ScrollView {
-                VStack(spacing: 12) {
-                    // Header
-                    HStack {
-                        Button(action: { dismiss() }) {
-                            Image(systemName: "chevron.backward")
-                                .font(.headline)
-                                .foregroundColor(theme.textPrimary)
-                        }
-
-                        Text("Settings")
-                            .font(.system(.title2, design: .rounded))
-                            .fontWeight(.bold)
+            VStack(spacing: 0) {
+                // Pinned Header
+                HStack(spacing: 6) {
+                    Button(action: { dismiss() }) {
+                        Image(systemName: "chevron.backward")
+                            .font(.headline)
                             .foregroundColor(theme.textPrimary)
-
-                        Spacer()
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.top, 10)
+
+                    Text("Settings")
+                        .font(.system(.title2, design: .rounded))
+                        .fontWeight(.bold)
+                        .foregroundColor(theme.textPrimary)
+
+                    Spacer()
+                }
+                .padding(.leading, 8)
+                .padding(.trailing, 18)
+                .padding(.top, 4)
+
+                ScrollView {
+                    VStack(spacing: 12) {
 
                     // Compact User Profile Section (horizontal)
                     DarkThemeCard(padding: 14, isDark: isDarkMode) {
@@ -634,8 +639,18 @@ struct SettingsView: View {
                 }
                 .padding(.bottom, 24)
             }
+            }
         }
         .navigationBarHidden(true)
+        .background(InteractivePopGestureEnabler())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 20, coordinateSpace: .local)
+                .onEnded { value in
+                    if value.startLocation.x < 32 && value.translation.width > 55 && abs(value.translation.height) < 80 {
+                        dismiss()
+                    }
+                }
+        )
         .alert("Delete All Data?", isPresented: $showingDeleteAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Delete", role: .destructive) {
@@ -873,6 +888,22 @@ struct ExportDataView: View {
             }
 
             topVC.present(activityVC, animated: true)
+        }
+    }
+}
+
+private struct InteractivePopGestureEnabler: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController {
+        PopGestureController()
+    }
+
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+
+    private final class PopGestureController: UIViewController {
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+            navigationController?.interactivePopGestureRecognizer?.delegate = nil
         }
     }
 }

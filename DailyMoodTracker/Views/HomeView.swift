@@ -3266,15 +3266,15 @@ struct AddDetailsSheet: View {
 }
 
 
-// MARK: - Real-Time Synthesized Ocean Waves + Breathing Sound Engine
+// MARK: - Real-Time Synthesized Pure Breathing Sound Engine
 final class OceanBreathAudioEngine: ObservableObject {
     private var engine: AVAudioEngine?
     private var sourceNode: AVAudioSourceNode?
-    private var targetGain: Float = 0.08
+    private var currentPhase: Int = 0
+    private var phaseElapsed: Float = 0.0
     private var currentGain: Float = 0.0
-    private var filterAlpha: Float = 0.04
-    private var lastSample: Float = 0.0
-    private var b0: Float = 0, b1: Float = 0, b2: Float = 0
+    private var lpSample: Float = 0.0
+    private var hpSample: Float = 0.0
 
     func start() {
         stop()
@@ -3282,31 +3282,50 @@ final class OceanBreathAudioEngine: ObservableObject {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers, .allowBluetoothA2DP])
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
-            print("Ocean audio session error: \(error)")
+            print("Breath audio session error: \(error)")
         }
 
         let audioEngine = AVAudioEngine()
         let format = audioEngine.outputNode.inputFormat(forBus: 0)
         let sampleRate = Float(format.sampleRate > 0 ? format.sampleRate : 44100)
+        let invSampleRate = 1.0 / sampleRate
         guard let monoFormat = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1) else { return }
 
         let node = AVAudioSourceNode { [weak self] _, _, frameCount, audioBufferList -> OSStatus in
             guard let self = self else { return noErr }
             let ablPointer = UnsafeMutableAudioBufferListPointer(audioBufferList)
-            let gainStep = (self.targetGain - self.currentGain) / max(Float(frameCount), 1.0)
 
             for frame in 0..<Int(frameCount) {
-                self.currentGain += gainStep * 0.08
-                // Pink-ish noise for warm ocean surf + airy breath
-                let white = Float.random(in: -1...1)
-                self.b0 = 0.99765 * self.b0 + white * 0.0990460
-                self.b1 = 0.96300 * self.b1 + white * 0.2965164
-                self.b2 = 0.57000 * self.b2 + white * 1.0526913
-                let pink = (self.b0 + self.b1 + self.b2 + white * 0.1848) * 0.05
+                let t = min(self.phaseElapsed / 4.0, 1.0)
+                self.phaseElapsed += invSampleRate
 
-                // Gentle low-pass smoothing that opens on inhale and softens on exhale
-                self.lastSample += self.filterAlpha * (pink - self.lastSample)
-                let sample = max(-0.4, min(0.4, self.lastSample * self.currentGain))
+                let targetGain: Float
+                let lpAlpha: Float
+
+                switch self.currentPhase {
+                case 0: // Breathe in -> soft airy inhale swell, fading smoothly as lungs fill
+                    let attack = min(t / 0.35, 1.0)
+                    let fillFade = t > 0.72 ? max(0.25, 1.0 - ((t - 0.72) / 0.28) * 0.75) : 1.0
+                    targetGain = 0.22 * attack * fillFade
+                    lpAlpha = 0.14 + 0.12 * sin(t * .pi * 0.5)
+                case 2: // Breathe out -> warm descending exhale sigh
+                    let onset = min(t / 0.20, 1.0)
+                    let decay = cos(t * .pi * 0.5)
+                    targetGain = 0.19 * onset * max(0.0, decay)
+                    lpAlpha = 0.18 - 0.13 * t
+                default: // Hold (phases 1 & 3) -> calm quietness
+                    targetGain = 0.0
+                    lpAlpha = 0.05
+                }
+
+                self.currentGain += (targetGain - self.currentGain) * 0.0018
+
+                // Clean airy breath noise (high-pass removes low-end surf/rumble, low-pass shapes breath warmth)
+                let white = Float.random(in: -1...1) * 0.35
+                self.hpSample += 0.045 * (white - self.hpSample)
+                let airy = white - self.hpSample
+                self.lpSample += lpAlpha * (airy - self.lpSample)
+                let sample = max(-0.35, min(0.35, self.lpSample * self.currentGain))
 
                 for buf in ablPointer {
                     let ptr = buf.mData?.assumingMemoryBound(to: Float.self)
@@ -3323,25 +3342,13 @@ final class OceanBreathAudioEngine: ObservableObject {
             self.engine = audioEngine
             self.sourceNode = node
         } catch {
-            print("Ocean audio start error: \(error)")
+            print("Breath audio start error: \(error)")
         }
     }
 
     func setPhase(_ phaseIndex: Int) {
-        switch phaseIndex {
-        case 0: // Breathe in -> ocean wave swells + gentle airy inhale
-            targetGain = 0.34
-            filterAlpha = 0.075
-        case 1: // Hold -> calm steady surf
-            targetGain = 0.16
-            filterAlpha = 0.035
-        case 2: // Breathe out -> warm receding wave exhale
-            targetGain = 0.26
-            filterAlpha = 0.045
-        default: // Hold -> quiet stillness
-            targetGain = 0.10
-            filterAlpha = 0.025
-        }
+        currentPhase = phaseIndex
+        phaseElapsed = 0.0
     }
 
     func stop() {
@@ -3352,7 +3359,10 @@ final class OceanBreathAudioEngine: ObservableObject {
         }
         sourceNode = nil
         engine = nil
-        currentGain = 0
+        currentGain = 0.0
+        phaseElapsed = 0.0
+        lpSample = 0.0
+        hpSample = 0.0
     }
 }
 
