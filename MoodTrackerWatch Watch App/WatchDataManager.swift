@@ -546,6 +546,18 @@ final class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
 
     // MARK: - WCSessionDelegate
 
+    func requestSyncFromPhone() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        if !session.receivedApplicationContext.isEmpty {
+            handleIncomingContext(session.receivedApplicationContext)
+        }
+        if session.isReachable {
+            session.sendMessage(["action": "requestSync"], replyHandler: nil, errorHandler: nil)
+        }
+    }
+
     func session(
         _ session: WCSession,
         activationDidCompleteWith activationState: WCSessionActivationState,
@@ -555,8 +567,14 @@ final class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
             print("❌ Watch WCSession activation error: \(error.localizedDescription)")
             return
         }
-        if activationState == .activated && !session.receivedApplicationContext.isEmpty {
-            handleIncomingContext(session.receivedApplicationContext)
+        if activationState == .activated {
+            requestSyncFromPhone()
+        }
+    }
+
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        if session.activationState == .activated, session.isReachable {
+            requestSyncFromPhone()
         }
     }
 

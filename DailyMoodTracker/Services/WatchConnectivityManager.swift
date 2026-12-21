@@ -121,6 +121,18 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
         session.activate()
     }
 
+    func sessionWatchStateDidChange(_ session: WCSession) {
+        if session.activationState == .activated, session.isPaired, session.isWatchAppInstalled {
+            syncContextToWatch()
+        }
+    }
+
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        if session.activationState == .activated, session.isReachable {
+            syncContextToWatch()
+        }
+    }
+
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         handleIncomingPayload(userInfo)
     }
@@ -141,21 +153,28 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
     // MARK: - Payload Decoding
 
     private func handleIncomingPayload(_ payload: [String: Any]) {
-        if let action = payload["action"] as? String, action == "deleteEntry" {
-            guard
-                let idString = payload["id"] as? String,
-                let id = UUID(uuidString: idString)
-            else {
+        if let action = payload["action"] as? String {
+            if action == "requestSync" {
+                syncContextToWatch()
                 return
             }
 
-            DispatchQueue.main.async { [weak self] in
-                guard let self, let dataManager = self.dataManager else { return }
-                if let entry = dataManager.entries.first(where: { $0.id == id }) {
-                    dataManager.deleteEntry(entry)
+            if action == "deleteEntry" {
+                guard
+                    let idString = payload["id"] as? String,
+                    let id = UUID(uuidString: idString)
+                else {
+                    return
                 }
+
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, let dataManager = self.dataManager else { return }
+                    if let entry = dataManager.entries.first(where: { $0.id == id }) {
+                        dataManager.deleteEntry(entry)
+                    }
+                }
+                return
             }
-            return
         }
 
         guard
