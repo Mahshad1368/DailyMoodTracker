@@ -40,6 +40,7 @@ final class MoodDataArchitectureTests: XCTestCase {
         Self.testLocalPersistenceRoundTrips()
         Self.testCloudSerializationRoundTrips()
         Self.testUnknownOrMissingOptionalFields()
+        Self.testNotificationBackgroundSaveWhenDataManagerIsNil()
 
         print("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         print("Test Summary: \(Self.passed) passed, \(Self.failed) failed")
@@ -354,5 +355,40 @@ final class MoodDataArchitectureTests: XCTestCase {
         let legacyV1 = MoodEntry(mood: .sleepy, customEmoji: nil, spectrumMood: nil)
         check(legacyV1.displayEmoji == MoodType.sleepy.emoji, "Legacy V1 entry displays V1 mood emoji")
         check(legacyV1.resolvedMood.displayColor == MoodType.sleepy.color, "Legacy V1 entry uses V1 mood color")
+    }
+
+    // 13. Notification background save when DataManager is nil (locked-phone / terminated wake)
+    static func testNotificationBackgroundSaveWhenDataManagerIsNil() {
+        let suiteName = "test.moodflex.notification.\(UUID().uuidString)"
+        let testDefaults = UserDefaults(suiteName: suiteName)!
+        defer { testDefaults.removePersistentDomain(forName: suiteName) }
+
+        let manager = NotificationManager()
+        let handledCore = manager.handleMoodActionIdentifier("MOOD_happy", defaults: testDefaults)
+        let handledCustom = manager.handleMoodActionIdentifier("CUSTOM_🥳", defaults: testDefaults)
+
+        check(handledCore, "MOOD_happy action identifier handled with nil DataManager")
+        check(handledCustom, "CUSTOM_🥳 action identifier handled with nil DataManager")
+
+        let rawData = testDefaults.data(forKey: NotificationManager.entriesKey)
+        check(rawData != nil, "Background notification save wrote moodEntries data")
+
+        if let data = rawData,
+           let entries = try? JSONDecoder().decode([MoodEntry].self, from: data) {
+            check(entries.count == 2, "Background notification save persisted 2 MoodEntry items")
+            // Newest entry is prepended at index 0
+            let customEntry = entries[0]
+            let coreEntry = entries[1]
+
+            check(customEntry.customEmoji == "🥳", "Background custom entry preserves customEmoji 🥳")
+            check(customEntry.resolvedMood.spectrumCategory == .amazing, "Background custom 🥳 resolves to Amazing category")
+            check(customEntry.customColorHex != nil, "Background custom entry preserves customColorHex")
+            check(customEntry.customShape != nil, "Background custom entry preserves customShape")
+
+            check(coreEntry.mood == .happy, "Background core entry preserves MoodType.happy")
+            check(coreEntry.resolvedMood.spectrumCategory == .happy, "Background core entry resolves to Happy category")
+        } else {
+            check(false, "Failed to decode persisted MoodEntry items from test UserDefaults")
+        }
     }
 }

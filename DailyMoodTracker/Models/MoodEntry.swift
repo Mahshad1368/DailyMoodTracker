@@ -26,17 +26,17 @@ enum MoodTag: String, Codable, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .work: return "Work"
-        case .exercise: return "Exercise"
-        case .sleep: return "Sleep"
-        case .family: return "Family"
-        case .friends: return "Friends"
-        case .relax: return "Relax"
-        case .coffee: return "Coffee"
-        case .outdoors: return "Outdoors"
-        case .creative: return "Creative"
-        case .music: return "Music"
-        case .restaurant: return "Restaurant"
+        case .work: return String(localized: "Work")
+        case .exercise: return String(localized: "Exercise")
+        case .sleep: return String(localized: "Sleep")
+        case .family: return String(localized: "Family")
+        case .friends: return String(localized: "Friends")
+        case .relax: return String(localized: "Relax")
+        case .coffee: return String(localized: "Coffee")
+        case .outdoors: return String(localized: "Outdoors")
+        case .creative: return String(localized: "Creative")
+        case .music: return String(localized: "Music")
+        case .restaurant: return String(localized: "Restaurant")
         }
     }
 
@@ -98,14 +98,14 @@ enum SpectrumMoodCategory: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .amazing: return "Amazing"
-        case .happy: return "Happy"
-        case .calm: return "Calm"
-        case .neutral: return "Neutral"
-        case .sad: return "Sad"
-        case .anxious: return "Anxious"
-        case .angry: return "Angry"
-        case .tired: return "Tired"
+        case .amazing: return String(localized: "Amazing")
+        case .happy: return String(localized: "Happy")
+        case .calm: return String(localized: "Calm")
+        case .neutral: return String(localized: "Neutral")
+        case .sad: return String(localized: "Sad")
+        case .anxious: return String(localized: "Anxious")
+        case .angry: return String(localized: "Angry")
+        case .tired: return String(localized: "Tired")
         }
     }
 

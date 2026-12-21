@@ -100,7 +100,7 @@ struct HistoryView: View {
                             previousMonth()
                         }
                     }) {
-                        Image(systemName: "chevron.left")
+                        Image(systemName: "chevron.backward")
                             .font(.title3)
                             .foregroundColor(theme.textPrimary)
                     }
@@ -168,7 +168,7 @@ struct HistoryView: View {
                             nextMonth()
                         }
                     }) {
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.forward")
                             .font(.title3)
                             .foregroundColor(theme.textPrimary)
                     }
@@ -434,7 +434,7 @@ struct HistoryView: View {
                                                     .foregroundColor(theme.textSecondary)
                                             }
                                             Spacer()
-                                            Image(systemName: "chevron.right")
+                                            Image(systemName: "chevron.forward")
                                                 .font(.caption)
                                                 .foregroundColor(theme.textSecondary)
                                         }

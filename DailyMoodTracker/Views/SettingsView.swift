@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
     @State private var showingSpectrumCustomizer = false
     @AppStorage("biometricLockEnabled") private var biometricLockEnabled: Bool = false
+    @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.mechanical.rawValue
 
     // User preferences
     @State private var userName: String = UserDefaults.standard.string(forKey: "userName") ?? "User"
@@ -61,7 +62,7 @@ struct SettingsView: View {
                     // Header
                     HStack {
                         Button(action: { dismiss() }) {
-                            Image(systemName: "chevron.left")
+                            Image(systemName: "chevron.backward")
                                 .font(.headline)
                                 .foregroundColor(theme.textPrimary)
                         }
@@ -161,6 +162,45 @@ struct SettingsView: View {
                                     .onChange(of: userName) { newValue in
                                         UserDefaults.standard.set(newValue, forKey: "userName")
                                     }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 18)
+
+                    // Wheel Sound Picker
+                    DarkThemeCard(padding: 14, isDark: isDarkMode) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Label("Wheel Sound", systemImage: "speaker.wave.2.fill")
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
+                                .foregroundColor(theme.textPrimary)
+
+                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                                ForEach(WheelGearSoundStyle.allCases) { style in
+                                    let isSelected = wheelSoundStyleRaw == style.rawValue
+                                    Button {
+                                        wheelSoundStyleRaw = style.rawValue
+                                        GearWheelFeedbackEngine.shared.selectSoundStyle(style)
+                                    } label: {
+                                        HStack(spacing: 7) {
+                                            Image(systemName: style.icon)
+                                                .font(.system(size: 13, weight: .semibold))
+                                            Text(style.title)
+                                                .font(.system(.caption, design: .rounded))
+                                                .fontWeight(.semibold)
+                                                .lineLimit(1)
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .padding(.horizontal, 8)
+                                        .foregroundColor(isSelected ? theme.accent.accessibleForeground : theme.textPrimary)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 10)
+                                                .fill(isSelected ? theme.accent : (isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05)))
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                         }
                     }
@@ -300,7 +340,7 @@ struct SettingsView: View {
                                         .fontWeight(.medium)
                                         .foregroundColor(theme.textPrimary)
                                     Spacer()
-                                    Image(systemName: "chevron.right")
+                                    Image(systemName: "chevron.forward")
                                         .font(.caption2)
                                         .foregroundColor(theme.textSecondary)
                                 }
@@ -532,7 +572,7 @@ struct SettingsView: View {
 
                                     Spacer()
 
-                                    Image(systemName: "chevron.right")
+                                    Image(systemName: "chevron.forward")
                                         .foregroundColor(theme.textSecondary)
                                 }
                             }

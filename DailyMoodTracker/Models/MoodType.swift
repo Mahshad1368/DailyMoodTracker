@@ -27,11 +27,11 @@ enum MoodType: String, Codable, CaseIterable {
 
     var name: String {
         switch self {
-        case .happy: return "Happy"
-        case .neutral: return "Neutral"
-        case .sad: return "Sad"
-        case .angry: return "Angry"
-        case .sleepy: return "Sleepy"
+        case .happy: return String(localized: "Happy")
+        case .neutral: return String(localized: "Neutral")
+        case .sad: return String(localized: "Sad")
+        case .angry: return String(localized: "Angry")
+        case .sleepy: return String(localized: "Sleepy")
         }
     }
 

@@ -63,7 +63,7 @@ enum MediaStorage {
 class DataManager: ObservableObject {
     private let entriesKey = "moodEntries"
     @Published var entries: [MoodEntry] = []
-    @Published var syncStatusText: String = "Connecting..."
+    @Published var syncStatusText: String = String(localized: "Connecting...")
     @Published var isSyncing: Bool = false
     private var pendingEditedIdsDuringSync: Set<UUID> = []
     private var pendingDeletedIdsDuringSync: Set<UUID> = []
@@ -312,6 +312,18 @@ class DataManager: ObservableObject {
         }
     }
 
+    /// Add a pre-constructed mood entry if an entry with the same ID does not already exist
+    func addEntryIfMissing(_ entry: MoodEntry) {
+        guard !entries.contains(where: { $0.id == entry.id }) else { return }
+        entries.insert(entry, at: 0)
+        entries.sort { $0.date > $1.date }
+        saveEntries()
+
+        Task {
+            await CloudSyncService.shared.pushEntries([entry])
+        }
+    }
+
     /// Update an existing mood entry's mood, note, and tags while preserving attachments and timestamp
     func updateEntry(
         _ entry: MoodEntry,
@@ -408,7 +420,7 @@ class DataManager: ObservableObject {
     func syncWithCloud() {
         guard !isSyncing else { return }
         isSyncing = true
-        syncStatusText = "Syncing..."
+        syncStatusText = String(localized: "Syncing...")
 
         Task { @MainActor in
             let localSnapshot = self.entries
@@ -436,9 +448,9 @@ class DataManager: ObservableObject {
 
                 self.entries = combined
                 self.saveEntries()
-                self.syncStatusText = "Synced • \(self.entries.count) entries"
+                self.syncStatusText = String(localized: "Synced • \(self.entries.count) entries")
             } else {
-                self.syncStatusText = "Saved locally (offline)"
+                self.syncStatusText = String(localized: "Saved locally (offline)")
             }
 
             self.isSyncing = false
@@ -504,65 +516,65 @@ class DataManager: ObservableObject {
             PersonalMilestone(
                 id: "first_log",
                 emoji: "🌱",
-                title: "First Log",
+                title: String(localized: "First Log"),
                 unlocked: !entries.isEmpty,
                 detail: entries.isEmpty
-                    ? "Log your first mood on Home to unlock."
-                    : "\(entries.count) lifetime check-ins recorded."
+                    ? String(localized: "Log your first mood on Home to unlock.")
+                    : String(localized: "\(entries.count) lifetime check-ins recorded.")
             ),
             PersonalMilestone(
                 id: "streak_3",
                 emoji: "🔥",
-                title: "3-Day Streak",
+                title: String(localized: "3-Day Streak"),
                 unlocked: best >= 3,
                 detail: best >= 3
-                    ? "Unlocked! Best streak: \(best) days."
-                    : "Log 3 days in a row (\(best)/3 days)."
+                    ? String(localized: "Unlocked! Best streak: \(best) days.")
+                    : String(localized: "Log 3 days in a row (\(best)/3 days).")
             ),
             PersonalMilestone(
                 id: "streak_7",
                 emoji: "🏆",
-                title: "7-Day Streak",
+                title: String(localized: "7-Day Streak"),
                 unlocked: best >= 7,
                 detail: best >= 7
-                    ? "Unlocked! Full 7-day habit streak."
-                    : "Log 7 days in a row (\(best)/7 days)."
+                    ? String(localized: "Unlocked! Full 7-day habit streak.")
+                    : String(localized: "Log 7 days in a row (\(best)/7 days).")
             ),
             PersonalMilestone(
                 id: "streak_21",
                 emoji: "🌳",
-                title: "21-Day Master",
+                title: String(localized: "21-Day Master"),
                 unlocked: best >= 21,
                 detail: best >= 21
-                    ? "Unlocked! 21-Day Habit Master."
-                    : "Log 21 days in a row (\(best)/21 days)."
+                    ? String(localized: "Unlocked! 21-Day Habit Master.")
+                    : String(localized: "Log 21 days in a row (\(best)/21 days).")
             ),
             PersonalMilestone(
                 id: "memory_snap",
                 emoji: "📷",
-                title: "Memory Snap",
+                title: String(localized: "Memory Snap"),
                 unlocked: photoCount > 0,
                 detail: photoCount > 0
-                    ? "\(photoCount) photo/GIF memories saved."
-                    : "Attach a photo or GIF to any entry."
+                    ? String(localized: "\(photoCount) photo/GIF memories saved.")
+                    : String(localized: "Attach a photo or GIF to any entry.")
             ),
             PersonalMilestone(
                 id: "voice_note",
                 emoji: "🎤",
-                title: "Voice Note",
+                title: String(localized: "Voice Note"),
                 unlocked: audioCount > 0,
                 detail: audioCount > 0
-                    ? "\(audioCount) voice notes recorded."
-                    : "Record a voice note with any entry."
+                    ? String(localized: "\(audioCount) voice notes recorded.")
+                    : String(localized: "Record a voice note with any entry.")
             ),
             PersonalMilestone(
                 id: "tag_explorer",
                 emoji: "🏷️",
-                title: "Tag Explorer",
+                title: String(localized: "Tag Explorer"),
                 unlocked: taggedCount > 0,
                 detail: taggedCount > 0
-                    ? "\(taggedCount) entries tagged with activities."
-                    : "Add an activity tag to any entry."
+                    ? String(localized: "\(taggedCount) entries tagged with activities.")
+                    : String(localized: "Add an activity tag to any entry.")
             )
         ]
     }

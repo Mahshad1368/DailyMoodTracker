@@ -24,7 +24,11 @@ struct DailyMoodTrackerApp: App {
         if CommandLine.arguments.contains("-resetCustomEmojis") {
             UserDefaults.standard.removeObject(forKey: "savedCustomEmojis")
         }
-        // Set up notification delegate (DataManager will be connected in onAppear)
+        let manager = DataManager()
+        _dataManager = StateObject(wrappedValue: manager)
+        NotificationManager.shared.setDataManager(manager)
+        WatchConnectivityManager.shared.activate(dataManager: manager)
+        // Set up notification delegate immediately on launch (including background wakes)
         setupNotificationDelegate()
     }
 
@@ -75,6 +79,9 @@ struct DailyMoodTrackerApp: App {
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .active {
+                // Reload entries so any background/Watch notification saves appear immediately
+                dataManager.loadEntries()
+                NotificationManager.shared.updateRecentCustomEmojis(from: dataManager.entries)
                 // Clear badge when app becomes active (opened from notification or foreground)
                 clearNotificationBadge()
                 if biometricLockEnabled && !isUnlocked {

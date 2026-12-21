@@ -179,7 +179,7 @@ struct InsightsView: View {
                                             .fontWeight(.medium)
                                             .foregroundColor(theme.textPrimary)
                                         Spacer()
-                                        Image(systemName: "chevron.right")
+                                        Image(systemName: "chevron.forward")
                                             .font(.caption2.bold())
                                             .foregroundColor(theme.textSecondary.opacity(0.6))
                                     }

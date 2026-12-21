@@ -90,7 +90,7 @@ struct MoodPatternRow: View {
 
             Spacer(minLength: 4)
 
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.caption2.bold())
                 .foregroundColor(theme.textSecondary.opacity(0.55))
                 .padding(.top, 6)
@@ -230,7 +230,7 @@ struct MoodPatternDetailSheet: View {
                                                     .foregroundColor(theme.textSecondary)
                                             }
                                             Spacer()
-                                            Image(systemName: "chevron.right")
+                                            Image(systemName: "chevron.forward")
                                                 .font(.caption2.bold())
                                                 .foregroundColor(theme.textSecondary.opacity(0.6))
                                         }

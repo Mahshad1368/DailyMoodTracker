@@ -178,10 +178,10 @@ extension Date {
     /// Get a personalized greeting based on time of day
     var greeting: String {
         switch timeOfDay {
-        case .morning: return "Good morning"
-        case .afternoon: return "Good afternoon"
-        case .evening: return "Good evening"
-        case .night: return "Good night"
+        case .morning: return String(localized: "Good morning")
+        case .afternoon: return String(localized: "Good afternoon")
+        case .evening: return String(localized: "Good evening")
+        case .night: return String(localized: "Good night")
         }
     }
 

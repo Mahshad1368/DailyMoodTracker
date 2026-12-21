@@ -16,6 +16,8 @@ struct HomeView: View {
     @State private var selectedMood: MoodType?
     @State private var selectedSpectrumMood: SpectrumMood?
     @State private var showingSpectrumCustomizer = false
+    @State private var showingWheelSoundSheet = false
+    @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.mechanical.rawValue
     @State private var editingCustomEmoji: String? = nil
     @State private var showingDetailsSheet = false
     @State private var showingMoreMoodsSheet = false
@@ -260,26 +262,42 @@ struct HomeView: View {
 
                         Spacer()
 
-                        // Smart Icon: Settings gear OR Profile photo (top-right)
-                        NavigationLink(destination: SettingsView()) {
-                            if let profilePictureData = profilePictureData,
-                               let uiImage = UIImage(data: profilePictureData) {
-                                // User has profile photo - show it
-                                Image(uiImage: uiImage)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 40, height: 40)
-                                    .clipShape(Circle())
-                                    .overlay(
+                        // Smart Icon: Wheel Sound quick-tester + Settings gear OR Profile photo (top-right)
+                        HStack(spacing: 12) {
+                            Button {
+                                showingWheelSoundSheet = true
+                            } label: {
+                                Image(systemName: "speaker.wave.2.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.85))
+                                    .frame(width: 34, height: 34)
+                                    .background(
                                         Circle()
-                                            .stroke(theme.accent.opacity(0.5), lineWidth: 2)
+                                            .fill(isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
                                     )
-                                    .shadow(color: theme.accent.opacity(0.3), radius: 4, x: 0, y: 2)
-                            } else {
-                                // No profile photo - show settings gear
-                                Image(systemName: "gearshape.fill")
-                                    .font(.system(size: 24))
-                                    .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.9))
+                            }
+                            .accessibilityLabel("Wheel Sound")
+
+                            NavigationLink(destination: SettingsView()) {
+                                if let profilePictureData = profilePictureData,
+                                   let uiImage = UIImage(data: profilePictureData) {
+                                    // User has profile photo - show it
+                                    Image(uiImage: uiImage)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 40, height: 40)
+                                        .clipShape(Circle())
+                                        .overlay(
+                                            Circle()
+                                                .stroke(theme.accent.opacity(0.5), lineWidth: 2)
+                                        )
+                                        .shadow(color: theme.accent.opacity(0.3), radius: 4, x: 0, y: 2)
+                                } else {
+                                    // No profile photo - show settings gear
+                                    Image(systemName: "gearshape.fill")
+                                        .font(.system(size: 24))
+                                        .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.9))
+                                }
                             }
                         }
                     }
@@ -522,7 +540,7 @@ struct HomeView: View {
                                             Text("\(todayEntries.count) \(todayEntries.count == 1 ? "entry" : "entries")")
                                                 .font(.system(.caption, design: .default))
                                                 .foregroundColor(theme.textSecondary)
-                                            Image(systemName: "chevron.right")
+                                            Image(systemName: "chevron.forward")
                                                 .font(.caption2.bold())
                                                 .foregroundColor(theme.textSecondary)
                                         }
@@ -720,6 +738,16 @@ struct HomeView: View {
                     }
                 )
                 .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showingWheelSoundSheet) {
+                WheelSoundQuickTesterSheet(
+                    isDark: isDarkMode,
+                    theme: theme,
+                    wheelSoundStyleRaw: $wheelSoundStyleRaw,
+                    onDismiss: { showingWheelSoundSheet = false }
+                )
+                .presentationDetents([.height(270)])
                 .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $showingDetailsSheet) {
@@ -3296,5 +3324,67 @@ final class OceanBreathAudioEngine: ObservableObject {
         sourceNode = nil
         engine = nil
         currentGain = 0
+    }
+}
+
+// MARK: - Wheel Sound Quick-Tester Sheet
+private struct WheelSoundQuickTesterSheet: View {
+    let isDark: Bool
+    let theme: ThemeColors
+    @Binding var wheelSoundStyleRaw: String
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("Wheel Sound", systemImage: "speaker.wave.2.fill")
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundColor(theme.textPrimary)
+
+                Spacer()
+
+                Button("Done") {
+                    onDismiss()
+                }
+                .font(.system(.subheadline, design: .rounded))
+                .fontWeight(.semibold)
+                .foregroundColor(theme.accent)
+            }
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                ForEach(WheelGearSoundStyle.allCases) { style in
+                    let isSelected = wheelSoundStyleRaw == style.rawValue
+                    Button {
+                        wheelSoundStyleRaw = style.rawValue
+                        GearWheelFeedbackEngine.shared.selectSoundStyle(style)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: style.icon)
+                                .font(.system(size: 14, weight: .semibold))
+                            Text(style.title)
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .padding(.horizontal, 10)
+                        .foregroundColor(isSelected ? theme.accent.accessibleForeground : theme.textPrimary)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(isSelected ? theme.accent : (isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.05)))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 22)
+        .padding(.bottom, 16)
+        .background(MoodThemeManager.shared.activeBackgroundColor(isDark: isDark).ignoresSafeArea())
     }
 }

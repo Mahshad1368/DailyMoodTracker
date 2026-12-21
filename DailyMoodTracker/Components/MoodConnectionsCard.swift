@@ -110,7 +110,7 @@ struct MoodConnectionRow: View {
                 .background(Capsule().fill(badgeColor.opacity(0.9)))
             }
 
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.caption2.bold())
                 .foregroundColor(theme.textSecondary.opacity(0.55))
         }
@@ -313,7 +313,7 @@ struct MoodConnectionDetailSheet: View {
                                                     .foregroundColor(theme.textSecondary)
                                             }
                                             Spacer()
-                                            Image(systemName: "chevron.right")
+                                            Image(systemName: "chevron.forward")
                                                 .font(.caption2.bold())
                                                 .foregroundColor(theme.textSecondary.opacity(0.6))
                                         }

@@ -70,43 +70,43 @@ struct MoodConnectionSummary: Identifiable {
         guard let names = dominantDisplayText else {
             return entryCountText
         }
-        return "\(entryCountText) · Mostly \(names)"
+        return String(localized: "\(entryCountText) · Mostly \(names)")
     }
 
     var entryCountText: String {
-        entryCount == 1 ? "1 check-in" : "\(entryCount) check-ins"
+        entryCount == 1 ? String(localized: "1 check-in") : String(localized: "\(entryCount) check-ins")
     }
 
     var distinctDaysText: String {
-        distinctDaysCount == 1 ? "1 day" : "\(distinctDaysCount) days"
+        distinctDaysCount == 1 ? String(localized: "1 day") : String(localized: "\(distinctDaysCount) days")
     }
 
     var descriptiveSummaryText: String {
         switch sufficiencyTier {
         case .countOnly:
-            return "Logged in \(entryCountText) across \(distinctDaysText). Log a few more check-ins with this tag to surface mood patterns."
+            return String(localized: "Logged in \(entryCountText) across \(distinctDaysText). Log a few more check-ins with this tag to surface mood patterns.")
 
         case .descriptiveFrequency:
             guard let top = dominantCategories.first,
                   let topStat = distribution.first(where: { $0.category == top }) else {
-                return "Logged in \(entryCountText) across \(distinctDaysText)."
+                return String(localized: "Logged in \(entryCountText) across \(distinctDaysText).")
             }
             if hasTie {
                 let names = Self.joinCategoryNames(dominantCategories)
-                return "\(names) each appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins."
+                return String(localized: "\(names) each appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins.")
             }
-            return "\(top.displayName) appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins."
+            return String(localized: "\(top.displayName) appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins.")
 
         case .descriptiveComparison:
             guard let top = dominantCategories.first,
                   let topStat = distribution.first(where: { $0.category == top }) else {
-                return "Logged in \(entryCountText) across \(distinctDaysText)."
+                return String(localized: "Logged in \(entryCountText) across \(distinctDaysText).")
             }
             if hasTie {
                 let names = Self.joinCategoryNames(dominantCategories)
-                return "\(names) each appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins across \(distinctDaysText)."
+                return String(localized: "\(names) each appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins across \(distinctDaysText).")
             }
-            return "\(top.displayName) appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins, compared with \(topStat.comparisonPercentage)% of your other check-ins without this tag."
+            return String(localized: "\(top.displayName) appeared in \(topStat.count) of your \(entryCount) \(tag.name) check-ins, compared with \(topStat.comparisonPercentage)% of your other check-ins without this tag.")
         }
     }
 

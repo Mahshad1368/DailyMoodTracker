@@ -86,7 +86,7 @@ struct WeeklyStoriesArchiveView: View {
 
                                                     Spacer(minLength: 4)
 
-                                                    Image(systemName: "chevron.right")
+                                                    Image(systemName: "chevron.forward")
                                                         .font(.caption2.bold())
                                                         .foregroundColor(theme.textSecondary.opacity(0.6))
                                                 }

@@ -7,8 +7,9 @@
 
 import Foundation
 import Combine
+import WatchConnectivity
 
-class WatchDataManager: ObservableObject {
+class WatchDataManager: NSObject, ObservableObject, WCSessionDelegate {
     static let shared = WatchDataManager()
 
     @Published var todayEntries: [SharedMoodEntry] = []
@@ -17,12 +18,19 @@ class WatchDataManager: ObservableObject {
     private let entriesKey = "moodEntries"
     private let sharedDefaults: UserDefaults?
 
-    init() {
+    override init() {
         self.sharedDefaults = UserDefaults(suiteName: appGroupID)
+        super.init()
 
         if sharedDefaults == nil {
             print("⚠️ WARNING: Could not initialize App Group UserDefaults!")
             print("⚠️ Make sure '\(appGroupID)' is enabled in App Groups capability")
+        }
+
+        if WCSession.isSupported() {
+            let session = WCSession.default
+            session.delegate = self
+            session.activate()
         }
 
         loadEntries()
@@ -67,22 +75,6 @@ class WatchDataManager: ObservableObject {
     func addEntry(mood: MoodType) {
         print("➕ Watch: Adding new entry: \(mood.name)")
 
-        guard let sharedDefaults = sharedDefaults else {
-            print("❌ Watch: Cannot save: Shared UserDefaults not available")
-            return
-        }
-
-        // Load existing entries
-        var allEntries: [SharedMoodEntry] = []
-        if let data = sharedDefaults.data(forKey: entriesKey) {
-            do {
-                let decoder = JSONDecoder()
-                allEntries = try decoder.decode([SharedMoodEntry].self, from: data)
-            } catch {
-                print("⚠️ Watch: Could not load existing entries: \(error)")
-            }
-        }
-
         // Create new entry
         let newEntry = SharedMoodEntry(
             id: UUID(),
@@ -91,31 +83,71 @@ class WatchDataManager: ObservableObject {
             note: "Logged from Apple Watch"
         )
 
-        // Add to beginning (newest first)
-        allEntries.insert(newEntry, at: 0)
-
-        // Save back to shared UserDefaults
-        do {
-            let encoder = JSONEncoder()
-            let data = try encoder.encode(allEntries)
-            sharedDefaults.set(data, forKey: entriesKey)
-
-            // Force synchronize
-            let success = sharedDefaults.synchronize()
-
-            if success {
-                print("✅ Watch: Successfully saved entry")
-
-                // Update today's entries
-                loadEntries()
-
-                // Notify iPhone to reload if needed (via Watch Connectivity if implemented)
-                print("📱 Watch: Notifying iPhone to reload data...")
-            } else {
-                print("⚠️ Watch: synchronize() returned false")
+        if let sharedDefaults = sharedDefaults {
+            // Load existing entries
+            var allEntries: [SharedMoodEntry] = []
+            if let data = sharedDefaults.data(forKey: entriesKey) {
+                do {
+                    let decoder = JSONDecoder()
+                    allEntries = try decoder.decode([SharedMoodEntry].self, from: data)
+                } catch {
+                    print("⚠️ Watch: Could not load existing entries: \(error)")
+                }
             }
-        } catch {
-            print("❌ Watch: Error saving entry: \(error)")
+
+            // Add to beginning (newest first)
+            allEntries.insert(newEntry, at: 0)
+
+            // Save back to shared UserDefaults
+            do {
+                let encoder = JSONEncoder()
+                let data = try encoder.encode(allEntries)
+                sharedDefaults.set(data, forKey: entriesKey)
+
+                let success = sharedDefaults.synchronize()
+                if success {
+                    print("✅ Watch: Successfully saved entry")
+                    loadEntries()
+                } else {
+                    print("⚠️ Watch: synchronize() returned false")
+                    todayEntries.insert(newEntry, at: 0)
+                }
+            } catch {
+                print("❌ Watch: Error saving entry: \(error)")
+                todayEntries.insert(newEntry, at: 0)
+            }
+        } else {
+            print("❌ Watch: Shared UserDefaults not available; updating in-memory list")
+            todayEntries.insert(newEntry, at: 0)
+        }
+
+        sendEntryToPhone(newEntry)
+    }
+
+    private func sendEntryToPhone(_ entry: SharedMoodEntry) {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        let payload: [String: Any] = [
+            "id": entry.id.uuidString,
+            "date": entry.date.timeIntervalSince1970,
+            "mood": entry.mood.rawValue,
+            "note": entry.note
+        ]
+        session.transferUserInfo(payload)
+        if session.isReachable {
+            session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
+        }
+    }
+
+    // MARK: - WCSessionDelegate
+
+    func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
+        if let error = error {
+            print("❌ Watch WCSession activation error: \(error.localizedDescription)")
         }
     }
 }

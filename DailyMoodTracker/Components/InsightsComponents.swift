@@ -251,7 +251,7 @@ struct MoodOverviewCategoryBar: View {
                         .foregroundColor(theme.textPrimary)
                         .frame(width: 40, alignment: .trailing)
 
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundColor(theme.textSecondary.opacity(0.6))
                 }
@@ -390,7 +390,7 @@ struct MoodCategoryEntriesSheet: View {
                                                 }
                                             }
                                             Spacer()
-                                            Image(systemName: "chevron.right")
+                                            Image(systemName: "chevron.forward")
                                                 .font(.caption2.bold())
                                                 .foregroundColor(theme.textSecondary.opacity(0.6))
                                         }
@@ -769,7 +769,7 @@ struct MoodBucketEntriesSheet: View {
                                                 .foregroundColor(theme.textSecondary)
                                         }
                                         Spacer()
-                                        Image(systemName: "chevron.right")
+                                        Image(systemName: "chevron.forward")
                                             .font(.caption2.bold())
                                             .foregroundColor(theme.textSecondary.opacity(0.6))
                                     }

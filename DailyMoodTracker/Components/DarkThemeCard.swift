@@ -1260,123 +1260,213 @@ struct MoodSelectorItem: Identifiable, Equatable {
     let isCustom: Bool
 }
 
+enum WheelGearSoundStyle: String, CaseIterable, Identifiable {
+    case bezel = "bezel"
+    case mechanical = "mechanical"
+    case ceramic = "ceramic"
+    case wood = "wood"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .bezel: return String(localized: "Watch Bezel")
+        case .mechanical: return String(localized: "Mechanical Gear")
+        case .ceramic: return String(localized: "Soft Ceramic")
+        case .wood: return String(localized: "Wood Detent")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .bezel: return "clock.arrow.circlepath"
+        case .mechanical: return "gearshape.2.fill"
+        case .ceramic: return "circle.hexagongrid.fill"
+        case .wood: return "leaf.fill"
+        }
+    }
+}
+
 /// Tactile mechanical gear-ratchet haptic & audio feedback engine for the Home mood wheel.
 final class GearWheelFeedbackEngine {
     static let shared = GearWheelFeedbackEngine()
+    static let soundStyleKey = "wheelGearSoundStyle"
 
     private let rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
     private let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
     private var hapticEngine: CHHapticEngine?
+    private var cachedPlayer: CHHapticPatternPlayer?
     private var clickPlayers: [AVAudioPlayer] = []
     private var nextPlayerIndex = 0
     private var isPrepared = false
+    private var loadedStyle: WheelGearSoundStyle?
+    private var lastTickTime: CFAbsoluteTime = 0
+    private let minTickInterval: CFAbsoluteTime = 0.026
+
+    var currentStyle: WheelGearSoundStyle {
+        let raw = UserDefaults.standard.string(forKey: Self.soundStyleKey) ?? WheelGearSoundStyle.mechanical.rawValue
+        return WheelGearSoundStyle(rawValue: raw) ?? .mechanical
+    }
 
     private init() {}
 
     func prepare() {
         rigidGenerator.prepare()
         heavyGenerator.prepare()
-        guard !isPrepared else { return }
-        isPrepared = true
 
-        // Configure audio session so mechanical clicks are crisp and mix cleanly
-        do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try AVAudioSession.sharedInstance().setActive(true)
-        } catch {}
+        let style = currentStyle
+        if !isPrepared {
+            isPrepared = true
 
-        // Pre-build a pool of 4 players with a synthesized 24ms mechanical ratchet click WAV
-        let wavData = Self.makeMechanicalClickWAV()
+            // Configure audio session once using .ambient + .mixWithOthers so AirPods/headset
+            // routing is never hijacked or disrupted across Light/Dark theme changes.
+            let session = AVAudioSession.sharedInstance()
+            if session.category != .playAndRecord {
+                try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            }
+
+            if CHHapticEngine.capabilitiesForHardware().supportsHaptics {
+                do {
+                    let engine = try CHHapticEngine()
+                    engine.playsHapticsOnly = true
+                    engine.isAutoShutdownEnabled = true
+                    engine.resetHandler = { [weak self] in
+                        try? self?.hapticEngine?.start()
+                    }
+                    try engine.start()
+                    self.hapticEngine = engine
+
+                    let sharp = CHHapticEvent(
+                        eventType: .hapticTransient,
+                        parameters: [
+                            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
+                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.85)
+                        ],
+                        relativeTime: 0
+                    )
+                    let body = CHHapticEvent(
+                        eventType: .hapticTransient,
+                        parameters: [
+                            CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.95),
+                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.35)
+                        ],
+                        relativeTime: 0.004
+                    )
+                    let pattern = try CHHapticPattern(events: [sharp, body], parameters: [])
+                    self.cachedPlayer = try engine.makePlayer(with: pattern)
+                } catch {
+                    self.hapticEngine = nil
+                    self.cachedPlayer = nil
+                }
+            }
+        }
+
+        if loadedStyle != style {
+            rebuildPlayers(for: style)
+        }
+    }
+
+    func selectSoundStyle(_ style: WheelGearSoundStyle) {
+        UserDefaults.standard.set(style.rawValue, forKey: Self.soundStyleKey)
+        rebuildPlayers(for: style)
+        lastTickTime = 0
+        playTick()
+    }
+
+    private func rebuildPlayers(for style: WheelGearSoundStyle) {
+        loadedStyle = style
+        let wavData = Self.makeMechanicalClickWAV(style: style)
+        var players: [AVAudioPlayer] = []
         for _ in 0..<4 {
             if let player = try? AVAudioPlayer(data: wavData) {
                 player.volume = 0.95
                 player.prepareToPlay()
-                clickPlayers.append(player)
+                players.append(player)
             }
         }
-
-        // Prepare CoreHaptics for crisp high-intensity mechanical thump when supported
-        if CHHapticEngine.capabilitiesForHardware().supportsHaptics {
-            do {
-                let engine = try CHHapticEngine()
-                engine.playsHapticsOnly = true
-                engine.stoppedHandler = { [weak self] _ in
-                    self?.hapticEngine = nil
-                }
-                try engine.start()
-                self.hapticEngine = engine
-            } catch {
-                self.hapticEngine = nil
-            }
-        }
+        clickPlayers = players
+        nextPlayerIndex = 0
     }
 
     func playTick() {
-        if !isPrepared { prepare() }
+        let now = CFAbsoluteTimeGetCurrent()
+        guard now - lastTickTime >= minTickInterval else { return }
+        lastTickTime = now
 
-        // 1. Strong firm mechanical haptic
-        if let engine = hapticEngine {
-            let sharp = CHHapticEvent(
-                eventType: .hapticTransient,
-                parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.82)
-                ],
-                relativeTime: 0
-            )
-            let body = CHHapticEvent(
-                eventType: .hapticTransient,
-                parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.95),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.35)
-                ],
-                relativeTime: 0.004
-            )
-            if let pattern = try? CHHapticPattern(events: [sharp, body], parameters: []),
-               let player = try? engine.makePlayer(with: pattern) {
-                try? engine.start()
-                try? player.start(atTime: 0)
-            } else {
+        if !isPrepared || loadedStyle != currentStyle {
+            prepare()
+        }
+
+        // 1. Strong firm mechanical haptic using pre-created player (zero main-thread allocation)
+        if let player = cachedPlayer {
+            do {
+                try player.start(atTime: 0)
+            } catch {
+                try? hapticEngine?.start()
                 fireFallbackHaptics()
             }
         } else {
             fireFallbackHaptics()
         }
 
-        // 2. Crisp mechanical gear ratchet sound
+        // 2. Crisp selected mechanical gear sound
         if !clickPlayers.isEmpty {
             let player = clickPlayers[nextPlayerIndex % clickPlayers.count]
             nextPlayerIndex += 1
             player.currentTime = 0
             player.play()
-        } else {
-            AudioServicesPlaySystemSound(1104)
         }
     }
 
     private func fireFallbackHaptics() {
         rigidGenerator.impactOccurred(intensity: 1.0)
         heavyGenerator.impactOccurred(intensity: 1.0)
-        rigidGenerator.prepare()
-        heavyGenerator.prepare()
     }
 
-    private static func makeMechanicalClickWAV() -> Data {
+    private static func makeMechanicalClickWAV(style: WheelGearSoundStyle) -> Data {
         let sampleRate = 44100
-        let duration = 0.024
+        let duration: Double
+        switch style {
+        case .bezel: duration = 0.020
+        case .mechanical: duration = 0.028
+        case .ceramic: duration = 0.024
+        case .wood: duration = 0.026
+        }
         let sampleCount = Int(Double(sampleRate) * duration)
         var samples = [Int16](repeating: 0, count: sampleCount)
 
         for i in 0..<sampleCount {
             let t = Double(i) / Double(sampleRate)
-            // Fast transient click + metallic/ceramic gear tooth resonance
-            let envPrimary = exp(-t * 210.0)
-            let envBody = exp(-t * 110.0)
-            let transient = sin(2.0 * .pi * 2250.0 * t) * 0.55 * envPrimary
-            let toothBody = sin(2.0 * .pi * 780.0 * t) * 0.45 * envBody
-            let subKnock = sin(2.0 * .pi * 260.0 * t) * 0.30 * envPrimary
-            let mixed = max(-1.0, min(1.0, transient + toothBody + subKnock))
-            samples[i] = Int16(mixed * Double(Int16.max))
+            let mixed: Double
+            switch style {
+            case .bezel:
+                // Swiss watch bezel: crisp high metallic click
+                let e1 = exp(-t * 250.0)
+                let e2 = exp(-t * 140.0)
+                mixed = sin(2.0 * .pi * 2400.0 * t) * 0.58 * e1
+                    + sin(2.0 * .pi * 920.0 * t) * 0.42 * e2
+            case .mechanical:
+                // Heavy steel gear ratchet: punchy low knock + metallic clack
+                let e1 = exp(-t * 180.0)
+                let e2 = exp(-t * 95.0)
+                mixed = sin(2.0 * .pi * 1550.0 * t) * 0.45 * e1
+                    + sin(2.0 * .pi * 460.0 * t) * 0.55 * e2
+                    + sin(2.0 * .pi * 210.0 * t) * 0.30 * e1
+            case .ceramic:
+                // Matte ceramic detent: smooth warm tap
+                let e1 = exp(-t * 165.0)
+                let e2 = exp(-t * 105.0)
+                mixed = sin(2.0 * .pi * 1050.0 * t) * 0.50 * e1
+                    + sin(2.0 * .pi * 380.0 * t) * 0.45 * e2
+            case .wood:
+                // Organic wood notch: hollow warm tick
+                let e1 = exp(-t * 175.0)
+                let e2 = exp(-t * 115.0)
+                mixed = sin(2.0 * .pi * 640.0 * t) * 0.55 * e1
+                    + sin(2.0 * .pi * 230.0 * t) * 0.42 * e2
+            }
+            let clamped = max(-1.0, min(1.0, mixed))
+            samples[i] = Int16(clamped * Double(Int16.max))
         }
 
         var data = Data()
@@ -1398,12 +1488,12 @@ final class GearWheelFeedbackEngine {
         data.append(contentsOf: "WAVE".utf8)
         data.append(contentsOf: "fmt ".utf8)
         appendU32(16)
-        appendU16(1) // PCM
-        appendU16(1) // Mono
+        appendU16(1)
+        appendU16(1)
         appendU32(UInt32(sampleRate))
         appendU32(byteRate)
-        appendU16(2) // Block align
-        appendU16(16) // Bits per sample
+        appendU16(2)
+        appendU16(16)
         data.append(contentsOf: "data".utf8)
         appendU32(dataSize)
         samples.withUnsafeBufferPointer { buf in

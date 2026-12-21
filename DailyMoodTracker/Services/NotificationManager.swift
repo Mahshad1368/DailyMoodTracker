@@ -8,6 +8,7 @@
 
 import Foundation
 import UserNotifications
+import WidgetKit
 
 class NotificationManager: NSObject, ObservableObject {
     static let shared = NotificationManager()
@@ -21,6 +22,10 @@ class NotificationManager: NSObject, ObservableObject {
     static let weeklyStoryIdentifier = "weeklyMoodStory"
     static let categoryIdentifier = "MOOD_REMINDER"
     static let customEmojiPrefix = "CUSTOM_EMOJI_"
+    static let customPrefix = "CUSTOM_"
+    static let moodPrefix = "MOOD_"
+    static let appGroupID = "group.com.aibymm.moodflex"
+    static let entriesKey = "moodEntries"
     private static let customQuickEmojisKey = "notificationCustomQuickEmojis"
 
     // Action identifiers for each mood type
@@ -60,31 +65,31 @@ class NotificationManager: NSObject, ObservableObject {
         // .foreground would require opening the app, which doesn't work well on Watch
         let happyAction = UNNotificationAction(
             identifier: ActionIdentifier.logHappy.rawValue,
-            title: "😊 Happy",
+            title: String(localized: "😊 Happy"),
             options: []
         )
 
         let neutralAction = UNNotificationAction(
             identifier: ActionIdentifier.logNeutral.rawValue,
-            title: "😐 Neutral",
+            title: String(localized: "😐 Neutral"),
             options: []
         )
 
         let sadAction = UNNotificationAction(
             identifier: ActionIdentifier.logSad.rawValue,
-            title: "😢 Sad",
+            title: String(localized: "😢 Sad"),
             options: []
         )
 
         let angryAction = UNNotificationAction(
             identifier: ActionIdentifier.logAngry.rawValue,
-            title: "😠 Angry",
+            title: String(localized: "😠 Angry"),
             options: []
         )
 
         let sleepyAction = UNNotificationAction(
             identifier: ActionIdentifier.logSleepy.rawValue,
-            title: "😴 Sleepy",
+            title: String(localized: "😴 Sleepy"),
             options: []
         )
 
@@ -147,8 +152,8 @@ class NotificationManager: NSObject, ObservableObject {
 
         // Create notification content
         let content = UNMutableNotificationContent()
-        content.title = "How are you feeling?"
-        content.body = "Take a moment to log your mood"
+        content.title = String(localized: "How are you feeling?")
+        content.body = String(localized: "Take a moment to log your mood")
         content.sound = .default
         content.badge = 1
         content.categoryIdentifier = Self.categoryIdentifier // Enable action buttons
@@ -189,8 +194,8 @@ class NotificationManager: NSObject, ObservableObject {
     /// Send a test notification immediately (5 seconds delay)
     func sendTestNotification() {
         let content = UNMutableNotificationContent()
-        content.title = "Test: How are you feeling?"
-        content.body = "Tap a mood button to test the feature"
+        content.title = String(localized: "Test: How are you feeling?")
+        content.body = String(localized: "Tap a mood button to test the feature")
         content.sound = .default
         content.badge = 1
         content.categoryIdentifier = Self.categoryIdentifier // Enable action buttons
@@ -217,8 +222,8 @@ class NotificationManager: NSObject, ObservableObject {
     /// Schedule recurring Sunday 8:00 PM notification for Weekly Mood Story
     func scheduleWeeklyStoryNotification() {
         let content = UNMutableNotificationContent()
-        content.title = "✨ Your Weekly Mood Story is Ready"
-        content.body = "Tap to replay your week's moods and discover your top pattern."
+        content.title = String(localized: "✨ Your Weekly Mood Story is Ready")
+        content.body = String(localized: "Tap to replay your week's moods and discover your top pattern.")
         content.sound = .default
 
         var dateComponents = DateComponents()
@@ -238,8 +243,8 @@ class NotificationManager: NSObject, ObservableObject {
     #if DEBUG
     func sendTestWeeklyStoryNotification() {
         let content = UNMutableNotificationContent()
-        content.title = "✨ Your Weekly Mood Story is Ready"
-        content.body = "Tap to watch your week's emoji replay!"
+        content.title = String(localized: "✨ Your Weekly Mood Story is Ready")
+        content.body = String(localized: "Tap to watch your week's emoji replay!")
         content.sound = .default
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
@@ -266,6 +271,135 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound, .badge])
     }
 
+    /// Persist a mood entry directly to shared UserDefaults when DataManager is unavailable (locked-phone/background wake)
+    static func persistBackgroundEntry(
+        _ entry: MoodEntry,
+        defaults: UserDefaults? = UserDefaults(suiteName: appGroupID)
+    ) {
+        guard let defaults = defaults else {
+            print("❌ Background save failed: UserDefaults unavailable")
+            return
+        }
+
+        var entries: [MoodEntry] = []
+        if let existingData = defaults.data(forKey: entriesKey),
+           let decoded = try? JSONDecoder().decode([MoodEntry].self, from: existingData) {
+            entries = decoded
+        }
+
+        entries.insert(entry, at: 0)
+
+        do {
+            let encoded = try JSONEncoder().encode(entries)
+            defaults.set(encoded, forKey: entriesKey)
+            defaults.synchronize()
+            WidgetCenter.shared.reloadAllTimelines()
+            print("✅ Background mood entry persisted (\(entries.count) total)")
+        } catch {
+            print("❌ Background save encode failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Handle a mood notification action identifier, saving via DataManager if active or directly to UserDefaults if nil.
+    /// Returns true if the identifier was recognized and handled.
+    @discardableResult
+    func handleMoodActionIdentifier(
+        _ actionIdentifier: String,
+        defaults: UserDefaults? = UserDefaults(suiteName: NotificationManager.appGroupID),
+        completion: (() -> Void)? = nil
+    ) -> Bool {
+        let watchNote = String(localized: "Logged from Apple Watch")
+
+        // 1. Custom emoji action (supports both CUSTOM_EMOJI_<emoji> and CUSTOM_<emoji>)
+        let customEmoji: String?
+        if actionIdentifier.hasPrefix(Self.customEmojiPrefix) {
+            customEmoji = String(actionIdentifier.dropFirst(Self.customEmojiPrefix.count))
+        } else if actionIdentifier.hasPrefix(Self.customPrefix) {
+            customEmoji = String(actionIdentifier.dropFirst(Self.customPrefix.count))
+        } else {
+            customEmoji = nil
+        }
+
+        if let emoji = customEmoji, !emoji.isEmpty {
+            let profile = MoodThemeManager.shared.profile(forCustomEmoji: emoji)
+            let customName = profile.name.isEmpty ? nil : profile.name
+            if let manager = dataManager {
+                let saveBlock = {
+                    manager.addEntry(
+                        mood: profile.baseMood,
+                        customEmoji: emoji,
+                        spectrumMood: profile.baseSpectrumMood.rawValue,
+                        customMoodName: customName,
+                        customColorHex: profile.colorHex,
+                        customShape: profile.shapeType.rawValue,
+                        note: watchNote
+                    )
+                    completion?()
+                }
+                if Thread.isMainThread {
+                    saveBlock()
+                } else {
+                    DispatchQueue.main.async(execute: saveBlock)
+                }
+            } else {
+                let entry = MoodEntry(
+                    mood: profile.baseMood,
+                    customEmoji: emoji,
+                    spectrumMood: profile.baseSpectrumMood.rawValue,
+                    customMoodName: customName,
+                    customColorHex: profile.colorHex,
+                    customShape: profile.shapeType.rawValue,
+                    note: watchNote
+                )
+                Self.persistBackgroundEntry(entry, defaults: defaults)
+                completion?()
+            }
+            return true
+        }
+
+        // 2. Core mood action (supports both LOG_<MOOD> and MOOD_<raw>)
+        let resolvedMood: MoodType?
+        if let action = ActionIdentifier(rawValue: actionIdentifier) {
+            resolvedMood = action.moodType
+        } else if actionIdentifier.hasPrefix(Self.moodPrefix) {
+            let raw = String(actionIdentifier.dropFirst(Self.moodPrefix.count)).lowercased()
+            resolvedMood = MoodType(rawValue: raw)
+        } else {
+            resolvedMood = nil
+        }
+
+        if let mood = resolvedMood {
+            let spectrumRaw = SpectrumMoodCategory.fromLegacyV1(mood).rawValue
+            if let manager = dataManager {
+                let saveBlock = {
+                    manager.addEntry(
+                        mood: mood,
+                        spectrumMood: spectrumRaw,
+                        note: watchNote
+                    )
+                    completion?()
+                }
+                if Thread.isMainThread {
+                    saveBlock()
+                } else {
+                    DispatchQueue.main.async(execute: saveBlock)
+                }
+            } else {
+                let entry = MoodEntry(
+                    mood: mood,
+                    spectrumMood: spectrumRaw,
+                    note: watchNote
+                )
+                Self.persistBackgroundEntry(entry, defaults: defaults)
+                completion?()
+            }
+            return true
+        }
+
+        completion?()
+        return false
+    }
+
     /// Handle notification tap or action button tap
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
@@ -279,38 +413,11 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         // Check if it's a mood action (not default tap)
         if actionIdentifier != UNNotificationDefaultActionIdentifier,
            actionIdentifier != UNNotificationDismissActionIdentifier {
-
-            // Custom emoji action from smart Watch/Alarm shortcuts
-            if actionIdentifier.hasPrefix(Self.customEmojiPrefix) {
-                let emoji = String(actionIdentifier.dropFirst(Self.customEmojiPrefix.count))
-                let profile = MoodThemeManager.shared.profile(forCustomEmoji: emoji)
-                dataManager?.addEntry(
-                    mood: profile.baseMood,
-                    customEmoji: emoji,
-                    spectrumMood: profile.baseSpectrumMood.rawValue,
-                    customMoodName: profile.name.isEmpty ? nil : profile.name,
-                    customColorHex: profile.colorHex,
-                    customShape: profile.shapeType.rawValue,
-                    note: "Logged from Apple Watch"
-                )
-                center.setBadgeCount(0) { _ in }
-            } else if let action = ActionIdentifier(rawValue: actionIdentifier) {
-                let mood = action.moodType
-
-                print("✅ Logging mood from notification: \(mood.name)")
-
-                // Save the mood entry
-                dataManager?.addEntry(
-                    mood: mood,
-                    spectrumMood: SpectrumMoodCategory.fromLegacyV1(mood).rawValue,
-                    note: "Logged from Apple Watch"
-                )
-
-                // Clear the badge
-                center.setBadgeCount(0) { _ in }
-
-                print("✅ Mood logged successfully from notification action")
+            center.setBadgeCount(0) { _ in }
+            handleMoodActionIdentifier(actionIdentifier) {
+                completionHandler()
             }
+            return
         } else if actionIdentifier == UNNotificationDefaultActionIdentifier {
             // User tapped the notification itself (not an action button)
             print("ℹ️ User tapped notification (opening app)")
