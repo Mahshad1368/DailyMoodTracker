@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var showingSpectrumCustomizer = false
     @State private var showingWheelSoundSheet = false
     @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.bubble.rawValue
+    @AppStorage(AppLanguage.storageKey) private var appLanguageRaw: String = AppLanguage.defaultCode
     @State private var editingCustomEmoji: String? = nil
     @State private var showingDetailsSheet = false
     @State private var showingMoreMoodsSheet = false
@@ -262,15 +263,40 @@ struct HomeView: View {
 
                         Spacer()
 
-                        // Smart Icon: Wheel Sound quick-tester + Settings gear OR Profile photo (top-right)
-                        HStack(spacing: 12) {
+                        // Smart Icons: Language + Wheel Sound + Settings gear OR Profile photo (top-right)
+                        HStack(spacing: 8) {
+                            Menu {
+                                ForEach(AppLanguage.allCases) { lang in
+                                    Button {
+                                        appLanguageRaw = lang.rawValue
+                                    } label: {
+                                        HStack {
+                                            Text(lang.displayName)
+                                            if appLanguageRaw == lang.rawValue {
+                                                Image(systemName: "checkmark")
+                                            }
+                                        }
+                                    }
+                                }
+                            } label: {
+                                Text((AppLanguage(rawValue: appLanguageRaw) ?? .en).shortCode)
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.85))
+                                    .frame(width: 30, height: 30)
+                                    .background(
+                                        Circle()
+                                            .fill(isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
+                                    )
+                            }
+                            .accessibilityLabel("Language")
+
                             Button {
                                 showingWheelSoundSheet = true
                             } label: {
                                 Image(systemName: "speaker.wave.2.fill")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .font(.system(size: 14, weight: .semibold))
                                     .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.85))
-                                    .frame(width: 34, height: 34)
+                                    .frame(width: 30, height: 30)
                                     .background(
                                         Circle()
                                             .fill(isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05))

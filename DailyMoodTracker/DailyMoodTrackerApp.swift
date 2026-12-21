@@ -17,6 +17,7 @@ struct DailyMoodTrackerApp: App {
         ? false
         : UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
     @AppStorage("biometricLockEnabled") private var biometricLockEnabled: Bool = false
+    @AppStorage(AppLanguage.storageKey) private var appLanguage: String = AppLanguage.defaultCode
     @State private var isUnlocked = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -34,48 +35,52 @@ struct DailyMoodTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if hasCompletedOnboarding {
-                ZStack {
-                    MainTabView()
-                        .environmentObject(dataManager)
-                        .environmentObject(notificationManager)
-                        .onAppear {
-                            // CRITICAL: Connect the SAME DataManager instance to NotificationManager
-                            // This ensures moods logged from notifications appear in the app
-                            notificationManager.setDataManager(dataManager)
+            Group {
+                if hasCompletedOnboarding {
+                    ZStack {
+                        MainTabView()
+                            .environmentObject(dataManager)
+                            .environmentObject(notificationManager)
+                            .onAppear {
+                                // CRITICAL: Connect the SAME DataManager instance to NotificationManager
+                                // This ensures moods logged from notifications appear in the app
+                                notificationManager.setDataManager(dataManager)
 
-                            // Clear badge when app opens
-                            clearNotificationBadge()
+                                // Clear badge when app opens
+                                clearNotificationBadge()
 
-                            if biometricLockEnabled && !isUnlocked {
-                                authenticate()
-                            } else {
-                                isUnlocked = true
+                                if biometricLockEnabled && !isUnlocked {
+                                    authenticate()
+                                } else {
+                                    isUnlocked = true
+                                }
+
+                                print("✅ NotificationManager connected to DataManager")
                             }
 
-                            print("✅ NotificationManager connected to DataManager")
+                        if biometricLockEnabled && !isUnlocked {
+                            BiometricLockView(onUnlock: authenticate)
+                                .transition(.opacity)
                         }
-
-                    if biometricLockEnabled && !isUnlocked {
-                        BiometricLockView(onUnlock: authenticate)
-                            .transition(.opacity)
+                        if notificationManager.shouldOpenWeeklyStory {
+                            WeeklyStoryView(
+                                entries: dataManager.entries,
+                                isDark: UserDefaults.standard.object(forKey: "darkModeEnabled") as? Bool ?? true,
+                                onDismiss: { notificationManager.shouldOpenWeeklyStory = false },
+                                onStartBreathing: { _ in notificationManager.shouldOpenWeeklyStory = false }
+                            )
+                        }
                     }
-                    if notificationManager.shouldOpenWeeklyStory {
-                        WeeklyStoryView(
-                            entries: dataManager.entries,
-                            isDark: UserDefaults.standard.object(forKey: "darkModeEnabled") as? Bool ?? true,
-                            onDismiss: { notificationManager.shouldOpenWeeklyStory = false },
-                            onStartBreathing: { _ in notificationManager.shouldOpenWeeklyStory = false }
-                        )
-                    }
+                } else {
+                    OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
+                        .onAppear {
+                            // Also connect DataManager during onboarding
+                            notificationManager.setDataManager(dataManager)
+                        }
                 }
-            } else {
-                OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
-                    .onAppear {
-                        // Also connect DataManager during onboarding
-                        notificationManager.setDataManager(dataManager)
-                    }
             }
+            .environment(\.locale, Locale(identifier: appLanguage))
+            .environment(\.layoutDirection, appLanguage == AppLanguage.fa.rawValue ? .rightToLeft : .leftToRight)
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .active {

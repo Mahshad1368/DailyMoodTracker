@@ -178,10 +178,10 @@ extension Date {
     /// Get a personalized greeting based on time of day
     var greeting: String {
         switch timeOfDay {
-        case .morning: return String(localized: "Good morning")
-        case .afternoon: return String(localized: "Good afternoon")
-        case .evening: return String(localized: "Good evening")
-        case .night: return String(localized: "Good night")
+        case .morning: return String(localized: "Good morning", locale: AppLanguage.currentLocale)
+        case .afternoon: return String(localized: "Good afternoon", locale: AppLanguage.currentLocale)
+        case .evening: return String(localized: "Good evening", locale: AppLanguage.currentLocale)
+        case .night: return String(localized: "Good night", locale: AppLanguage.currentLocale)
         }
     }
 
@@ -218,5 +218,47 @@ extension MoodType {
             startPoint: .leading,
             endPoint: .trailing
         )
+    }
+}
+
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case en = "en"
+    case de = "de"
+    case fa = "fa"
+
+    static let storageKey = "appLanguage"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .en: return "English"
+        case .de: return "Deutsch"
+        case .fa: return "فارسی"
+        }
+    }
+
+    var shortCode: String {
+        switch self {
+        case .en: return "EN"
+        case .de: return "DE"
+        case .fa: return "FA"
+        }
+    }
+
+    static var defaultCode: String {
+        if let preferred = Locale.preferredLanguages.first?.prefix(2).lowercased(),
+           ["en", "de", "fa"].contains(preferred) {
+            return preferred
+        }
+        return "en"
+    }
+
+    static var currentCode: String {
+        UserDefaults.standard.string(forKey: storageKey) ?? defaultCode
+    }
+
+    static var currentLocale: Locale {
+        Locale(identifier: currentCode)
     }
 }

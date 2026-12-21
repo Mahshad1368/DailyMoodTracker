@@ -599,8 +599,7 @@ struct YearCalendarView: View {
     }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 12) {
                 ForEach(1...12, id: \.self) { month in
                     let monthDate = makeMonthDate(year: year, month: month)
                     let monthEntries = entriesForMonth(year: year, month: month)
@@ -647,8 +646,7 @@ struct YearCalendarView: View {
                     }
                 }
             }
-        }
-        .frame(maxHeight: 360)
+        .padding(.bottom, 20)
     }
 
     private func makeMonthDate(year: Int, month: Int) -> Date {

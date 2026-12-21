@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var showingSpectrumCustomizer = false
     @AppStorage("biometricLockEnabled") private var biometricLockEnabled: Bool = false
     @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.bubble.rawValue
+    @AppStorage(AppLanguage.storageKey) private var appLanguageRaw: String = AppLanguage.defaultCode
 
     // User preferences
     @State private var userName: String = UserDefaults.standard.string(forKey: "userName") ?? "User"
@@ -206,33 +207,35 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 18)
 
-                    // Language Picker Row (opens iOS Per-App Language in Settings)
+                    // In-App Language Picker (English, Deutsch, فارسی)
                     DarkThemeCard(padding: 14, isDark: isDarkMode) {
-                        Button {
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                UIApplication.shared.open(url)
-                            }
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "globe")
-                                    .font(.system(size: 16, weight: .semibold))
-                                    .foregroundColor(theme.accent)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Language")
-                                        .font(.system(.subheadline, design: .rounded))
-                                        .fontWeight(.semibold)
-                                        .foregroundColor(theme.textPrimary)
-                                    Text("English · Deutsch · فارسی")
-                                        .font(.system(.caption, design: .rounded))
-                                        .foregroundColor(theme.textSecondary)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Label("Language", systemImage: "globe")
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
+                                .foregroundColor(theme.textPrimary)
+
+                            HStack(spacing: 8) {
+                                ForEach(AppLanguage.allCases) { lang in
+                                    let isSelected = appLanguageRaw == lang.rawValue
+                                    Button {
+                                        appLanguageRaw = lang.rawValue
+                                    } label: {
+                                        Text(lang.displayName)
+                                            .font(.system(.caption, design: .rounded))
+                                            .fontWeight(.semibold)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 9)
+                                            .foregroundColor(isSelected ? theme.accent.accessibleForeground : theme.textPrimary)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 10)
+                                                    .fill(isSelected ? theme.accent : (isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05)))
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                Spacer()
-                                Image(systemName: "chevron.forward")
-                                    .font(.caption.bold())
-                                    .foregroundColor(theme.textSecondary)
                             }
                         }
-                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal, 18)
 

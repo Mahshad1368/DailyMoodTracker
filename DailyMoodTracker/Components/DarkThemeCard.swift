@@ -1292,17 +1292,14 @@ final class GearWheelFeedbackEngine {
     static let shared = GearWheelFeedbackEngine()
     static let soundStyleKey = "wheelGearSoundStyle"
 
-    private let feedbackQueue = DispatchQueue(label: "com.moodflex.gearfeedback", qos: .userInteractive)
     private let rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
     private let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
-    private var hapticEngine: CHHapticEngine?
-    private var cachedPlayer: CHHapticPatternPlayer?
     private var clickPlayers: [AVAudioPlayer] = []
     private var nextPlayerIndex = 0
     private var isPrepared = false
     private var loadedStyle: WheelGearSoundStyle?
     private var lastTickTime: CFAbsoluteTime = 0
-    private let minTickInterval: CFAbsoluteTime = 0.036
+    private let minTickInterval: CFAbsoluteTime = 0.022
 
     var currentStyle: WheelGearSoundStyle {
         let raw = UserDefaults.standard.string(forKey: Self.soundStyleKey) ?? WheelGearSoundStyle.bubble.rawValue
@@ -1312,60 +1309,15 @@ final class GearWheelFeedbackEngine {
     private init() {}
 
     func prepare() {
-        feedbackQueue.async { [weak self] in
-            self?.prepareOnQueue()
-        }
-    }
-
-    private func prepareOnQueue() {
-        DispatchQueue.main.async { [weak self] in
-            self?.rigidGenerator.prepare()
-            self?.heavyGenerator.prepare()
-        }
+        rigidGenerator.prepare()
+        heavyGenerator.prepare()
 
         let style = currentStyle
         if !isPrepared {
             isPrepared = true
-
-            // Keep .ambient + .mixWithOthers so AirPods/Bluetooth headset routing stays intact
             let session = AVAudioSession.sharedInstance()
             if session.category != .playAndRecord {
                 try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-            }
-
-            if CHHapticEngine.capabilitiesForHardware().supportsHaptics {
-                do {
-                    let engine = try CHHapticEngine()
-                    engine.playsHapticsOnly = true
-                    engine.isAutoShutdownEnabled = true
-                    engine.resetHandler = { [weak self] in
-                        try? self?.hapticEngine?.start()
-                    }
-                    try engine.start()
-                    self.hapticEngine = engine
-
-                    let sharp = CHHapticEvent(
-                        eventType: .hapticTransient,
-                        parameters: [
-                            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.78)
-                        ],
-                        relativeTime: 0
-                    )
-                    let body = CHHapticEvent(
-                        eventType: .hapticTransient,
-                        parameters: [
-                            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-                            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.30)
-                        ],
-                        relativeTime: 0.005
-                    )
-                    let pattern = try CHHapticPattern(events: [sharp, body], parameters: [])
-                    self.cachedPlayer = try engine.makePlayer(with: pattern)
-                } catch {
-                    self.hapticEngine = nil
-                    self.cachedPlayer = nil
-                }
             }
         }
 
@@ -1376,11 +1328,9 @@ final class GearWheelFeedbackEngine {
 
     func selectSoundStyle(_ style: WheelGearSoundStyle) {
         UserDefaults.standard.set(style.rawValue, forKey: Self.soundStyleKey)
-        feedbackQueue.async { [weak self] in
-            self?.rebuildPlayers(for: style)
-            self?.lastTickTime = 0
-            self?.playTickOnQueue()
-        }
+        rebuildPlayers(for: style)
+        lastTickTime = 0
+        playTick()
     }
 
     private func rebuildPlayers(for style: WheelGearSoundStyle) {
@@ -1399,45 +1349,25 @@ final class GearWheelFeedbackEngine {
     }
 
     func playTick() {
-        feedbackQueue.async { [weak self] in
-            self?.playTickOnQueue()
-        }
-    }
-
-    private func playTickOnQueue() {
         let now = CFAbsoluteTimeGetCurrent()
         guard now - lastTickTime >= minTickInterval else { return }
         lastTickTime = now
 
         if !isPrepared || loadedStyle != currentStyle {
-            prepareOnQueue()
+            prepare()
         }
 
-        // 1. Strong firm haptic without blocking the UI thread
-        if let player = cachedPlayer {
-            do {
-                try player.start(atTime: 0)
-            } catch {
-                try? hapticEngine?.start()
-                fireFallbackHaptics()
-            }
-        } else {
-            fireFallbackHaptics()
-        }
+        // Synchronous pre-prepared haptics + audio (< 0.1ms) for exact 1-to-1 visual-tactile sync
+        rigidGenerator.impactOccurred(intensity: 1.0)
+        heavyGenerator.impactOccurred(intensity: 0.9)
+        rigidGenerator.prepare()
+        heavyGenerator.prepare()
 
-        // 2. Soft, pleasant mechanical sound routed cleanly to headset/speaker
         if !clickPlayers.isEmpty {
             let player = clickPlayers[nextPlayerIndex % clickPlayers.count]
             nextPlayerIndex += 1
             player.currentTime = 0
             player.play()
-        }
-    }
-
-    private func fireFallbackHaptics() {
-        DispatchQueue.main.async { [weak self] in
-            self?.rigidGenerator.impactOccurred(intensity: 1.0)
-            self?.heavyGenerator.impactOccurred(intensity: 1.0)
         }
     }
 
@@ -1571,7 +1501,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     }
 
     private func triggerGearTickIfNeeded(slotCount: Int) {
-        let teethCount = max(slotCount, 12)
+        let teethCount = max(slotCount, 1)
         let stepAngle = (2.0 * .pi) / Double(teethCount)
         let currentStep = Int(floor((wheelRotation + stepAngle * 0.5) / stepAngle))
         if currentStep != lastTickStep {
