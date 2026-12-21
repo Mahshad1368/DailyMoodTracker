@@ -31,6 +31,7 @@ struct DailyMoodTrackerApp: App {
         WatchConnectivityManager.shared.activate(dataManager: manager)
         // Set up notification delegate immediately on launch (including background wakes)
         setupNotificationDelegate()
+        AppFont.applyGlobalUIKitAppearance()
     }
 
     var body: some Scene {
@@ -79,9 +80,13 @@ struct DailyMoodTrackerApp: App {
                         }
                 }
             }
+            .environment(\.font, AppFont.body())
             .environment(\.locale, Locale(identifier: appLanguage))
             .environment(\.layoutDirection, appLanguage == AppLanguage.fa.rawValue ? .rightToLeft : .leftToRight)
             .id(appLanguage)
+            .onChange(of: appLanguage) { _ in
+                AppFont.applyGlobalUIKitAppearance()
+            }
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .active {
@@ -155,11 +160,18 @@ struct MainTabView: View {
         let normalColor = UIColor(isDark ? Color(hex: "A9B2AB") : Color(hex: "686C68"))
         let selectedColor = UIColor(accent)
 
+        let tabFont = AppFont.tabBarUIFont()
         appearance.stackedLayoutAppearance.normal.iconColor = normalColor
-        appearance.stackedLayoutAppearance.normal.titleTextAttributes = [.foregroundColor: normalColor]
+        appearance.stackedLayoutAppearance.normal.titleTextAttributes = [
+            .foregroundColor: normalColor,
+            .font: tabFont
+        ]
 
         appearance.stackedLayoutAppearance.selected.iconColor = selectedColor
-        appearance.stackedLayoutAppearance.selected.titleTextAttributes = [.foregroundColor: selectedColor]
+        appearance.stackedLayoutAppearance.selected.titleTextAttributes = [
+            .foregroundColor: selectedColor,
+            .font: tabFont
+        ]
 
         UITabBar.appearance().standardAppearance = appearance
         UITabBar.appearance().scrollEdgeAppearance = appearance

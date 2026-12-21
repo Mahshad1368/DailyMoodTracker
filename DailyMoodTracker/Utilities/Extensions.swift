@@ -279,10 +279,64 @@ enum L10n {
     }
 }
 
+enum AppFont {
+    static let persianFontName = "IranNastaliq"
+    static let englishDesign: Font.Design = .default
+    static let germanDesign: Font.Design = .default
+
+    private static var isPersian: Bool {
+        AppLanguage.currentCode == AppLanguage.fa.rawValue
+    }
+
+    private static var activeDesign: Font.Design {
+        switch AppLanguage.currentCode {
+        case AppLanguage.de.rawValue: return germanDesign
+        default: return englishDesign
+        }
+    }
+
+    static func font(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        if isPersian {
+            return .custom(persianFontName, size: size * 1.15)
+        }
+        let resolvedDesign = (design == .default) ? activeDesign : design
+        return .system(size: size, weight: weight, design: resolvedDesign)
+    }
+
+    static func body() -> Font {
+        font(size: 17, weight: .regular)
+    }
+
+    static func tabBarUIFont() -> UIFont {
+        if isPersian, let custom = UIFont(name: persianFontName, size: 12) {
+            return custom
+        }
+        return UIFont.systemFont(ofSize: 10, weight: .medium)
+    }
+
+    static func applyGlobalUIKitAppearance() {
+        let navBarAppearance = UINavigationBar.appearance()
+        if isPersian,
+           let titleFont = UIFont(name: persianFontName, size: 22),
+           let largeTitleFont = UIFont(name: persianFontName, size: 36) {
+            navBarAppearance.titleTextAttributes = [.font: titleFont]
+            navBarAppearance.largeTitleTextAttributes = [.font: largeTitleFont]
+        } else {
+            navBarAppearance.titleTextAttributes = [:]
+            navBarAppearance.largeTitleTextAttributes = [:]
+        }
+
+        let tabFont = tabBarUIFont()
+        let tabItemAppearance = UITabBarItem.appearance()
+        tabItemAppearance.setTitleTextAttributes([.font: tabFont], for: .normal)
+        tabItemAppearance.setTitleTextAttributes([.font: tabFont], for: .selected)
+    }
+}
+
 extension Font {
     static func moodDisplay(size: CGFloat, weight: Font.Weight = .semibold) -> Font {
         if AppLanguage.currentCode == AppLanguage.fa.rawValue {
-            return .custom("IranNastaliq", size: size * 1.15)
+            return .custom(AppFont.persianFontName, size: size * 1.15)
         }
         return .system(size: size, weight: weight, design: .serif)
     }

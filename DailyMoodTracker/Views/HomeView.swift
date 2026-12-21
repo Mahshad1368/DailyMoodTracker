@@ -177,17 +177,17 @@ struct HomeView: View {
             if selectedTags.count <= 2 {
                 parts.append(selectedTags.map(\.name).joined(separator: " · "))
             } else {
-                parts.append("\(selectedTags.count) activities")
+                parts.append(L10n.string("\(selectedTags.count) activities"))
             }
         }
         if selectedPhotoData != nil {
-            parts.append("1 photo")
+            parts.append(L10n.string("1 photo"))
         }
         if recordedAudioData != nil {
-            parts.append("Voice")
+            parts.append(L10n.string("Voice"))
         }
         if !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            parts.append("Note")
+            parts.append(L10n.string("Note"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -343,14 +343,12 @@ struct HomeView: View {
                                 HStack(spacing: 10) {
                                     Text("✨")
                                         .font(.system(size: 18))
-                                    Text("Your Weekly Story")
-                                        .font(.system(.subheadline, design: .serif))
-                                        .fontWeight(.semibold)
+                                    Text(L10n.string("Your Weekly Story"))
+                                        .font(AppFont.font(size: 15, weight: .semibold, design: .serif))
                                         .foregroundColor(theme.textPrimary)
                                     Spacer()
-                                    Text("Watch")
-                                        .font(.system(size: 12, design: .default))
-                                        .fontWeight(.semibold)
+                                    Text(L10n.string("Watch"))
+                                        .font(AppFont.font(size: 12, weight: .semibold))
                                         .foregroundColor((bannerColors.first ?? theme.accent).accessibleForeground)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 5)
@@ -510,9 +508,8 @@ struct HomeView: View {
                             HStack(spacing: 6) {
                                 Image(systemName: detailsSummaryText == nil ? "plus" : "slider.horizontal.3")
                                     .font(.system(size: 13, weight: .semibold))
-                                Text(detailsSummaryText ?? "Add details")
-                                    .font(.system(.subheadline, design: .default))
-                                    .fontWeight(.semibold)
+                                Text(detailsSummaryText ?? L10n.string("Add details"))
+                                    .font(AppFont.font(size: 15, weight: .semibold))
                                     .lineLimit(1)
                             }
                             .foregroundColor(theme.textPrimary)
@@ -537,7 +534,7 @@ struct HomeView: View {
                         // Primary Save Button (50pt height, 16pt radius, 17pt semibold, clean disabled state)
                         let buttonBg = activeSpectrumColor ?? (isDarkMode ? Color(hex: "B6C7AD") : Color(hex: "394D43"))
                         GlowingButton(
-                            title: justSaved ? "✓ Saved" : "Save",
+                            title: justSaved ? L10n.string("✓ Saved") : L10n.string("Save"),
                             action: logMood,
                             isEnabled: selectedMood != nil,
                             colors: [buttonBg, buttonBg],
@@ -557,13 +554,12 @@ struct HomeView: View {
                                         HStack(spacing: 10) {
                                             Text(entry.displayEmoji)
                                                 .font(.system(size: 20))
-                                            Text("Today's Timeline")
-                                                .font(.system(.subheadline, design: .serif))
-                                                .fontWeight(.medium)
+                                            Text(L10n.string("Today's Timeline"))
+                                                .font(AppFont.font(size: 15, weight: .medium, design: .serif))
                                                 .foregroundColor(theme.textPrimary)
                                             Spacer()
-                                            Text("\(todayEntries.count) \(todayEntries.count == 1 ? "entry" : "entries")")
-                                                .font(.system(.caption, design: .default))
+                                            Text(todayEntries.count == 1 ? L10n.string("\(todayEntries.count) entry") : L10n.string("\(todayEntries.count) entries"))
+                                                .font(AppFont.font(size: 12))
                                                 .foregroundColor(theme.textSecondary)
                                             Image(systemName: "chevron.forward")
                                                 .font(.caption2.bold())
@@ -1464,6 +1460,18 @@ struct ExpandedTodayTimelineSheet: View {
         isDark ? Color.darkTheme : Color.lightTheme
     }
 
+    private func localizedNote(for note: String) -> String {
+        let watchNotes = [
+            "Logged from Apple Watch",
+            "Von der Apple Watch erfasst",
+            "ثبت‌شده از Apple Watch"
+        ]
+        if watchNotes.contains(note) {
+            return L10n.string("Logged from Apple Watch")
+        }
+        return note
+    }
+
     var body: some View {
         ZStack {
             (isDark ? Color.darkTheme.bgDarker : Color.lightTheme.bgLight)
@@ -1471,16 +1479,14 @@ struct ExpandedTodayTimelineSheet: View {
 
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text("Today's Timeline")
-                        .font(.system(.title2, design: .rounded))
-                        .fontWeight(.bold)
+                    Text(L10n.string("Today's Timeline"))
+                        .font(AppFont.font(size: 22, weight: .bold, design: .rounded))
                         .foregroundColor(theme.textPrimary)
 
                     Spacer()
 
-                    Text("\(entries.count) \(entries.count == 1 ? "entry" : "entries") today")
-                        .font(.system(.caption, design: .rounded))
-                        .fontWeight(.semibold)
+                    Text(entries.count == 1 ? L10n.string("\(entries.count) entry today") : L10n.string("\(entries.count) entries today"))
+                        .font(AppFont.font(size: 12, weight: .semibold, design: .rounded))
                         .foregroundColor(theme.textSecondary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -1543,9 +1549,9 @@ struct ExpandedTodayTimelineSheet: View {
 
                                         VStack(alignment: .leading, spacing: 4) {
                                             let resolved = entry.resolvedMood
-                                            Text(entry.note.isEmpty ? resolved.displayName : "\(resolved.displayName) • \(entry.note)")
-                                                .font(.system(.subheadline, design: .rounded))
-                                                .fontWeight(.semibold)
+                                            let displayNote = localizedNote(for: entry.note)
+                                            Text(displayNote.isEmpty ? resolved.displayName : "\(resolved.displayName) • \(displayNote)")
+                                                .font(AppFont.font(size: 15, weight: .semibold, design: .rounded))
                                                 .foregroundColor(theme.textPrimary)
                                                 .lineLimit(1)
 
@@ -1553,7 +1559,7 @@ struct ExpandedTodayTimelineSheet: View {
                                                 HStack(spacing: 6) {
                                                     ForEach(entry.tags.prefix(3)) { tag in
                                                         Text("\(tag.icon) \(tag.name)")
-                                                            .font(.system(size: 10, design: .rounded))
+                                                            .font(AppFont.font(size: 10, design: .rounded))
                                                             .foregroundColor(theme.textSecondary)
                                                             .padding(.horizontal, 6)
                                                             .padding(.vertical, 2)
@@ -1611,6 +1617,18 @@ struct TimelineEntryCard: View {
         isDark ? Color.darkTheme : Color.lightTheme
     }
 
+    private func localizedNote(for note: String) -> String {
+        let watchNotes = [
+            "Logged from Apple Watch",
+            "Von der Apple Watch erfasst",
+            "ثبت‌شده از Apple Watch"
+        ]
+        if watchNotes.contains(note) {
+            return L10n.string("Logged from Apple Watch")
+        }
+        return note
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 15) {
             // Time indicator with emoji
@@ -1619,8 +1637,7 @@ struct TimelineEntryCard: View {
                     .font(.system(size: 20))
 
                 Text(entry.formattedTime)
-                    .font(.system(.caption2, design: .rounded))
-                    .fontWeight(.medium)
+                    .font(AppFont.font(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(theme.textSecondary)
             }
             .frame(width: 50)
@@ -1632,8 +1649,7 @@ struct TimelineEntryCard: View {
                     MoodEmojiView(emoji: entry.displayEmoji, size: 42)
 
                     Text(entry.resolvedMood.displayName)
-                        .font(.system(.body, design: .rounded))
-                        .fontWeight(.semibold)
+                        .font(AppFont.font(size: 17, weight: .semibold, design: .rounded))
                         .foregroundColor(theme.textPrimary)
 
                     Spacer()
@@ -1641,8 +1657,8 @@ struct TimelineEntryCard: View {
 
                 // Note
                 if !entry.note.isEmpty {
-                    Text(entry.note)
-                        .font(.system(.subheadline, design: .rounded))
+                    Text(localizedNote(for: entry.note))
+                        .font(AppFont.font(size: 15, design: .rounded))
                         .foregroundColor(theme.textSecondary)
                         .lineSpacing(3)
                         .lineLimit(2)
@@ -1654,7 +1670,7 @@ struct TimelineEntryCard: View {
                         HStack(spacing: 6) {
                             ForEach(entry.tags) { tag in
                                 Text("\(tag.icon) \(tag.name)")
-                                    .font(.system(.caption2, design: .rounded))
+                                    .font(AppFont.font(size: 11, design: .rounded))
                                     .foregroundColor(theme.textSecondary)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
@@ -1680,8 +1696,8 @@ struct TimelineEntryCard: View {
                         HStack(spacing: 4) {
                             Image(systemName: "mic.fill")
                                 .font(.system(size: 12))
-                            Text("Voice")
-                                .font(.system(.caption2, design: .rounded))
+                            Text(L10n.string("Voice"))
+                                .font(AppFont.font(size: 11, design: .rounded))
                         }
                         .foregroundColor(theme.accent)
                     }
@@ -3137,20 +3153,47 @@ struct AddDetailsSheet: View {
         isDark ? Color.darkTheme : Color.lightTheme
     }
 
+    private var hasAnyDetails: Bool {
+        !selectedTags.isEmpty ||
+        !note.isEmpty ||
+        selectedPhotoData != nil ||
+        recordedAudioData != nil
+    }
+
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 (isDark ? Color(hex: "191E1C") : Color(hex: "F7F5F0"))
                     .ignoresSafeArea()
+                    .onTapGesture { dismissKeyboard() }
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         // Activities / Influence Tags
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("What's influencing your mood?")
-                                .font(.system(.subheadline, design: .serif))
-                                .fontWeight(.medium)
-                                .foregroundColor(theme.textPrimary)
+                            HStack {
+                                Text(L10n.string("What's influencing your mood?"))
+                                    .font(AppFont.font(size: 15, weight: .medium, design: .serif))
+                                    .foregroundColor(theme.textPrimary)
+
+                                Spacer()
+
+                                if !selectedTags.isEmpty {
+                                    Button(action: {
+                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        selectedTags.removeAll()
+                                    }) {
+                                        Text(L10n.string("Clear"))
+                                            .font(AppFont.font(size: 13, weight: .medium))
+                                            .foregroundColor(theme.accent)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
 
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 8)], spacing: 8) {
                                 ForEach(MoodTag.allCases) { tag in
@@ -3167,8 +3210,7 @@ struct AddDetailsSheet: View {
                                             Text(tag.icon)
                                                 .font(.system(size: 14))
                                             Text(tag.name)
-                                                .font(.system(.caption, design: .default))
-                                                .fontWeight(isSelected ? .semibold : .regular)
+                                                .font(AppFont.font(size: 12, weight: isSelected ? .semibold : .regular))
                                                 .lineLimit(1)
                                         }
                                         .foregroundColor(isSelected ? tag.pillColor.accessibleForeground : theme.textSecondary)
@@ -3189,47 +3231,23 @@ struct AddDetailsSheet: View {
                             }
                         }
 
-                        // Telegram-style Unified Note + Camera + Voice Bar
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Note & Attachments")
-                                .font(.system(.subheadline, design: .serif))
-                                .fontWeight(.medium)
+                        // Note & Separate Photo / Voice Actions
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(L10n.string("Note & Attachments"))
+                                .font(AppFont.font(size: 15, weight: .medium, design: .serif))
                                 .foregroundColor(theme.textPrimary)
 
-                            HStack(alignment: .center, spacing: 8) {
-                                TextField(
-                                    "",
-                                    text: $note,
-                                    prompt: Text("Write a few thoughts...").foregroundColor(theme.textSecondary.opacity(0.75)),
-                                    axis: .vertical
-                                )
-                                .lineLimit(1...5)
-                                .foregroundColor(theme.textPrimary)
-                                .padding(.leading, 4)
-
-                                Button(action: onShowPhotoOptions) {
-                                    Image(systemName: selectedPhotoData != nil ? "camera.fill" : "camera")
-                                        .font(.system(size: 18))
-                                        .foregroundColor(selectedPhotoData != nil ? theme.accent : theme.textSecondary)
-                                        .frame(width: 36, height: 36)
-                                }
-
-                                Button(action: onToggleRecording) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: isRecording ? "stop.circle.fill" : (recordedAudioData != nil ? "waveform" : "mic"))
-                                            .font(.system(size: 18))
-                                            .foregroundColor(isRecording ? .red : (recordedAudioData != nil ? theme.accent : theme.textSecondary))
-                                        if isRecording {
-                                            Text(formatDuration(audioDuration))
-                                                .font(.system(size: 11, design: .default).monospacedDigit())
-                                                .foregroundColor(.red)
-                                        }
-                                    }
-                                    .frame(minWidth: 36, minHeight: 36)
-                                }
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
+                            TextField(
+                                "",
+                                text: $note,
+                                prompt: Text(L10n.string("Write a few thoughts...")).foregroundColor(theme.textSecondary.opacity(0.75)),
+                                axis: .vertical
+                            )
+                            .font(AppFont.font(size: 15))
+                            .lineLimit(2...6)
+                            .foregroundColor(theme.textPrimary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
                                     .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
@@ -3239,6 +3257,62 @@ struct AddDetailsSheet: View {
                                     )
                             )
 
+                            HStack(spacing: 12) {
+                                Button(action: {
+                                    dismissKeyboard()
+                                    onShowPhotoOptions()
+                                }) {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: selectedPhotoData != nil ? "camera.fill" : "camera")
+                                            .font(.system(size: 16))
+                                            .foregroundColor(selectedPhotoData != nil ? theme.accent : theme.textSecondary)
+                                        Text(L10n.string("Add Photo"))
+                                            .font(AppFont.font(size: 14, weight: .medium))
+                                            .foregroundColor(selectedPhotoData != nil ? theme.accent : theme.textPrimary)
+                                            .lineLimit(1)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .padding(.horizontal, 12)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .stroke(selectedPhotoData != nil ? theme.accent.opacity(0.6) : (isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7")), lineWidth: 1)
+                                            )
+                                    )
+                                }
+                                .buttonStyle(.plain)
+
+                                Button(action: {
+                                    dismissKeyboard()
+                                    onToggleRecording()
+                                }) {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: isRecording ? "stop.circle.fill" : (recordedAudioData != nil ? "waveform" : "mic"))
+                                            .font(.system(size: 16))
+                                            .foregroundColor(isRecording ? .red : (recordedAudioData != nil ? theme.accent : theme.textSecondary))
+                                        Text(isRecording ? formatDuration(audioDuration) : L10n.string("Add Voice"))
+                                            .font(AppFont.font(size: 14, weight: .medium))
+                                            .foregroundColor(isRecording ? .red : (recordedAudioData != nil ? theme.accent : theme.textPrimary))
+                                            .lineLimit(1)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .padding(.horizontal, 12)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .stroke(isRecording ? Color.red.opacity(0.6) : (recordedAudioData != nil ? theme.accent.opacity(0.6) : (isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7"))), lineWidth: 1)
+                                            )
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+
                             if let photoData = selectedPhotoData, let uiImage = UIImage(data: photoData) {
                                 HStack(spacing: 10) {
                                     Image(uiImage: uiImage)
@@ -3246,8 +3320,8 @@ struct AddDetailsSheet: View {
                                         .scaledToFill()
                                         .frame(width: 44, height: 44)
                                         .clipShape(RoundedRectangle(cornerRadius: 8))
-                                    Text("Photo attached")
-                                        .font(.system(.caption, design: .default))
+                                    Text(L10n.string("Photo attached"))
+                                        .font(AppFont.font(size: 12))
                                         .foregroundColor(theme.textPrimary)
                                     Spacer()
                                     Button(action: { selectedPhotoData = nil }) {
@@ -3266,8 +3340,8 @@ struct AddDetailsSheet: View {
                                 HStack(spacing: 10) {
                                     Image(systemName: "waveform")
                                         .foregroundColor(theme.accent)
-                                    Text("Voice note (\(formatDuration(audioDuration)))")
-                                        .font(.system(.caption, design: .default))
+                                    Text("\(L10n.string("Voice")) (\(formatDuration(audioDuration)))")
+                                        .font(AppFont.font(size: 12))
                                         .foregroundColor(theme.textPrimary)
                                     Spacer()
                                     Button(action: {
@@ -3285,16 +3359,46 @@ struct AddDetailsSheet: View {
                                 )
                             }
                         }
+
+                        // Clear all details button at bottom
+                        Button(action: {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            dismissKeyboard()
+                            selectedTags.removeAll()
+                            note = ""
+                            selectedPhotoData = nil
+                            recordedAudioData = nil
+                            audioDuration = 0
+                        }) {
+                            Text(L10n.string("Clear all"))
+                                .font(AppFont.font(size: 14, weight: .medium))
+                                .foregroundColor(hasAnyDetails ? Color.red.opacity(0.88) : theme.textSecondary.opacity(0.5))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(isDark ? Color(hex: "242B27").opacity(0.6) : Color(hex: "FFFDF9").opacity(0.8))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 12)
+                                                .stroke(hasAnyDetails ? Color.red.opacity(0.28) : (isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7")).opacity(0.5), lineWidth: 1)
+                                        )
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!hasAnyDetails)
                     }
                     .padding(20)
+                    .contentShape(Rectangle())
+                    .onTapGesture { dismissKeyboard() }
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
-            .navigationTitle("Add Details")
+            .navigationTitle(L10n.string("Add Details"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .fontWeight(.semibold)
+                    Button(L10n.string("Done")) { dismiss() }
+                        .font(AppFont.font(size: 16, weight: .semibold))
                 }
             }
         }

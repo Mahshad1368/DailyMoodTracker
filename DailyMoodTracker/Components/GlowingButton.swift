@@ -27,7 +27,7 @@ struct GlowingButton: View {
             }
         }) {
             Text(title)
-                .font(.system(size: 17, weight: .semibold, design: .default))
+                .font(AppFont.font(size: 17, weight: .semibold))
                 .foregroundColor(isEnabled ? textColor : disabledTextColor)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)

@@ -181,6 +181,17 @@ struct ResolvedMood: Equatable {
 
 /// Centralized mood resolution engine preserving V1 historical meaning and V2 snapshots
 enum MoodResolver {
+    private static let builtInMoodNames: Set<String> = [
+        "Amazing", "Happy", "Calm", "Neutral", "Sad", "Anxious", "Angry", "Tired", "Sleepy"
+    ]
+
+    private static func resolveCustomName(_ snapName: String) -> String {
+        if builtInMoodNames.contains(snapName) {
+            return L10n.string(String.LocalizationValue(snapName))
+        }
+        return snapName
+    }
+
     static func resolve(entry: MoodEntry) -> ResolvedMood {
         let hasCustomEmoji = (entry.customEmoji?.isEmpty == false)
 
@@ -189,7 +200,7 @@ enum MoodResolver {
             let name: String
             if hasCustomEmoji {
                 if let snapName = entry.customMoodName, !snapName.isEmpty {
-                    name = snapName
+                    name = resolveCustomName(snapName)
                 } else {
                     name = category.displayName
                 }
@@ -213,7 +224,7 @@ enum MoodResolver {
         let fallbackCategory = SpectrumMoodCategory.fromLegacyV1(entry.mood)
         let name: String
         if hasCustomEmoji, let snapName = entry.customMoodName, !snapName.isEmpty {
-            name = snapName
+            name = resolveCustomName(snapName)
         } else {
             name = entry.mood.name
         }
