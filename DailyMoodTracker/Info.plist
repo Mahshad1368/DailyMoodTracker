@@ -56,7 +56,10 @@
 	<string>We need access to your microphone so you can record voice notes with your mood entries</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>IranNastaliq.ttf</string>
+		<string>Vazirmatn-Regular.ttf</string>
+		<string>Vazirmatn-Medium.ttf</string>
+		<string>Vazirmatn-SemiBold.ttf</string>
+		<string>Vazirmatn-Bold.ttf</string>
 	</array>
 </dict>
 </plist>

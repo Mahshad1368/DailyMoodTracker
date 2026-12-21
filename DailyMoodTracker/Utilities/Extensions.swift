@@ -285,12 +285,25 @@ enum L10n {
 }
 
 enum AppFont {
-    static let persianFontName = "IranNastaliq"
+    static let persianFontName = "Vazirmatn-Regular"
     static let englishDesign: Font.Design = .default
     static let germanDesign: Font.Design = .default
 
     private static var isPersian: Bool {
         AppLanguage.currentCode == AppLanguage.fa.rawValue
+    }
+
+    private static func persianFontName(for weight: Font.Weight) -> String {
+        switch weight {
+        case .bold, .heavy, .black:
+            return "Vazirmatn-Bold"
+        case .semibold:
+            return "Vazirmatn-SemiBold"
+        case .medium:
+            return "Vazirmatn-Medium"
+        default:
+            return "Vazirmatn-Regular"
+        }
     }
 
     private static var activeDesign: Font.Design {
@@ -302,7 +315,7 @@ enum AppFont {
 
     static func font(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
         if isPersian {
-            return .custom(persianFontName, size: size * 1.15)
+            return .custom(persianFontName(for: weight), size: size)
         }
         let resolvedDesign = (design == .default) ? activeDesign : design
         return .system(size: size, weight: weight, design: resolvedDesign)
@@ -353,7 +366,7 @@ enum AppFont {
     }
 
     static func tabBarUIFont() -> UIFont {
-        if isPersian, let custom = UIFont(name: persianFontName, size: 12) {
+        if isPersian, let custom = UIFont(name: "Vazirmatn-Medium", size: 10) {
             return custom
         }
         return UIFont.systemFont(ofSize: 10, weight: .medium)
@@ -362,8 +375,8 @@ enum AppFont {
     static func applyGlobalUIKitAppearance() {
         let navBarAppearance = UINavigationBar.appearance()
         if isPersian,
-           let titleFont = UIFont(name: persianFontName, size: 22),
-           let largeTitleFont = UIFont(name: persianFontName, size: 36) {
+           let titleFont = UIFont(name: "Vazirmatn-SemiBold", size: 17),
+           let largeTitleFont = UIFont(name: "Vazirmatn-Bold", size: 32) {
             navBarAppearance.titleTextAttributes = [.font: titleFont]
             navBarAppearance.largeTitleTextAttributes = [.font: largeTitleFont]
         } else {
@@ -381,7 +394,7 @@ enum AppFont {
 extension Font {
     static func moodDisplay(size: CGFloat, weight: Font.Weight = .semibold) -> Font {
         if AppLanguage.currentCode == AppLanguage.fa.rawValue {
-            return .custom(AppFont.persianFontName, size: size * 1.15)
+            return AppFont.font(size: size, weight: weight)
         }
         return .system(size: size, weight: weight, design: .serif)
     }
