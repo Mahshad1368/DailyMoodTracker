@@ -35,6 +35,66 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
     ) {
         if let error = error {
             print("❌ WatchConnectivity activation error: \(error.localizedDescription)")
+        } else if activationState == .activated {
+            syncContextToWatch()
+        }
+    }
+
+    /// Push custom emojis, custom mood profiles, and today's entries summary to the Watch app
+    func syncContextToWatch() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+
+        let customEmojis = UserDefaults.standard.stringArray(forKey: "savedCustomEmojis") ?? []
+        let profilesPayload: [[String: Any]] = MoodThemeManager.shared.customProfiles.values.map { profile in
+            [
+                "emoji": profile.emoji,
+                "name": profile.name,
+                "colorHex": profile.colorHex,
+                "spectrumMoodRaw": profile.spectrumMoodRaw ?? profile.baseSpectrumMood.rawValue
+            ]
+        }
+
+        let sendContext: ([MoodEntry]) -> Void = { entries in
+            let calendar = Calendar.current
+            let todayEntriesPayload: [[String: Any]] = entries
+                .filter { calendar.isDateInToday($0.date) }
+                .sorted { $0.date > $1.date }
+                .map { entry in
+                    var dict: [String: Any] = [
+                        "id": entry.id.uuidString,
+                        "date": entry.date.timeIntervalSince1970,
+                        "mood": entry.mood.rawValue,
+                        "note": entry.note
+                    ]
+                    if let customEmoji = entry.customEmoji { dict["customEmoji"] = customEmoji }
+                    if let spectrumMood = entry.spectrumMood { dict["spectrumMood"] = spectrumMood }
+                    if let customMoodName = entry.customMoodName { dict["customMoodName"] = customMoodName }
+                    if let customColorHex = entry.customColorHex { dict["customColorHex"] = customColorHex }
+                    return dict
+                }
+
+            let context: [String: Any] = [
+                "savedCustomEmojis": customEmojis,
+                "customProfiles": profilesPayload,
+                "todayEntries": todayEntriesPayload,
+                "updatedAt": Date().timeIntervalSince1970
+            ]
+
+            do {
+                try session.updateApplicationContext(context)
+            } catch {
+                print("⚠️ WatchConnectivity updateApplicationContext failed: \(error.localizedDescription)")
+            }
+        }
+
+        if Thread.isMainThread {
+            sendContext(dataManager?.entries ?? [])
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                sendContext(self?.dataManager?.entries ?? [])
+            }
         }
     }
 
@@ -76,6 +136,9 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
 
         let customEmoji = payload["customEmoji"] as? String
         let spectrumMood = payload["spectrumMood"] as? String
+        let customMoodName = payload["customMoodName"] as? String
+        let customColorHex = payload["customColorHex"] as? String
+        let customShape = payload["customShape"] as? String
         let note = payload["note"] as? String ?? ""
 
         let entry = MoodEntry(
@@ -84,6 +147,9 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
             mood: mood,
             customEmoji: customEmoji,
             spectrumMood: spectrumMood,
+            customMoodName: customMoodName,
+            customColorHex: customColorHex,
+            customShape: customShape,
             note: note
         )
 

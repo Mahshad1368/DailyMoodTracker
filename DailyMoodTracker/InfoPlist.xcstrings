@@ -1,121 +1,133 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "CFBundleDisplayName": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MoodFlex"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MoodFlex"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MoodFlex"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MoodFlex"
           }
         },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MoodFlex"
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MoodFlex"
           }
         }
       }
     },
-    "NSCameraUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wir benötigen Zugriff auf deine Kamera, damit du Fotos aufnehmen und deinen Stimmungseinträgen hinzufügen kannst."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We need access to your camera so you can take photos to attach to your mood entries"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "برای گرفتن عکس و پیوست کردن آن به یادداشت‌های حال‌وهوای خود به دسترسی دوربین نیاز داریم."
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DailyMoodTracker"
           }
         }
       }
     },
-    "NSMicrophoneUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wir benötigen Zugriff auf dein Mikrofon, damit du Sprachnotizen zu deinen Stimmungseinträgen aufnehmen kannst."
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wir benötigen Zugriff auf deine Kamera, damit du Fotos aufnehmen und deinen Stimmungseinträgen hinzufügen kannst."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We need access to your microphone so you can record voice notes with your mood entries"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We need access to your camera so you can take photos to attach to your mood entries"
           }
         },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "برای ضبط یادداشت صوتی همراه با ثبت حال‌وهوای خود به دسترسی میکروفون نیاز داریم."
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برای گرفتن عکس و پیوست کردن آن به یادداشت‌های حال‌وهوای خود به دسترسی دوربین نیاز داریم."
           }
         }
       }
     },
-    "NSPhotoLibraryAddUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wir benötigen die Erlaubnis, Fotos, die du in MoodFlex aufnimmst, automatisch in deiner Fotomediathek zu sichern."
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wir benötigen Zugriff auf dein Mikrofon, damit du Sprachnotizen zu deinen Stimmungseinträgen aufnehmen kannst."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We need permission to automatically save photos you take in MoodFlex to your Photo Library"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We need access to your microphone so you can record voice notes with your mood entries"
           }
         },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "برای ذخیره خودکار عکس‌هایی که در MoodFlex می‌گیرید در گالری عکس، به اجازه شما نیاز داریم."
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برای ضبط یادداشت صوتی همراه با ثبت حال‌وهوای خود به دسترسی میکروفون نیاز داریم."
           }
         }
       }
     },
-    "NSPhotoLibraryUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wir benötigen Zugriff auf deine Fotomediathek, damit du Fotos zu deinen Stimmungseinträgen hinzufügen kannst."
+    "NSPhotoLibraryAddUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wir benötigen die Erlaubnis, Fotos, die du in MoodFlex aufnimmst, automatisch in deiner Fotomediathek zu sichern."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We need access to your photo library so you can attach photos to your mood entries"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We need permission to automatically save photos you take in MoodFlex to your Photo Library"
           }
         },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "برای پیوست کردن عکس‌ها به یادداشت‌های حال‌وهوای خود به دسترسی گالری عکس نیاز داریم."
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برای ذخیره خودکار عکس‌هایی که در MoodFlex می‌گیرید در گالری عکس، به اجازه شما نیاز داریم."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wir benötigen Zugriff auf deine Fotomediathek, damit du Fotos zu deinen Stimmungseinträgen hinzufügen kannst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We need access to your photo library so you can attach photos to your mood entries"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برای پیوست کردن عکس‌ها به یادداشت‌های حال‌وهوای خود به دسترسی گالری عکس نیاز داریم."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

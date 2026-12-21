@@ -1097,6 +1097,7 @@ struct HomeView: View {
             let nextIndex = savedCustomEmojis.count
             savedCustomEmojis.append(emoji)
             UserDefaults.standard.set(savedCustomEmojis, forKey: "savedCustomEmojis")
+            WatchConnectivityManager.shared.syncContextToWatch()
             if customEmojiOffsets[emoji] == nil {
                 customEmojiOffsets[emoji] = customEmojiOffset(for: nextIndex)
                 saveCustomEmojiOffsets()
@@ -1112,6 +1113,7 @@ struct HomeView: View {
     private func removeCustomEmoji(_ emoji: String) {
         savedCustomEmojis.removeAll { $0 == emoji }
         UserDefaults.standard.set(savedCustomEmojis, forKey: "savedCustomEmojis")
+        WatchConnectivityManager.shared.syncContextToWatch()
         customEmojiOffsets.removeValue(forKey: emoji)
         saveCustomEmojiOffsets()
         if customEmoji == emoji {

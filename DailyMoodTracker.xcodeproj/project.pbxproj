@@ -62,6 +62,8 @@
 		W1000002000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = W2000002000000000000001 /* ContentView.swift */; };
 		W1000003000000000000001 /* WatchDataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = W2000003000000000000001 /* WatchDataManager.swift */; };
 		W1000004000000000000001 /* SharedModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2SHAREDMODELS00000001 /* SharedModels.swift */; };
+		W1000005000000000000001 /* WatchBreathingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = W2000005000000000000001 /* WatchBreathingView.swift */; };
+		W1000006000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = W2000006000000000000001 /* Assets.xcassets */; };
 		W1EMBED000000000000001 /* MoodTrackerWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = W3000001000000000000001 /* MoodTrackerWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -173,6 +175,8 @@
 		W2000002000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		W2000003000000000000001 /* WatchDataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDataManager.swift; sourceTree = "<group>"; };
 		W2000004000000000000001 /* MoodTrackerWatch Watch App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "MoodTrackerWatch Watch App.entitlements"; sourceTree = "<group>"; };
+		W2000005000000000000001 /* WatchBreathingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBreathingView.swift; sourceTree = "<group>"; };
+		W2000006000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		W3000001000000000000001 /* MoodTrackerWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MoodTrackerWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -368,6 +372,8 @@
 				W2000001000000000000001 /* MoodTrackerWatchApp.swift */,
 				W2000002000000000000001 /* ContentView.swift */,
 				W2000003000000000000001 /* WatchDataManager.swift */,
+				W2000005000000000000001 /* WatchBreathingView.swift */,
+				W2000006000000000000001 /* Assets.xcassets */,
 				W2000004000000000000001 /* MoodTrackerWatch Watch App.entitlements */,
 			);
 			path = "MoodTrackerWatch Watch App";
@@ -499,6 +505,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				W1000006000000000000001 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -565,6 +572,7 @@
 				W1000002000000000000001 /* ContentView.swift in Sources */,
 				W1000003000000000000001 /* WatchDataManager.swift in Sources */,
 				W1000004000000000000001 /* SharedModels.swift in Sources */,
+				W1000005000000000000001 /* WatchBreathingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

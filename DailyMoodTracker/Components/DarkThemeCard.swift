@@ -619,6 +619,7 @@ final class MoodThemeManager: ObservableObject {
         if let data = try? JSONEncoder().encode(customProfiles) {
             UserDefaults.standard.set(data, forKey: Self.customProfilesKey)
         }
+        WatchConnectivityManager.shared.syncContextToWatch()
     }
 
     func spectrumMood(for entry: MoodEntry) -> SpectrumMood {
