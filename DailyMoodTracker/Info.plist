@@ -54,5 +54,9 @@
 	<string>We need access to your camera so you can take photos to attach to your mood entries</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>We need access to your microphone so you can record voice notes with your mood entries</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>IranNastaliq.ttf</string>
+	</array>
 </dict>
 </plist>

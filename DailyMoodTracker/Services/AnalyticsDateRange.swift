@@ -84,6 +84,7 @@ enum AnalyticsDateRange: String, CaseIterable, Identifiable {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
+        formatter.locale = AppLanguage.currentLocale
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
         return "\(formatter.string(from: b.start)) – \(formatter.string(from: b.end))"
@@ -241,22 +242,26 @@ enum MoodOverTimeBuilder {
         let shortDayFmt = DateFormatter()
         shortDayFmt.calendar = calendar
         shortDayFmt.timeZone = calendar.timeZone
+        shortDayFmt.locale = AppLanguage.currentLocale
         shortDayFmt.dateFormat = range == .sevenDays ? "EEE" : "d"
 
         let monthFmt = DateFormatter()
         monthFmt.calendar = calendar
         monthFmt.timeZone = calendar.timeZone
+        monthFmt.locale = AppLanguage.currentLocale
         monthFmt.dateFormat = "MMM"
 
         let fullDateFmt = DateFormatter()
         fullDateFmt.calendar = calendar
         fullDateFmt.timeZone = calendar.timeZone
+        fullDateFmt.locale = AppLanguage.currentLocale
         fullDateFmt.dateStyle = .medium
         fullDateFmt.timeStyle = .none
 
         let monthYearFmt = DateFormatter()
         monthYearFmt.calendar = calendar
         monthYearFmt.timeZone = calendar.timeZone
+        monthYearFmt.locale = AppLanguage.currentLocale
         monthYearFmt.dateFormat = "MMM yyyy"
 
         return bucketIntervals.map { interval in

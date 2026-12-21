@@ -178,16 +178,17 @@ extension Date {
     /// Get a personalized greeting based on time of day
     var greeting: String {
         switch timeOfDay {
-        case .morning: return String(localized: "Good morning", locale: AppLanguage.currentLocale)
-        case .afternoon: return String(localized: "Good afternoon", locale: AppLanguage.currentLocale)
-        case .evening: return String(localized: "Good evening", locale: AppLanguage.currentLocale)
-        case .night: return String(localized: "Good night", locale: AppLanguage.currentLocale)
+        case .morning: return L10n.string("Good morning")
+        case .afternoon: return L10n.string("Good afternoon")
+        case .evening: return L10n.string("Good evening")
+        case .night: return L10n.string("Good night")
         }
     }
 
     /// Returns formatted date string like "Tuesday, 28 May"
     var friendlyDateString: String {
         let formatter = DateFormatter()
+        formatter.locale = AppLanguage.currentLocale
         formatter.dateFormat = "EEEE, d MMMM"
         return formatter.string(from: self)
     }
@@ -222,9 +223,9 @@ extension MoodType {
 }
 
 enum AppLanguage: String, CaseIterable, Identifiable {
-    case en = "en"
     case de = "de"
     case fa = "fa"
+    case en = "en"
 
     static let storageKey = "appLanguage"
 
@@ -232,23 +233,23 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .en: return "English"
         case .de: return "Deutsch"
         case .fa: return "فارسی"
+        case .en: return "English"
         }
     }
 
     var shortCode: String {
         switch self {
-        case .en: return "EN"
-        case .de: return "DE"
-        case .fa: return "FA"
+        case .de: return "de"
+        case .fa: return "fa"
+        case .en: return "en"
         }
     }
 
     static var defaultCode: String {
         if let preferred = Locale.preferredLanguages.first?.prefix(2).lowercased(),
-           ["en", "de", "fa"].contains(preferred) {
+           ["de", "fa", "en"].contains(preferred) {
             return preferred
         }
         return "en"
@@ -260,5 +261,29 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 
     static var currentLocale: Locale {
         Locale(identifier: currentCode)
+    }
+}
+
+enum L10n {
+    static var currentBundle: Bundle {
+        let code = AppLanguage.currentCode
+        if let path = Bundle.main.path(forResource: code, ofType: "lproj"),
+           let bundle = Bundle(path: path) {
+            return bundle
+        }
+        return .main
+    }
+
+    static func string(_ key: String.LocalizationValue) -> String {
+        String(localized: key, bundle: currentBundle, locale: AppLanguage.currentLocale)
+    }
+}
+
+extension Font {
+    static func moodDisplay(size: CGFloat, weight: Font.Weight = .semibold) -> Font {
+        if AppLanguage.currentCode == AppLanguage.fa.rawValue {
+            return .custom("IranNastaliq", size: size * 1.15)
+        }
+        return .system(size: size, weight: weight, design: .serif)
     }
 }

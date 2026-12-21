@@ -81,6 +81,7 @@ struct DailyMoodTrackerApp: App {
             }
             .environment(\.locale, Locale(identifier: appLanguage))
             .environment(\.layoutDirection, appLanguage == AppLanguage.fa.rawValue ? .rightToLeft : .leftToRight)
+            .id(appLanguage)
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .active {

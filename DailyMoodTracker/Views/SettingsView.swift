@@ -226,7 +226,7 @@ struct SettingsView: View {
                                     Button {
                                         appLanguageRaw = lang.rawValue
                                     } label: {
-                                        Text(lang.displayName)
+                                        Text(lang.shortCode)
                                             .font(.system(.caption, design: .rounded))
                                             .fontWeight(.semibold)
                                             .frame(maxWidth: .infinity)

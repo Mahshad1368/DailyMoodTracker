@@ -38,7 +38,7 @@ struct ArchivedWeeklyStory: Identifiable, Codable, Equatable {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.locale = calendar.locale ?? .current
+        formatter.locale = AppLanguage.currentLocale
         formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
         return formatter.string(from: intervalEnd)
     }

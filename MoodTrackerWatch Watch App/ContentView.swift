@@ -2,7 +2,7 @@
 //  ContentView.swift
 //  MoodTrackerWatch Watch App
 //
-//  Watch-native circular wheel mood selector, Today's Timeline, and Breathing trigger
+//  Watch-native circular wheel mood selector and Breathing trigger
 //
 
 import AVFoundation
@@ -129,63 +129,32 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 10) {
-                    wheelSection
+            VStack(spacing: 4) {
+                wheelSection
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .environment(\.layoutDirection, .leftToRight)
 
-                    // Selected mood label + compact breathing button
-                    HStack(spacing: 8) {
-                        Text(selectedOption.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
+                // Selected mood label + compact breathing button
+                HStack(spacing: 8) {
+                    Text(loggedBannerText ?? selectedOption.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(loggedBannerText != nil ? selectedOption.color : .primary)
+                        .lineLimit(1)
 
-                        Button {
-                            breathingAccent = Color(watchHex: "8EAD9C")
-                            showingBreathing = true
-                        } label: {
-                            Image(systemName: "wind")
-                                .font(.caption.weight(.semibold))
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(Color(watchHex: "8EAD9C"))
-                        .fixedSize()
-                        .accessibilityLabel("Breathing exercise")
+                    Button {
+                        breathingAccent = Color(watchHex: "8EAD9C")
+                        showingBreathing = true
+                    } label: {
+                        Image(systemName: "wind")
+                            .font(.caption.weight(.semibold))
                     }
-                    .padding(.horizontal, 6)
-
-                    if let banner = loggedBannerText {
-                        Text(banner)
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(selectedOption.color)
-                            .transition(.opacity)
-                    }
-
-                    // Today's Timeline
-                    if !dataManager.todayEntries.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text("Today")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                                Text("\(dataManager.todayEntries.count)")
-                                    .font(.caption2.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.top, 4)
-
-                            ForEach(dataManager.todayEntries.prefix(6)) { entry in
-                                WatchTimelineRow(entry: entry) {
-                                    dataManager.deleteEntry(entry)
-                                    WKInterfaceDevice.current().play(.click)
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 4)
-                    }
+                    .buttonStyle(.bordered)
+                    .tint(Color(watchHex: "8EAD9C"))
+                    .fixedSize()
+                    .accessibilityLabel("Breathing exercise")
                 }
-                .padding(.vertical, 2)
+                .padding(.horizontal, 6)
+                .padding(.bottom, 2)
             }
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -203,9 +172,9 @@ struct ContentView: View {
 
     private var wheelSection: some View {
         GeometryReader { geo in
-            let side = min(geo.size.width, 174)
-            let ringRadius = side * 0.39
-            let centerSize = side * 0.41
+            let side = min(geo.size.width, geo.size.height)
+            let ringRadius = side * 0.36
+            let centerSize = side * 0.43
             let slotCount = max(visibleRingSlots.count, 1)
             let stepDegrees = 360.0 / Double(slotCount)
             let continuousDelta = wrappedCrownDelta
@@ -229,8 +198,8 @@ struct ContentView: View {
                         }
                     } label: {
                         Text(item.option.emoji)
-                            .font(.system(size: 26))
-                            .scaleEffect(isSelected ? 1.32 : 1.0)
+                            .font(.system(size: 30))
+                            .scaleEffect(isSelected ? 1.28 : 1.0)
                             .frame(width: 44, height: 44)
                             .background(
                                 Circle()
@@ -260,7 +229,7 @@ struct ContentView: View {
                             .frame(width: centerSize, height: centerSize)
 
                         Text(selectedOption.emoji)
-                            .font(.system(size: 38))
+                            .font(.system(size: 44))
                             .offset(y: -5)
 
                         VStack {
@@ -277,7 +246,7 @@ struct ContentView: View {
                 .accessibilityLabel("Save \(selectedOption.name)")
             }
             .frame(width: side, height: side)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 10, coordinateSpace: .local)
@@ -320,7 +289,6 @@ struct ContentView: View {
                 WatchGearFeedback.shared.playTick()
             }
         }
-        .frame(height: 174)
     }
 
     // MARK: - Actions
@@ -351,106 +319,6 @@ struct ContentView: View {
     private func normalizedIndex(_ raw: Int, count: Int) -> Int {
         guard count > 0 else { return 0 }
         return ((raw % count) + count) % count
-    }
-}
-
-// MARK: - Timeline Entry Row
-
-struct WatchTimelineRow: View {
-    let entry: WatchTimelineEntry
-    let onDelete: () -> Void
-
-    @State private var dragOffset: CGFloat = 0
-    @State private var isRevealed: Bool = false
-
-    var body: some View {
-        ZStack(alignment: .trailing) {
-            if dragOffset < -6 {
-                Button(role: .destructive) {
-                    withAnimation(.easeOut(duration: 0.2)) {
-                        dragOffset = 0
-                        isRevealed = false
-                        onDelete()
-                    }
-                } label: {
-                    Image(systemName: "trash.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44)
-                        .frame(maxHeight: .infinity)
-                        .background(Color.red)
-                        .cornerRadius(8)
-                }
-                .buttonStyle(.plain)
-                .opacity(min(1.0, max(0.0, Double((-dragOffset - 6) / 24.0))))
-                .accessibilityLabel("Delete entry")
-            }
-
-            HStack(spacing: 8) {
-                if let clayAsset = entry.clayAssetName {
-                    Image(clayAsset)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 24, height: 24)
-                } else {
-                    Text(entry.displayEmoji)
-                        .font(.system(size: 20))
-                        .frame(width: 24, height: 24)
-                }
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(entry.displayName)
-                        .font(.caption2.weight(.medium))
-                        .lineLimit(1)
-
-                    Text(entry.formattedTime)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-            }
-            .padding(.vertical, 5)
-            .padding(.horizontal, 8)
-            .background(entry.accentColor.opacity(0.14))
-            .cornerRadius(8)
-            .offset(x: dragOffset)
-            .onTapGesture {
-                if isRevealed {
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
-                        dragOffset = 0
-                        isRevealed = false
-                    }
-                }
-            }
-            .gesture(
-                DragGesture(minimumDistance: 12, coordinateSpace: .local)
-                    .onChanged { value in
-                        let base: CGFloat = isRevealed ? -50 : 0
-                        let proposed = base + value.translation.width
-                        dragOffset = min(0, max(proposed, -92))
-                    }
-                    .onEnded { _ in
-                        if dragOffset < -65 {
-                            WKInterfaceDevice.current().play(.click)
-                            withAnimation(.easeOut(duration: 0.2)) {
-                                onDelete()
-                            }
-                        } else if dragOffset < -28 {
-                            withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
-                                dragOffset = -50
-                                isRevealed = true
-                            }
-                        } else {
-                            withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
-                                dragOffset = 0
-                                isRevealed = false
-                            }
-                        }
-                    }
-            )
-        }
-        .clipped()
     }
 }
 

@@ -222,8 +222,7 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             // Greeting (hides generic "User" fallback)
                             Text(greetingTitle)
-                                .font(.system(.title2, design: .serif))
-                                .fontWeight(.semibold)
+                                .font(.moodDisplay(size: 22, weight: .semibold))
                                 .foregroundColor(theme.textPrimary)
 
                             // Date + Mood Plant Companion Pill
@@ -414,8 +413,7 @@ struct HomeView: View {
                         // Question + combined Add Mood icon (close to emojis, classic primary/secondary text)
                         HStack(spacing: 8) {
                             Text("How are you feeling?")
-                                .font(.system(size: 22, design: .serif))
-                                .fontWeight(.medium)
+                                .font(.moodDisplay(size: 22, weight: .medium))
                                 .foregroundColor(theme.textPrimary)
                                 .multilineTextAlignment(.center)
 
@@ -2073,12 +2071,14 @@ struct EntryDetailSheet: View {
 
     private var formattedDate: String {
         let formatter = DateFormatter()
+        formatter.locale = AppLanguage.currentLocale
         formatter.dateFormat = "EEEE, MMMM d, yyyy"
         return formatter.string(from: entry.date)
     }
 
     private var formattedTime: String {
         let formatter = DateFormatter()
+        formatter.locale = AppLanguage.currentLocale
         formatter.timeStyle = .short
         return formatter.string(from: entry.date)
     }

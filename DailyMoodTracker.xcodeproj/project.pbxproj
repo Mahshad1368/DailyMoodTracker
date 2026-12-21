@@ -24,6 +24,7 @@
 		A1000007000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000007000000000000001 /* Assets.xcassets */; };
 		A1LOCSTRINGS00000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A2LOCSTRINGS00000000001 /* Localizable.xcstrings */; };
 		A1INFOPLSTR000000000001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A2INFOPLSTR000000000001 /* InfoPlist.xcstrings */; };
+		A1IRANFONT0000000000001 /* IranNastaliq.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A2IRANFONT0000000000001 /* IranNastaliq.ttf */; };
 		A1000010000000000000001 /* AppIcon-Happy@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000010000000000000001 /* AppIcon-Happy@2x.png */; };
 		A1000011000000000000001 /* AppIcon-Happy@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000011000000000000001 /* AppIcon-Happy@3x.png */; };
 		A1000012000000000000001 /* AppIcon-Neutral@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000012000000000000001 /* AppIcon-Neutral@2x.png */; };
@@ -123,6 +124,7 @@
 		A2000009000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A2LOCSTRINGS00000000001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A2INFOPLSTR000000000001 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A2IRANFONT0000000000001 /* IranNastaliq.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = IranNastaliq.ttf; sourceTree = "<group>"; };
 		A2000010000000000000001 /* AppIcon-Happy@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AppIcon-Happy@2x.png"; sourceTree = "<group>"; };
 		A2000011000000000000001 /* AppIcon-Happy@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AppIcon-Happy@3x.png"; sourceTree = "<group>"; };
 		A2000012000000000000001 /* AppIcon-Neutral@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AppIcon-Neutral@2x.png"; sourceTree = "<group>"; };
@@ -227,6 +229,7 @@
 				A2000009000000000000001 /* Info.plist */,
 				A2LOCSTRINGS00000000001 /* Localizable.xcstrings */,
 				A2INFOPLSTR000000000001 /* InfoPlist.xcstrings */,
+				A2IRANFONT0000000000001 /* IranNastaliq.ttf */,
 				A2000026000000000000001 /* DailyMoodTracker.entitlements */,
 				A5000004000000000000001 /* Models */,
 				A5000005000000000000001 /* Views */,
@@ -488,6 +491,7 @@
 				A1000007000000000000001 /* Assets.xcassets in Resources */,
 				A1LOCSTRINGS00000000001 /* Localizable.xcstrings in Resources */,
 				A1INFOPLSTR000000000001 /* InfoPlist.xcstrings in Resources */,
+				A1IRANFONT0000000000001 /* IranNastaliq.ttf in Resources */,
 				A1000010000000000000001 /* AppIcon-Happy@2x.png in Resources */,
 				A1000011000000000000001 /* AppIcon-Happy@3x.png in Resources */,
 				A1000012000000000000001 /* AppIcon-Neutral@2x.png in Resources */,
@@ -718,7 +722,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = DailyMoodTracker/DailyMoodTracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_TESTABILITY = YES;
@@ -751,7 +755,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = DailyMoodTracker/DailyMoodTracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_TESTABILITY = YES;
@@ -825,7 +829,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "MoodTrackerWatch Watch App/MoodTrackerWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MoodFlex;
@@ -849,7 +853,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "MoodTrackerWatch Watch App/MoodTrackerWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MoodFlex;

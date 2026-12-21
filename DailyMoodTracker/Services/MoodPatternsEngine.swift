@@ -64,10 +64,10 @@ enum PatternTimeOfDay: String, CaseIterable, Equatable {
 
     var displayName: String {
         switch self {
-        case .morning: return String(localized: "Morning")
-        case .afternoon: return String(localized: "Afternoon")
-        case .evening: return String(localized: "Evening")
-        case .night: return String(localized: "Night")
+        case .morning: return L10n.string( "Morning")
+        case .afternoon: return L10n.string( "Afternoon")
+        case .evening: return L10n.string( "Evening")
+        case .night: return L10n.string( "Night")
         }
     }
 
@@ -115,11 +115,11 @@ enum MoodPatternType: String, Equatable {
 
     var label: String {
         switch self {
-        case .timeOfDay: return String(localized: "Time of Day")
-        case .dayOfWeek: return String(localized: "Day of Week")
-        case .periodChange: return String(localized: "Period Comparison")
-        case .emotionalVariety: return String(localized: "Emotional Variety")
-        case .activityAssociation: return String(localized: "Tag Pattern")
+        case .timeOfDay: return L10n.string( "Time of Day")
+        case .dayOfWeek: return L10n.string( "Day of Week")
+        case .periodChange: return L10n.string( "Period Comparison")
+        case .emotionalVariety: return L10n.string( "Emotional Variety")
+        case .activityAssociation: return L10n.string( "Tag Pattern")
         }
     }
 

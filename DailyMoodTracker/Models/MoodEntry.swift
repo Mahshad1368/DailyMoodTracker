@@ -26,17 +26,17 @@ enum MoodTag: String, Codable, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .work: return String(localized: "Work")
-        case .exercise: return String(localized: "Exercise")
-        case .sleep: return String(localized: "Sleep")
-        case .family: return String(localized: "Family")
-        case .friends: return String(localized: "Friends")
-        case .relax: return String(localized: "Relax")
-        case .coffee: return String(localized: "Coffee")
-        case .outdoors: return String(localized: "Outdoors")
-        case .creative: return String(localized: "Creative")
-        case .music: return String(localized: "Music")
-        case .restaurant: return String(localized: "Restaurant")
+        case .work: return L10n.string( "Work")
+        case .exercise: return L10n.string( "Exercise")
+        case .sleep: return L10n.string( "Sleep")
+        case .family: return L10n.string( "Family")
+        case .friends: return L10n.string( "Friends")
+        case .relax: return L10n.string( "Relax")
+        case .coffee: return L10n.string( "Coffee")
+        case .outdoors: return L10n.string( "Outdoors")
+        case .creative: return L10n.string( "Creative")
+        case .music: return L10n.string( "Music")
+        case .restaurant: return L10n.string( "Restaurant")
         }
     }
 
@@ -98,14 +98,14 @@ enum SpectrumMoodCategory: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .amazing: return String(localized: "Amazing")
-        case .happy: return String(localized: "Happy")
-        case .calm: return String(localized: "Calm")
-        case .neutral: return String(localized: "Neutral")
-        case .sad: return String(localized: "Sad")
-        case .anxious: return String(localized: "Anxious")
-        case .angry: return String(localized: "Angry")
-        case .tired: return String(localized: "Tired")
+        case .amazing: return L10n.string( "Amazing")
+        case .happy: return L10n.string( "Happy")
+        case .calm: return L10n.string( "Calm")
+        case .neutral: return L10n.string( "Neutral")
+        case .sad: return L10n.string( "Sad")
+        case .anxious: return L10n.string( "Anxious")
+        case .angry: return L10n.string( "Angry")
+        case .tired: return L10n.string( "Tired")
         }
     }
 
@@ -347,17 +347,23 @@ struct MoodEntry: Identifiable, Codable {
 
     /// Returns the date formatted as a string (e.g., "Jan 15, 2025")
     var formattedDate: String {
-        Self.dateFormatter.string(from: date)
+        let f = Self.dateFormatter
+        f.locale = AppLanguage.currentLocale
+        return f.string(from: date)
     }
 
     /// Returns the time formatted as a string (e.g., "10:00 AM")
     var formattedTime: String {
-        Self.timeFormatter.string(from: date)
+        let f = Self.timeFormatter
+        f.locale = AppLanguage.currentLocale
+        return f.string(from: date)
     }
 
     /// Returns date and time formatted (e.g., "Jan 15, 10:00 AM")
     var formattedDateTime: String {
-        Self.dateTimeFormatter.string(from: date)
+        let f = Self.dateTimeFormatter
+        f.locale = AppLanguage.currentLocale
+        return f.string(from: date)
     }
 
     /// Returns just the date portion (without time) for comparison

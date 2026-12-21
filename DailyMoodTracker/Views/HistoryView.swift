@@ -527,6 +527,7 @@ struct HistoryView: View {
 
     private func monthYearString(from date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = AppLanguage.currentLocale
         formatter.dateFormat = "MMMM yyyy"
         return formatter.string(from: date)
     }
@@ -895,6 +896,7 @@ struct EnhancedDateDetailSheet: View {
 
     private var formattedDate: String {
         let formatter = DateFormatter()
+        formatter.locale = AppLanguage.currentLocale
         formatter.dateFormat = "EEEE, MMMM d, yyyy"
         return formatter.string(from: date)
     }

@@ -91,6 +91,9 @@ struct SharedMoodEntry: Identifiable, Codable {
     /// Returns the time formatted as a string (e.g., "10:00 AM")
     var formattedTime: String {
         let formatter = DateFormatter()
+        #if !os(watchOS)
+        formatter.locale = AppLanguage.currentLocale
+        #endif
         formatter.dateStyle = .none
         formatter.timeStyle = .short
         return formatter.string(from: date)
@@ -99,6 +102,9 @@ struct SharedMoodEntry: Identifiable, Codable {
     /// Returns the date formatted as a string (e.g., "Jan 15, 2025")
     var formattedDate: String {
         let formatter = DateFormatter()
+        #if !os(watchOS)
+        formatter.locale = AppLanguage.currentLocale
+        #endif
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
         return formatter.string(from: date)

@@ -5,8 +5,201 @@
 //  4-4-4-4 Box Breathing exercise with clay mood assets for watchOS 9.0+
 //
 
+import AVFoundation
 import SwiftUI
 import WatchKit
+
+// MARK: - Vocal-Tract Formant Breathing Sound Engine
+
+private final class WatchBreathSoundEngine {
+    static let shared = WatchBreathSoundEngine()
+
+    private var inhalePlayer: AVAudioPlayer?
+    private var exhalePlayer: AVAudioPlayer?
+    private var activePlayer: AVAudioPlayer?
+
+    private init() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? session.setActive(true)
+
+        let inhaleData = Self.makeBreathWAV(duration: 2.2, isInhale: true)
+        if let player = try? AVAudioPlayer(data: inhaleData, fileTypeHint: AVFileType.wav.rawValue) {
+            player.volume = 0.85
+            player.prepareToPlay()
+            inhalePlayer = player
+        }
+
+        let exhaleData = Self.makeBreathWAV(duration: 2.8, isInhale: false)
+        if let player = try? AVAudioPlayer(data: exhaleData, fileTypeHint: AVFileType.wav.rawValue) {
+            player.volume = 0.85
+            player.prepareToPlay()
+            exhalePlayer = player
+        }
+    }
+
+    func playInhale(enabled: Bool) {
+        stop()
+        guard enabled, let player = inhalePlayer else { return }
+        player.currentTime = 0
+        player.play()
+        activePlayer = player
+    }
+
+    func playExhale(enabled: Bool) {
+        stop()
+        guard enabled, let player = exhalePlayer else { return }
+        player.currentTime = 0
+        player.play()
+        activePlayer = player
+    }
+
+    func pause() {
+        activePlayer?.pause()
+    }
+
+    func resume(enabled: Bool) {
+        guard enabled else {
+            stop()
+            return
+        }
+        activePlayer?.play()
+    }
+
+    func stop() {
+        inhalePlayer?.stop()
+        inhalePlayer?.currentTime = 0
+        exhalePlayer?.stop()
+        exhalePlayer?.currentTime = 0
+        activePlayer = nil
+    }
+
+    /// Synthesizes 22,050 Hz mono 16-bit PCM WAV with human vocal-tract formants and zero sub-300Hz rumble.
+    private static func makeBreathWAV(duration: Double, isInhale: Bool) -> Data {
+        let sampleRate: Double = 22050
+        let sampleCount = Int(sampleRate * duration)
+        let numChannels: UInt16 = 1
+        let bitsPerSample: UInt16 = 16
+        let dataSize = UInt32(sampleCount * Int(numChannels) * Int(bitsPerSample / 8))
+
+        var data = Data()
+        data.reserveCapacity(44 + Int(dataSize))
+
+        func appendLE<T: FixedWidthInteger>(_ value: T) {
+            var le = value.littleEndian
+            withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+        }
+
+        data.append(contentsOf: "RIFF".utf8)
+        appendLE(UInt32(36) + dataSize)
+        data.append(contentsOf: "WAVE".utf8)
+        data.append(contentsOf: "fmt ".utf8)
+        appendLE(UInt32(16))
+        appendLE(UInt16(1)) // PCM
+        appendLE(numChannels)
+        appendLE(UInt32(sampleRate))
+        appendLE(UInt32(sampleRate) * UInt32(numChannels) * UInt32(bitsPerSample / 8))
+        appendLE(numChannels * (bitsPerSample / 8))
+        appendLE(bitsPerSample)
+        data.append(contentsOf: "data".utf8)
+        appendLE(dataSize)
+
+        // Second-order biquad filter state
+        struct Biquad {
+            let b0, b1, b2, a1, a2: Double
+            var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
+
+            static func bandpass(freq: Double, q: Double, sampleRate: Double) -> Biquad {
+                let w0 = 2.0 * .pi * freq / sampleRate
+                let alpha = sin(w0) / (2.0 * q)
+                let a0 = 1.0 + alpha
+                return Biquad(
+                    b0: alpha / a0,
+                    b1: 0.0,
+                    b2: -alpha / a0,
+                    a1: (-2.0 * cos(w0)) / a0,
+                    a2: (1.0 - alpha) / a0
+                )
+            }
+
+            static func highpass(freq: Double, q: Double, sampleRate: Double) -> Biquad {
+                let w0 = 2.0 * .pi * freq / sampleRate
+                let cosW = cos(w0)
+                let alpha = sin(w0) / (2.0 * q)
+                let a0 = 1.0 + alpha
+                return Biquad(
+                    b0: ((1.0 + cosW) / 2.0) / a0,
+                    b1: -(1.0 + cosW) / a0,
+                    b2: ((1.0 + cosW) / 2.0) / a0,
+                    a1: (-2.0 * cosW) / a0,
+                    a2: (1.0 - alpha) / a0
+                )
+            }
+
+            mutating func process(_ x: Double) -> Double {
+                let y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+                x2 = x1
+                x1 = x
+                y2 = y1
+                y1 = y
+                return y
+            }
+        }
+
+        // Vocal-tract formants (all well above 300 Hz; HPF at 320 Hz eliminates sub-300Hz rumble)
+        var f1 = Biquad.bandpass(freq: isInhale ? 520 : 420, q: isInhale ? 5.0 : 4.5, sampleRate: sampleRate)
+        var f2 = Biquad.bandpass(freq: isInhale ? 1450 : 1150, q: isInhale ? 6.0 : 5.5, sampleRate: sampleRate)
+        var f3 = Biquad.bandpass(freq: isInhale ? 2550 : 2200, q: 7.0, sampleRate: sampleRate)
+        var hpf = Biquad.highpass(freq: 320, q: 0.707, sampleRate: sampleRate)
+
+        // Deterministic xorshift64 PRNG for smooth white-noise breath aspiration
+        var rngState: UInt64 = isInhale ? 0x9E3779B97F4A7C15 : 0xBF58476D1CE4E5B9
+        func nextWhiteNoise() -> Double {
+            rngState ^= rngState << 13
+            rngState ^= rngState >> 7
+            rngState ^= rngState << 17
+            let unit = Double(rngState & 0xFFFF_FFFF) / Double(UInt32.max)
+            return unit * 2.0 - 1.0
+        }
+
+        var rawSamples = [Double](repeating: 0.0, count: sampleCount)
+        var peak: Double = 1e-6
+
+        for i in 0..<sampleCount {
+            let u = Double(i) / Double(max(sampleCount - 1, 1))
+            let env: Double
+            if isInhale {
+                // Gentle swell peaking around 65% of inhale
+                let rise = pow(sin(.pi * min(u / 0.65, 1.0) * 0.5), 1.5)
+                let fall = u > 0.65 ? pow(cos(.pi * ((u - 0.65) / 0.35) * 0.5), 1.4) : 1.0
+                env = rise * fall
+            } else {
+                // Soft sigh: quick warm onset, long relaxing decay
+                let attack = min(u / 0.14, 1.0)
+                let smoothAttack = attack * attack * (3.0 - 2.0 * attack)
+                let decay = pow(1.0 - u, 1.65)
+                env = smoothAttack * decay
+            }
+
+            let noise = nextWhiteNoise()
+            let formantSum = f1.process(noise) * 0.62
+                + f2.process(noise) * 0.28
+                + f3.process(noise) * 0.14
+            let filtered = hpf.process(formantSum) * env
+            rawSamples[i] = filtered
+            let mag = abs(filtered)
+            if mag > peak { peak = mag }
+        }
+
+        let normScale = 0.52 / peak
+        for sample in rawSamples {
+            let clamped = max(-1.0, min(1.0, sample * normScale))
+            appendLE(Int16(clamped * Double(Int16.max)))
+        }
+
+        return data
+    }
+}
 
 struct WatchBreathingView: View {
     @Environment(\.dismiss) private var dismiss
@@ -54,6 +247,7 @@ struct WatchBreathingView: View {
     @State private var isPaused: Bool = false
     @State private var isCompleted: Bool = false
     @State private var ringScale: CGFloat = 0.72
+    @AppStorage("watchBreathingSoundEnabled") private var soundEnabled: Bool = true
 
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -71,6 +265,9 @@ struct WatchBreathingView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             startPhase(.breatheIn)
+        }
+        .onDisappear {
+            WatchBreathSoundEngine.shared.stop()
         }
         .onReceive(timer) { _ in
             tick()
@@ -123,11 +320,16 @@ struct WatchBreathingView: View {
                     .foregroundStyle(.secondary)
             }
 
-            // Pause / Play toggle
-            HStack(spacing: 12) {
+            // Pause / Play toggle + Speaker toggle
+            HStack(spacing: 8) {
                 Button {
                     isPaused.toggle()
                     WKInterfaceDevice.current().play(.click)
+                    if isPaused {
+                        WatchBreathSoundEngine.shared.pause()
+                    } else {
+                        WatchBreathSoundEngine.shared.resume(enabled: soundEnabled)
+                    }
                 } label: {
                     Label(isPaused ? "Resume" : "Pause", systemImage: isPaused ? "play.fill" : "pause.fill")
                         .font(.caption2.weight(.medium))
@@ -135,6 +337,21 @@ struct WatchBreathingView: View {
                 }
                 .buttonStyle(.bordered)
                 .tint(accentColor)
+
+                Button {
+                    soundEnabled.toggle()
+                    WKInterfaceDevice.current().play(.click)
+                    if !soundEnabled {
+                        WatchBreathSoundEngine.shared.stop()
+                    }
+                } label: {
+                    Image(systemName: soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.caption2.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                .tint(accentColor)
+                .fixedSize()
+                .accessibilityLabel(soundEnabled ? "Mute breathing sound" : "Unmute breathing sound")
             }
         }
     }
@@ -170,6 +387,14 @@ struct WatchBreathingView: View {
     private func startPhase(_ nextPhase: Phase) {
         phase = nextPhase
         secondsRemaining = phaseDuration
+        switch nextPhase {
+        case .breatheIn:
+            WatchBreathSoundEngine.shared.playInhale(enabled: soundEnabled)
+        case .breatheOut:
+            WatchBreathSoundEngine.shared.playExhale(enabled: soundEnabled)
+        case .holdIn, .holdOut:
+            WatchBreathSoundEngine.shared.stop()
+        }
         withAnimation(.easeInOut(duration: Double(phaseDuration))) {
             ringScale = nextPhase.targetScale
         }
@@ -196,6 +421,7 @@ struct WatchBreathingView: View {
                 startPhase(.breatheIn)
             } else {
                 isCompleted = true
+                WatchBreathSoundEngine.shared.stop()
                 WKInterfaceDevice.current().play(.success)
             }
         }

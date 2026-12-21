@@ -63,7 +63,7 @@ enum MediaStorage {
 class DataManager: ObservableObject {
     private let entriesKey = "moodEntries"
     @Published var entries: [MoodEntry] = []
-    @Published var syncStatusText: String = String(localized: "Connecting...")
+    @Published var syncStatusText: String = L10n.string( "Connecting...")
     @Published var isSyncing: Bool = false
     private var pendingEditedIdsDuringSync: Set<UUID> = []
     private var pendingDeletedIdsDuringSync: Set<UUID> = []
@@ -421,7 +421,7 @@ class DataManager: ObservableObject {
     func syncWithCloud() {
         guard !isSyncing else { return }
         isSyncing = true
-        syncStatusText = String(localized: "Syncing...")
+        syncStatusText = L10n.string( "Syncing...")
 
         Task { @MainActor in
             let localSnapshot = self.entries
@@ -449,9 +449,9 @@ class DataManager: ObservableObject {
 
                 self.entries = combined
                 self.saveEntries()
-                self.syncStatusText = String(localized: "Synced • \(self.entries.count) entries")
+                self.syncStatusText = L10n.string( "Synced • \(self.entries.count) entries")
             } else {
-                self.syncStatusText = String(localized: "Saved locally (offline)")
+                self.syncStatusText = L10n.string( "Saved locally (offline)")
             }
 
             self.isSyncing = false
@@ -517,65 +517,65 @@ class DataManager: ObservableObject {
             PersonalMilestone(
                 id: "first_log",
                 emoji: "🌱",
-                title: String(localized: "First Log"),
+                title: L10n.string( "First Log"),
                 unlocked: !entries.isEmpty,
                 detail: entries.isEmpty
-                    ? String(localized: "Log your first mood on Home to unlock.")
-                    : String(localized: "\(entries.count) lifetime check-ins recorded.")
+                    ? L10n.string( "Log your first mood on Home to unlock.")
+                    : L10n.string( "\(entries.count) lifetime check-ins recorded.")
             ),
             PersonalMilestone(
                 id: "streak_3",
                 emoji: "🔥",
-                title: String(localized: "3-Day Streak"),
+                title: L10n.string( "3-Day Streak"),
                 unlocked: best >= 3,
                 detail: best >= 3
-                    ? String(localized: "Unlocked! Best streak: \(best) days.")
-                    : String(localized: "Log 3 days in a row (\(best)/3 days).")
+                    ? L10n.string( "Unlocked! Best streak: \(best) days.")
+                    : L10n.string( "Log 3 days in a row (\(best)/3 days).")
             ),
             PersonalMilestone(
                 id: "streak_7",
                 emoji: "🏆",
-                title: String(localized: "7-Day Streak"),
+                title: L10n.string( "7-Day Streak"),
                 unlocked: best >= 7,
                 detail: best >= 7
-                    ? String(localized: "Unlocked! Full 7-day habit streak.")
-                    : String(localized: "Log 7 days in a row (\(best)/7 days).")
+                    ? L10n.string( "Unlocked! Full 7-day habit streak.")
+                    : L10n.string( "Log 7 days in a row (\(best)/7 days).")
             ),
             PersonalMilestone(
                 id: "streak_21",
                 emoji: "🌳",
-                title: String(localized: "21-Day Master"),
+                title: L10n.string( "21-Day Master"),
                 unlocked: best >= 21,
                 detail: best >= 21
-                    ? String(localized: "Unlocked! 21-Day Habit Master.")
-                    : String(localized: "Log 21 days in a row (\(best)/21 days).")
+                    ? L10n.string( "Unlocked! 21-Day Habit Master.")
+                    : L10n.string( "Log 21 days in a row (\(best)/21 days).")
             ),
             PersonalMilestone(
                 id: "memory_snap",
                 emoji: "📷",
-                title: String(localized: "Memory Snap"),
+                title: L10n.string( "Memory Snap"),
                 unlocked: photoCount > 0,
                 detail: photoCount > 0
-                    ? String(localized: "\(photoCount) photo/GIF memories saved.")
-                    : String(localized: "Attach a photo or GIF to any entry.")
+                    ? L10n.string( "\(photoCount) photo/GIF memories saved.")
+                    : L10n.string( "Attach a photo or GIF to any entry.")
             ),
             PersonalMilestone(
                 id: "voice_note",
                 emoji: "🎤",
-                title: String(localized: "Voice Note"),
+                title: L10n.string( "Voice Note"),
                 unlocked: audioCount > 0,
                 detail: audioCount > 0
-                    ? String(localized: "\(audioCount) voice notes recorded.")
-                    : String(localized: "Record a voice note with any entry.")
+                    ? L10n.string( "\(audioCount) voice notes recorded.")
+                    : L10n.string( "Record a voice note with any entry.")
             ),
             PersonalMilestone(
                 id: "tag_explorer",
                 emoji: "🏷️",
-                title: String(localized: "Tag Explorer"),
+                title: L10n.string( "Tag Explorer"),
                 unlocked: taggedCount > 0,
                 detail: taggedCount > 0
-                    ? String(localized: "\(taggedCount) entries tagged with activities.")
-                    : String(localized: "Add an activity tag to any entry.")
+                    ? L10n.string( "\(taggedCount) entries tagged with activities.")
+                    : L10n.string( "Add an activity tag to any entry.")
             )
         ]
     }

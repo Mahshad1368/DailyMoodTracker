@@ -875,6 +875,7 @@ struct WeeklyMoodBubblesStrip: View {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         let formatter = DateFormatter()
+        formatter.locale = AppLanguage.currentLocale
         formatter.dateFormat = "EEEEE"
 
         return (0..<7).reversed().map { offset in
@@ -1271,10 +1272,10 @@ enum WheelGearSoundStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .bubble: return String(localized: "Soft Bubble")
-        case .wood: return String(localized: "Warm Wood")
-        case .ceramic: return String(localized: "Calm Pebble")
-        case .bezel: return String(localized: "Velvet Tick")
+        case .bubble: return L10n.string("Soft Bubble")
+        case .wood: return L10n.string("Warm Wood")
+        case .ceramic: return L10n.string("Calm Pebble")
+        case .bezel: return L10n.string("Velvet Tick")
         }
     }
 
@@ -1457,6 +1458,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var wheelRotation: Double = 0
     @State private var dragStartAngle: Double? = nil
     @State private var lastWheelBase: Double = 0
@@ -1543,6 +1545,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
             ZStack {
                 // Center Morphing Mood Object + Label
                 centerContent(layout.objectSize)
+                    .environment(\.layoutDirection, layoutDirection)
                     .offset(y: 4)
 
                 // Pure Emoji Gear-Wheel Ring (free of + / ... clutter)
@@ -1595,6 +1598,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
                     }
             )
         }
+        .environment(\.layoutDirection, .leftToRight)
         .frame(minHeight: 160, maxHeight: ringHeight)
         .onAppear {
             GearWheelFeedbackEngine.shared.prepare()

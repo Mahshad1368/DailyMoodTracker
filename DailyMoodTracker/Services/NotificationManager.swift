@@ -65,31 +65,31 @@ class NotificationManager: NSObject, ObservableObject {
         // .foreground would require opening the app, which doesn't work well on Watch
         let happyAction = UNNotificationAction(
             identifier: ActionIdentifier.logHappy.rawValue,
-            title: String(localized: "😊 Happy"),
+            title: L10n.string( "😊 Happy"),
             options: []
         )
 
         let neutralAction = UNNotificationAction(
             identifier: ActionIdentifier.logNeutral.rawValue,
-            title: String(localized: "😐 Neutral"),
+            title: L10n.string( "😐 Neutral"),
             options: []
         )
 
         let sadAction = UNNotificationAction(
             identifier: ActionIdentifier.logSad.rawValue,
-            title: String(localized: "😢 Sad"),
+            title: L10n.string( "😢 Sad"),
             options: []
         )
 
         let angryAction = UNNotificationAction(
             identifier: ActionIdentifier.logAngry.rawValue,
-            title: String(localized: "😠 Angry"),
+            title: L10n.string( "😠 Angry"),
             options: []
         )
 
         let sleepyAction = UNNotificationAction(
             identifier: ActionIdentifier.logSleepy.rawValue,
-            title: String(localized: "😴 Sleepy"),
+            title: L10n.string( "😴 Sleepy"),
             options: []
         )
 
@@ -152,8 +152,8 @@ class NotificationManager: NSObject, ObservableObject {
 
         // Create notification content
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "How are you feeling?")
-        content.body = String(localized: "Take a moment to log your mood")
+        content.title = L10n.string( "How are you feeling?")
+        content.body = L10n.string( "Take a moment to log your mood")
         content.sound = .default
         content.badge = 1
         content.categoryIdentifier = Self.categoryIdentifier // Enable action buttons
@@ -194,8 +194,8 @@ class NotificationManager: NSObject, ObservableObject {
     /// Send a test notification immediately (5 seconds delay)
     func sendTestNotification() {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Test: How are you feeling?")
-        content.body = String(localized: "Tap a mood button to test the feature")
+        content.title = L10n.string( "Test: How are you feeling?")
+        content.body = L10n.string( "Tap a mood button to test the feature")
         content.sound = .default
         content.badge = 1
         content.categoryIdentifier = Self.categoryIdentifier // Enable action buttons
@@ -222,8 +222,8 @@ class NotificationManager: NSObject, ObservableObject {
     /// Schedule recurring Sunday 8:00 PM notification for Weekly Mood Story
     func scheduleWeeklyStoryNotification() {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "✨ Your Weekly Mood Story is Ready")
-        content.body = String(localized: "Tap to replay your week's moods and discover your top pattern.")
+        content.title = L10n.string( "✨ Your Weekly Mood Story is Ready")
+        content.body = L10n.string( "Tap to replay your week's moods and discover your top pattern.")
         content.sound = .default
 
         var dateComponents = DateComponents()
@@ -243,8 +243,8 @@ class NotificationManager: NSObject, ObservableObject {
     #if DEBUG
     func sendTestWeeklyStoryNotification() {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "✨ Your Weekly Mood Story is Ready")
-        content.body = String(localized: "Tap to watch your week's emoji replay!")
+        content.title = L10n.string( "✨ Your Weekly Mood Story is Ready")
+        content.body = L10n.string( "Tap to watch your week's emoji replay!")
         content.sound = .default
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
@@ -308,7 +308,7 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         defaults: UserDefaults? = UserDefaults(suiteName: NotificationManager.appGroupID),
         completion: (() -> Void)? = nil
     ) -> Bool {
-        let watchNote = String(localized: "Logged from Apple Watch")
+        let watchNote = L10n.string( "Logged from Apple Watch")
 
         // 1. Custom emoji action (supports both CUSTOM_EMOJI_<emoji> and CUSTOM_<emoji>)
         let customEmoji: String?
