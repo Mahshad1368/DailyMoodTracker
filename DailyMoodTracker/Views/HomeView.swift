@@ -781,12 +781,7 @@ struct HomeView: View {
                     audioDuration: $audioDuration,
                     isRecording: $isRecording,
                     onToggleRecording: toggleRecording,
-                    onShowPhotoOptions: {
-                        showingDetailsSheet = false
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            showingPhotoOptions = true
-                        }
-                    },
+                    onShowPhotoOptions: {},
                     formatDuration: formatDuration
                 )
                 .presentationDetents([.medium, .large])
@@ -3149,6 +3144,10 @@ struct AddDetailsSheet: View {
     let onShowPhotoOptions: () -> Void
     let formatDuration: (TimeInterval) -> String
 
+    @State private var showingPhotoOptions = false
+    @State private var showingCamera = false
+    @State private var showingGallery = false
+
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
     }
@@ -3260,7 +3259,7 @@ struct AddDetailsSheet: View {
                             HStack(spacing: 12) {
                                 Button(action: {
                                     dismissKeyboard()
-                                    onShowPhotoOptions()
+                                    showingPhotoOptions = true
                                 }) {
                                     HStack(spacing: 8) {
                                         Image(systemName: selectedPhotoData != nil ? "camera.fill" : "camera")
@@ -3401,6 +3400,21 @@ struct AddDetailsSheet: View {
                         .font(AppFont.font(size: 16, weight: .semibold))
                 }
             }
+        }
+        .confirmationDialog(L10n.string("Add Photo or GIF"), isPresented: $showingPhotoOptions, titleVisibility: .visible) {
+            Button(L10n.string("📷 Take Photo")) {
+                showingCamera = true
+            }
+            Button(L10n.string("🖼️ Photo or GIF from Gallery")) {
+                showingGallery = true
+            }
+            Button(L10n.string("Cancel"), role: .cancel) { }
+        }
+        .sheet(isPresented: $showingCamera) {
+            CameraView(selectedImageData: $selectedPhotoData)
+        }
+        .sheet(isPresented: $showingGallery) {
+            PhotoPickerView(selectedImageData: $selectedPhotoData)
         }
     }
 }
