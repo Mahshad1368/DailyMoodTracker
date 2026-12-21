@@ -123,38 +123,31 @@ struct WeeklyStoryView: View {
                     }
                 }
 
-                // Slide Body
+                // Slide Body (tap left/right works on ALL slides behind interactive controls)
                 ZStack {
+                    HStack(spacing: 0) {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .onTapGesture {
+                                handleSideTap(isLeading: true, safeIndex: safeIndex, total: slides.count)
+                            }
+                            .accessibilityLabel(L10n.string("Previous slide"))
+
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .onTapGesture {
+                                handleSideTap(isLeading: false, safeIndex: safeIndex, total: slides.count)
+                            }
+                            .accessibilityLabel(L10n.string("Next slide"))
+                    }
+                    .environment(\.layoutDirection, .leftToRight)
+
                     ScrollView(showsIndicators: false) {
                         slideContent(slide, accent: currentSlideColor, totalSlides: slides.count, safeIndex: safeIndex)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 8)
-                    }
-
-                    // Tap navigation only on non-interactive slides (never blocks memory, reflection, or share card)
-                    if !isInteractiveSlide {
-                        GeometryReader { _ in
-                            HStack(spacing: 0) {
-                                Color.clear
-                                    .contentShape(Rectangle())
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    .layoutPriority(0)
-                                    .onTapGesture {
-                                        handleSideTap(isLeading: true, safeIndex: safeIndex, total: slides.count)
-                                    }
-                                    .accessibilityLabel(L10n.string("Previous slide"))
-
-                                Color.clear
-                                    .contentShape(Rectangle())
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    .layoutPriority(1)
-                                    .onTapGesture {
-                                        handleSideTap(isLeading: false, safeIndex: safeIndex, total: slides.count)
-                                    }
-                                    .accessibilityLabel(L10n.string("Next slide"))
-                            }
-                            .environment(\.layoutDirection, .leftToRight)
-                        }
                     }
                 }
 
@@ -630,16 +623,9 @@ struct WeeklyStoryView: View {
                         .background(Capsule().fill(accent))
                 }
             } else if slide.kind == .shareableRecap {
-                if safeIndex > 0 {
-                    Button(action: { go(to: safeIndex - 1, total: total) }) {
-                        Image(systemName: layoutDirection == .rightToLeft ? "chevron.right" : "chevron.left")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(theme.textSecondary)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(theme.textPrimary.opacity(0.08)))
-                    }
-                    .accessibilityLabel(L10n.string("Previous slide"))
-                }
+                Text(L10n.string("Tap left to go back"))
+                    .font(AppFont.caption())
+                    .foregroundColor(theme.textSecondary.opacity(0.7))
 
                 Spacer()
 
@@ -652,30 +638,6 @@ struct WeeklyStoryView: View {
                         .padding(.horizontal, 24)
                         .padding(.vertical, 10)
                         .background(Capsule().fill(accent))
-                }
-            } else if isInteractiveSlide {
-                if safeIndex > 0 {
-                    Button(action: { go(to: safeIndex - 1, total: total) }) {
-                        Image(systemName: layoutDirection == .rightToLeft ? "chevron.right" : "chevron.left")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(theme.textSecondary)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(theme.textPrimary.opacity(0.08)))
-                    }
-                    .accessibilityLabel(L10n.string("Previous slide"))
-                }
-
-                Spacer()
-
-                if safeIndex + 1 < total {
-                    Button(action: { go(to: safeIndex + 1, total: total) }) {
-                        Text(L10n.string("Next"))
-                            .font(AppFont.subheadline(weight: .semibold))
-                            .foregroundColor(accent.accessibleForeground)
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 10)
-                            .background(Capsule().fill(accent))
-                    }
                 }
             } else {
                 Text(L10n.string("Tap left or right"))
