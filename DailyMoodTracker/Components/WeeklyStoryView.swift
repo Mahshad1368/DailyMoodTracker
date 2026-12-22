@@ -127,50 +127,22 @@ struct WeeklyStoryView: View {
                     }
                 }
 
-                // Slide Body: ScrollView never swallows taps; edge zones & background handle left/right taps
-                ZStack {
+                // Slide Body: Instant Instagram-style left/right tap anywhere on screen
+                GeometryReader { canvasGeo in
                     ScrollView(showsIndicators: false) {
-                        ZStack {
-                            tapZonesLayer(safeIndex: safeIndex, total: slides.count)
-
-                            slideContent(slide, accent: currentSlideColor, totalSlides: slides.count, safeIndex: safeIndex)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, 8)
-                        }
-                        .frame(minHeight: 460)
-                    }
-                    .onLongPressGesture(
-                        minimumDuration: 0.15,
-                        maximumDistance: 24,
-                        pressing: { pressing in
-                            isPressing = pressing
-                        },
-                        perform: {}
-                    )
-
-                    // Thin outer left/right edge strips so screen-edge taps always register
-                    HStack(spacing: 0) {
-                        Color.clear
-                            .frame(width: 34)
-                            .frame(maxHeight: .infinity)
+                        slideContent(slide, accent: currentSlideColor, totalSlides: slides.count, safeIndex: safeIndex)
+                            .frame(maxWidth: .infinity, minHeight: canvasGeo.size.height, alignment: .topLeading)
+                            .padding(.vertical, 8)
                             .contentShape(Rectangle())
-                            .onTapGesture {
-                                handleSideTap(isLeading: true, safeIndex: safeIndex, total: slides.count)
-                            }
-                            .accessibilityLabel(L10n.string("Previous slide"))
-
-                        Spacer()
-
-                        Color.clear
-                            .frame(width: 34)
-                            .frame(maxHeight: .infinity)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                handleSideTap(isLeading: false, safeIndex: safeIndex, total: slides.count)
-                            }
-                            .accessibilityLabel(L10n.string("Next slide"))
+                            .gesture(
+                                SpatialTapGesture(coordinateSpace: .named("storyBody"))
+                                    .onEnded { value in
+                                        let isLeftTap = value.location.x < canvasGeo.size.width * 0.40
+                                        handleSideTap(isLeading: isLeftTap, safeIndex: safeIndex, total: slides.count)
+                                    }
+                            )
                     }
-                    .environment(\.layoutDirection, .leftToRight)
+                    .coordinateSpace(name: "storyBody")
                 }
 
                 // Footer Navigation
