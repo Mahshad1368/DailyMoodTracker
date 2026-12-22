@@ -187,13 +187,22 @@ final class WeeklyStoryTests: XCTestCase {
         let photoAndNote = makeEntry(date: makeDate(2026, 12, 12, hour: 10, calendar: calendar), spectrum: .calm, note: "Sunset", photoFileName: "sunset.jpg")
         check(WeeklyStoryEngine.selectMemoryEntry(from: [photoOnly, photoAndNote])?.id == photoAndNote.id, "Photo+note outranks photo-only")
 
-        // 9. Share Card Families (3 families, deterministic by weekIdentifier)
-        check(WeeklyShareCardFamily.allCases.count == 3, "Three collectible Share Card families exist")
-        let famA = WeeklyShareCardFamily.deterministic(for: "2026-W51")
-        let famB = WeeklyShareCardFamily.deterministic(for: "2026-W51")
-        check(famA == famB, "Share Card family selection is deterministic for same weekIdentifier")
-        let observedFamilies = Set((1...20).map { WeeklyShareCardFamily.deterministic(for: "2026-W\($0)") })
-        check(observedFamilies.count == 3, "All 3 Share Card families are reachable across weeks")
+        let week = "2026-W51"
+        XCTAssertNotNil(UIImage(named: WeeklyBackdrop.fallback))
+        for mood in SpectrumMoodCategory.allCases {
+            let expected = Set((1...3).map { "memory_\(mood.rawValue)_0\($0)" })
+            for name in expected { XCTAssertNotNil(UIImage(named: name), name) }
+            let choices = Set((1...12).map { WeeklyBackdrop.name(week: "2026-W\($0)", mood: mood, isPrivate: false) })
+            XCTAssertEqual(choices, expected)
+            XCTAssertEqual(WeeklyBackdrop.name(week: week, mood: mood, isPrivate: true), WeeklyBackdrop.fallback)
+            XCTAssertEqual(WeeklyBackdrop.name(week: week, mood: mood, isPrivate: false) { _ in false }, WeeklyBackdrop.fallback)
+        }
+        func keep(_ image: UIImage, _ label: String) {
+            let attachment = XCTAttachment(image: image)
+            attachment.name = label
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
 
         // 10. Share Card Privacy Mode & exact 1080x1920 Export + EN/FA PNG rendering
         let sevenDayEntries = (0..<7).map { offset in
@@ -206,9 +215,7 @@ final class WeeklyStoryTests: XCTestCase {
             let pxW = Int(enImage.size.width * enImage.scale)
             let pxH = Int(enImage.size.height * enImage.scale)
             check(pxW == 1080 && pxH == 1920, "EN Share Card exports at exact 1080x1920 px (got \(pxW)x\(pxH))")
-            if let data = enImage.pngData() {
-                try? data.write(to: URL(fileURLWithPath: "/tmp/share_card_v2_en.png"))
-            }
+            keep(enImage, "en")
         } else {
             check(false, "EN Share Card rendered")
         }
@@ -227,9 +234,7 @@ final class WeeklyStoryTests: XCTestCase {
             let pxW = Int(faImage.size.width * faImage.scale)
             let pxH = Int(faImage.size.height * faImage.scale)
             check(pxW == 1080 && pxH == 1920, "FA Share Card exports at exact 1080x1920 px (got \(pxW)x\(pxH))")
-            if let data = faImage.pngData() {
-                try? data.write(to: URL(fileURLWithPath: "/tmp/share_card_v2_fa.png"))
-            }
+            keep(faImage, "fa")
         } else {
             check(false, "FA Share Card rendered")
         }
@@ -237,7 +242,50 @@ final class WeeklyStoryTests: XCTestCase {
         // Privacy mode render check
         UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
         let privacyImage = WeeklyShareCardRenderer.renderImage(model: shareModel, isPrivacyMode: true, isDark: false)
+        if let privacyImage { keep(privacyImage, "private") }
         check(privacyImage != nil && Int(privacyImage!.size.width * privacyImage!.scale) == 1080, "Privacy Mode share card renders at 1080px width")
+
+        // 11. Persian Shamsi Calendar & Gallery Filter / Sort
+        UserDefaults.standard.set("fa", forKey: AppLanguage.storageKey)
+        let faCal = AppLanguage.currentCalendar
+        check(faCal.identifier == .persian, "FA currentCalendar uses Persian identifier")
+        check(faCal.firstWeekday == 7, "FA currentCalendar starts on Saturday (7)")
+        let shamsiYearStr = AppLanguage.localizedYearString(1405)
+        check(shamsiYearStr == "۱۴۰۵", "FA localizedYearString formats 1405 without grouping separator (got \(shamsiYearStr))")
+
+        UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("test_archive_\(UUID().uuidString).json")
+        let suiteName = "test.archive.\(UUID().uuidString)"
+        let testDefaults = UserDefaults(suiteName: suiteName)!
+        defer {
+            try? FileManager.default.removeItem(at: tempURL)
+            testDefaults.removePersistentDomain(forName: suiteName)
+        }
+        let store = WeeklyStoryArchiveStore(storageURL: tempURL, defaults: testDefaults)
+        let w1Entries = [makeEntry(date: makeDate(2025, 11, 10, calendar: calendar), spectrum: .calm)]
+        let w2Entries = [makeEntry(date: makeDate(2026, 12, 17, calendar: calendar), spectrum: .happy)]
+        let r1 = WeeklyStoryEngine.build(allEntries: w1Entries, referenceDate: makeDate(2025, 11, 12, calendar: calendar), calendar: calendar)
+        let r2 = WeeklyStoryEngine.build(allEntries: w2Entries, referenceDate: refDate, calendar: calendar)
+        store.recordIfEligible(report: r1)
+        store.recordIfEligible(report: r2)
+        store.saveReflection("A calm week", for: r1.weekIdentifier)
+
+        let newestGroups = store.groupedStories(sortOrder: .newest, calendar: calendar)
+        let oldestGroups = store.groupedStories(sortOrder: .oldest, calendar: calendar)
+        check(newestGroups.first?.stories.first?.id == r2.weekIdentifier, "Newest sort places 2026 week first")
+        check(oldestGroups.first?.stories.first?.id == r1.weekIdentifier, "Oldest sort places 2025 week first")
+
+        let reflectedGroups = store.groupedStories(reflectionOnly: true, calendar: calendar)
+        check(reflectedGroups.flatMap(\.stories).map(\.id) == [r1.weekIdentifier], "reflectionOnly filter returns only stories with reflections")
+
+        let year2025Groups = store.groupedStories(year: 2025, calendar: calendar)
+        check(year2025Groups.flatMap(\.stories).map(\.id) == [r1.weekIdentifier], "year filter returns only matching year")
+
+        let happyGroups = store.groupedStories(mood: .happy, calendar: calendar)
+        check(happyGroups.flatMap(\.stories).map(\.id) == [r2.weekIdentifier], "mood filter returns only matching dominant category")
+
+        check(store.availableYears(calendar: calendar) == [2026, 2025], "availableYears returns descending unique years")
+        check(store.availableMoods() == [.happy, .calm], "availableMoods returns present dominant categories")
 
         print("SUMMARY: \(passed) passed, \(failed) failed")
         XCTAssertEqual(failed, 0)

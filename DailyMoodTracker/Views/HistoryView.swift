@@ -40,7 +40,7 @@ struct HistoryView: View {
     }
 
     private var onThisDayEntries: [MoodEntry] {
-        let cal = Calendar.current
+        let cal = AppLanguage.currentCalendar
         let today = Date()
         let todayDay = cal.component(.day, from: today)
         return dataManager.entries.filter { entry in
@@ -63,8 +63,17 @@ struct HistoryView: View {
         }
     }
 
-    private let calendar = Calendar.current
-    private let daysOfWeek = ["S", "M", "T", "W", "T", "F", "S"]
+    private var calendar: Calendar { AppLanguage.currentCalendar }
+    private var daysOfWeek: [String] {
+        switch AppLanguage.currentCode {
+        case AppLanguage.fa.rawValue:
+            return ["ش", "ی", "د", "س", "چ", "پ", "ج"]
+        case AppLanguage.de.rawValue:
+            return ["S", "M", "D", "M", "D", "F", "S"]
+        default:
+            return ["S", "M", "T", "W", "T", "F", "S"]
+        }
+    }
 
     private var theme: ThemeColors {
         isDarkMode ? Color.darkTheme : Color.lightTheme
@@ -110,7 +119,7 @@ struct HistoryView: View {
                     HStack(spacing: 8) {
                         Button(action: { showingMonthYearPicker = true }) {
                             HStack(spacing: 5) {
-                                Text(isYearlyCalendar ? String(calendar.component(.year, from: currentDate)) : monthYearString(from: currentDate))
+                                Text(isYearlyCalendar ? AppLanguage.localizedYearString(calendar.component(.year, from: currentDate)) : monthYearString(from: currentDate))
                                     .font(AppFont.title3(design: .rounded))
                                     .fontWeight(.semibold)
                                     .foregroundColor(theme.textPrimary)
@@ -261,7 +270,7 @@ struct HistoryView: View {
                                     VStack(spacing: 15) {
                                         // Days of Week Header
                                         HStack(spacing: 0) {
-                                            ForEach(daysOfWeek, id: \.self) { day in
+                                            ForEach(Array(daysOfWeek.enumerated()), id: \.offset) { _, day in
                                                 Text(day)
                                                     .font(AppFont.caption(design: .rounded))
                                                     .fontWeight(.semibold)
@@ -527,6 +536,7 @@ struct HistoryView: View {
 
     private func monthYearString(from date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.calendar = AppLanguage.currentCalendar
         formatter.locale = AppLanguage.currentLocale
         formatter.dateFormat = "MMMM yyyy"
         return formatter.string(from: date)
@@ -560,7 +570,8 @@ struct HistoryView: View {
         var days: [Date?] = []
 
         // Add empty days before the first day of the month
-        for _ in 0..<(firstWeekday - 1) {
+        let leadingEmptyDays = (firstWeekday - calendar.firstWeekday + 7) % 7
+        for _ in 0..<leadingEmptyDays {
             days.append(nil)
         }
 
@@ -592,8 +603,8 @@ struct YearCalendarView: View {
     let isDark: Bool
     let onSelectMonth: (Date) -> Void
 
-    private let calendar = Calendar.current
-    private let shortMonths = Calendar.current.shortMonthSymbols
+    private var calendar: Calendar { AppLanguage.currentCalendar }
+    private var shortMonths: [String] { calendar.shortMonthSymbols }
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
@@ -698,10 +709,11 @@ struct MonthYearPickerSheet: View {
     @State private var pickedMonth: Int = 1
     @State private var pickedYear: Int = 2026
 
-    private let calendar = Calendar.current
-    private let months = Calendar.current.monthSymbols
+    private var calendar: Calendar { AppLanguage.currentCalendar }
+    private var months: [String] { calendar.monthSymbols }
     private var years: [Int] {
-        Array(1950...2100)
+        let currentYear = calendar.component(.year, from: Date())
+        return Array((currentYear - 75)...(currentYear + 25))
     }
 
     private var theme: ThemeColors {
@@ -760,7 +772,7 @@ struct MonthYearPickerSheet: View {
 
                     Picker("Year", selection: $pickedYear) {
                         ForEach(years, id: \.self) { year in
-                            Text(String(year))
+                            Text(AppLanguage.localizedYearString(year))
                                 .foregroundColor(theme.textPrimary)
                                 .tag(year)
                         }
@@ -788,7 +800,7 @@ struct EnhancedCalendarDayView: View {
     let isToday: Bool
     let isDark: Bool
 
-    private let calendar = Calendar.current
+    private var calendar: Calendar { AppLanguage.currentCalendar }
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
@@ -896,6 +908,7 @@ struct EnhancedDateDetailSheet: View {
 
     private var formattedDate: String {
         let formatter = DateFormatter()
+        formatter.calendar = AppLanguage.currentCalendar
         formatter.locale = AppLanguage.currentLocale
         formatter.dateFormat = "EEEE, MMMM d, yyyy"
         return formatter.string(from: date)
@@ -1158,7 +1171,7 @@ struct MoodHeatmapView: View {
     let isDark: Bool
     let onDateTap: (Date) -> Void
 
-    private let calendar = Calendar.current
+    private var calendar: Calendar { AppLanguage.currentCalendar }
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
 
     private var theme: ThemeColors {

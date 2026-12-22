@@ -443,7 +443,7 @@ struct HomeView: View {
                         Spacer(minLength: 4)
 
                         // Primary Save Button (50pt height, 16pt radius, 17pt semibold, clean disabled state)
-                        let buttonBg = activeSpectrumColor ?? (isDarkMode ? Color(hex: "E8C89A") : Color(hex: "B29062"))
+                        let buttonBg = activeSpectrumColor ?? (isDarkMode ? Color(hex: "B6C7AD") : Color(hex: "394D43"))
                         GlowingButton(
                             title: justSaved ? L10n.string("✓ Saved") : L10n.string("Save"),
                             action: logMood,
@@ -451,7 +451,7 @@ struct HomeView: View {
                             colors: [buttonBg, buttonBg],
                             textColor: buttonBg.accessibleForeground,
                             disabledBackground: isDarkMode ? Color(hex: "303B34") : Color(hex: "DCE2DB"),
-                            disabledTextColor: isDarkMode ? Color(hex: "9C9588") : Color(hex: "CBA675")
+                            disabledTextColor: isDarkMode ? Color(hex: "A9B2AB") : Color(hex: "556B5F")
                         )
                         .padding(.horizontal, 22)
                         .padding(.top, 6)
@@ -483,7 +483,7 @@ struct HomeView: View {
                                                 RoundedRectangle(cornerRadius: 15)
                                                     .fill(.ultraThinMaterial)
                                                 RoundedRectangle(cornerRadius: 15)
-                                                    .fill((isDarkMode ? Color(hex: "141414") : Color(hex: "FAF8F4")).opacity(0.62))
+                                                    .fill((isDarkMode ? Color(hex: "242B27") : Color(hex: "FFFDF9")).opacity(0.62))
                                                 RoundedRectangle(cornerRadius: 15)
                                                     .fill(
                                                         LinearGradient(
@@ -975,7 +975,7 @@ struct HomeView: View {
             .background(
                 ZStack {
                     RoundedRectangle(cornerRadius: 15)
-                        .fill(isDarkMode ? Color(hex: "141414") : Color(hex: "FAF8F4"))
+                        .fill(isDarkMode ? Color(hex: "2D3631") : Color(hex: "FFFDF9"))
                     RoundedRectangle(cornerRadius: 15)
                         .fill(
                             LinearGradient(
@@ -3210,7 +3210,7 @@ struct AddDetailsSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                (isDark ? Color(hex: "0B0B0B") : Color(hex: "F4EEE3"))
+                (isDark ? Color(hex: "191E1C") : Color(hex: "F7F5F0"))
                     .ignoresSafeArea()
                     .onTapGesture { dismissKeyboard() }
 
@@ -3293,10 +3293,10 @@ struct AddDetailsSheet: View {
                             .padding(.vertical, 12)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .fill(isDark ? Color(hex: "141414") : Color(hex: "FAF8F4"))
+                                    .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 12)
-                                            .stroke(isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8"), lineWidth: 1)
+                                            .stroke(isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7"), lineWidth: 1)
                                     )
                             )
 
@@ -3319,10 +3319,10 @@ struct AddDetailsSheet: View {
                                     .padding(.horizontal, 12)
                                     .background(
                                         RoundedRectangle(cornerRadius: 12)
-                                            .fill(isDark ? Color(hex: "141414") : Color(hex: "FAF8F4"))
+                                            .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 12)
-                                                    .stroke(selectedPhotoData != nil ? theme.accent.opacity(0.6) : (isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8")), lineWidth: 1)
+                                                    .stroke(selectedPhotoData != nil ? theme.accent.opacity(0.6) : (isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7")), lineWidth: 1)
                                             )
                                     )
                                 }
@@ -3346,10 +3346,10 @@ struct AddDetailsSheet: View {
                                     .padding(.horizontal, 12)
                                     .background(
                                         RoundedRectangle(cornerRadius: 12)
-                                            .fill(isDark ? Color(hex: "141414") : Color(hex: "FAF8F4"))
+                                            .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 12)
-                                                    .stroke(isRecording ? Color.red.opacity(0.6) : (recordedAudioData != nil ? theme.accent.opacity(0.6) : (isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8"))), lineWidth: 1)
+                                                    .stroke(isRecording ? Color.red.opacity(0.6) : (recordedAudioData != nil ? theme.accent.opacity(0.6) : (isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7"))), lineWidth: 1)
                                             )
                                     )
                                 }
@@ -3375,7 +3375,7 @@ struct AddDetailsSheet: View {
                                 .padding(10)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(isDark ? Color(hex: "141414") : Color(hex: "FAF8F4"))
+                                        .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
                                 )
                             }
 
@@ -3398,7 +3398,7 @@ struct AddDetailsSheet: View {
                                 .padding(10)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(isDark ? Color(hex: "141414") : Color(hex: "FAF8F4"))
+                                        .fill(isDark ? Color(hex: "242B27") : Color(hex: "FFFDF9"))
                                 )
                             }
                         }
@@ -3420,10 +3420,10 @@ struct AddDetailsSheet: View {
                                 .padding(.vertical, 12)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(isDark ? Color(hex: "141414").opacity(0.6) : Color(hex: "FAF8F4").opacity(0.8))
+                                        .fill(isDark ? Color(hex: "242B27").opacity(0.6) : Color(hex: "FFFDF9").opacity(0.8))
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 12)
-                                                .stroke(hasAnyDetails ? Color.red.opacity(0.28) : (isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8")).opacity(0.5), lineWidth: 1)
+                                                .stroke(hasAnyDetails ? Color.red.opacity(0.28) : (isDark ? Color(hex: "39423D") : Color(hex: "E3DFD7")).opacity(0.5), lineWidth: 1)
                                         )
                                 )
                         }

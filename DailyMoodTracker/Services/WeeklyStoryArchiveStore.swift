@@ -58,14 +58,14 @@ struct ArchivedWeeklyStory: Identifiable, Codable, Equatable {
         return SpectrumMoodCategory(rawValue: raw)
     }
 
-    func monthYearKey(calendar: Calendar = .current) -> String {
+    func monthYearKey(calendar: Calendar = AppLanguage.currentCalendar) -> String {
         let comps = calendar.dateComponents([.year, .month], from: intervalEnd)
         let y = comps.year ?? 2026
         let m = comps.month ?? 1
         return String(format: "%04d-%02d", y, m)
     }
 
-    func monthYearTitle(calendar: Calendar = .current) -> String {
+    func monthYearTitle(calendar: Calendar = AppLanguage.currentCalendar) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
@@ -74,7 +74,7 @@ struct ArchivedWeeklyStory: Identifiable, Codable, Equatable {
         return formatter.string(from: intervalEnd)
     }
 
-    func localizedInterval(calendar: Calendar = .current) -> String {
+    func localizedInterval(calendar: Calendar = AppLanguage.currentCalendar) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
@@ -100,6 +100,20 @@ struct ArchivedWeeklyStory: Identifiable, Codable, Equatable {
             return dom.displayName
         }
         return L10n.string("Your Weekly Story")
+    }
+}
+
+enum WeeklyStorySortOrder: String, CaseIterable, Identifiable {
+    case newest
+    case oldest
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .newest: return L10n.string("Newest")
+        case .oldest: return L10n.string("Oldest")
+        }
     }
 }
 
@@ -180,7 +194,7 @@ final class WeeklyStoryArchiveStore: ObservableObject {
     func reconcile(
         with allEntries: [MoodEntry],
         userName: String = "",
-        calendar: Calendar = .current
+        calendar: Calendar = AppLanguage.currentCalendar
     ) {
         var updated: [ArchivedWeeklyStory] = []
         var didChange = false
@@ -234,7 +248,7 @@ final class WeeklyStoryArchiveStore: ObservableObject {
     func backfillCompletedWeeks(
         from allEntries: [MoodEntry],
         referenceDate now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = AppLanguage.currentCalendar
     ) {
         let currentComps = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
         let currentWeekId = "\(currentComps.yearForWeekOfYear ?? 2026)-W\(currentComps.weekOfYear ?? 1)"
@@ -293,8 +307,45 @@ final class WeeklyStoryArchiveStore: ObservableObject {
         }
     }
 
-    func groupedStories(calendar: Calendar = .current) -> [WeeklyStoryArchiveGroup] {
-        let sorted = stories.sorted { $0.intervalStart > $1.intervalStart }
+    func availableYears(calendar: Calendar = AppLanguage.currentCalendar) -> [Int] {
+        let years = Set(stories.map { calendar.component(.year, from: $0.anchorDate) })
+        return years.sorted(by: >)
+    }
+
+    func availableMoods() -> [SpectrumMoodCategory] {
+        let present = Set(stories.compactMap(\.dominantCategory))
+        return SpectrumMoodCategory.allCases.filter { present.contains($0) }
+    }
+
+    func groupedStories(
+        sortOrder: WeeklyStorySortOrder = .newest,
+        reflectionOnly: Bool = false,
+        year: Int? = nil,
+        mood: SpectrumMoodCategory? = nil,
+        calendar: Calendar = AppLanguage.currentCalendar
+    ) -> [WeeklyStoryArchiveGroup] {
+        let filtered = stories.filter { story in
+            if reflectionOnly && !hasReflection(for: story.id) {
+                return false
+            }
+            if let year, calendar.component(.year, from: story.anchorDate) != year {
+                return false
+            }
+            if let mood, story.dominantCategory != mood {
+                return false
+            }
+            return true
+        }
+
+        let sorted = filtered.sorted { lhs, rhs in
+            switch sortOrder {
+            case .newest:
+                return lhs.intervalStart > rhs.intervalStart
+            case .oldest:
+                return lhs.intervalStart < rhs.intervalStart
+            }
+        }
+
         var groupOrder: [String] = []
         var titles: [String: String] = [:]
         var buckets: [String: [ArchivedWeeklyStory]] = [:]

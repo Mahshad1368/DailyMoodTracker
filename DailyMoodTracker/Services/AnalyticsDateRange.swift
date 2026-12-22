@@ -44,7 +44,7 @@ enum AnalyticsDateRange: String, CaseIterable, Identifiable {
     /// - `3M`: startOfDay(today - 3 calendar months) ... now (rolling 3 calendar months; month-end clamps via Calendar)
     /// - `1Y`: startOfDay(today - 12 calendar months) ... now (rolling 12 calendar months; leap days clamp via Calendar)
     /// - All ranges exclude future entries (`date > now`) and respect local timezone & DST transitions.
-    func bounds(referenceDate now: Date = Date(), calendar: Calendar = .current) -> DateRangeBounds {
+    func bounds(referenceDate now: Date = Date(), calendar: Calendar = AppLanguage.currentCalendar) -> DateRangeBounds {
         let startOfToday = calendar.startOfDay(for: now)
 
         let start: Date
@@ -84,7 +84,7 @@ enum AnalyticsDateRange: String, CaseIterable, Identifiable {
         )
     }
 
-    func formattedInterval(referenceDate now: Date = Date(), calendar: Calendar = .current) -> String {
+    func formattedInterval(referenceDate now: Date = Date(), calendar: Calendar = AppLanguage.currentCalendar) -> String {
         let b = bounds(referenceDate: now, calendar: calendar)
         let formatter = DateFormatter()
         formatter.calendar = calendar
@@ -127,7 +127,7 @@ struct AnalyticsPeriodDataset {
         from allEntries: [MoodEntry],
         range: AnalyticsDateRange,
         referenceDate now: Date = Date(),
-        calendar: Calendar = .current
+        calendar: Calendar = AppLanguage.currentCalendar
     ) -> AnalyticsPeriodDataset {
         let bounds = range.bounds(referenceDate: now, calendar: calendar)
         let current = allEntries

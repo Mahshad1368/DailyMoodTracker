@@ -40,19 +40,19 @@ extension Color {
 
     struct DarkThemeColors {
         // Dark Mode — Soft Smoked Olive (2-3 shades lighter)
-        let bgDark = Color(hex: "0B0B0B")           // Soft Smoked Olive
-        let bgDarker = Color(hex: "0B0B0B")         // Soft Smoked Olive
+        let bgDark = Color(hex: "232A27")           // Soft Smoked Olive
+        let bgDarker = Color(hex: "232A27")         // Soft Smoked Olive
 
         // Text colors - Pearl & Silver Sage
-        let textPrimary = Color(hex: "F4F0E8")      // Pearl
+        let textPrimary = Color(hex: "F1EFE8")      // Pearl
         let textSecondary = Color(hex: "B3BCB5")    // Silver Sage
 
         // Accent colors - Soft Pistachio
-        let accent = Color(hex: "E8C89A")           // Soft Pistachio
+        let accent = Color(hex: "B6C7AD")           // Soft Pistachio
         let accentLight = Color(hex: "8FA387")      // Muted Sage
 
         // Card backgrounds - Elevated Moss
-        let cardBg = Color(hex: "141414")           // Elevated Moss
+        let cardBg = Color(hex: "2D3631")           // Elevated Moss
 
         // Create gradient
         var backgroundGradient: LinearGradient {
@@ -69,19 +69,19 @@ extension Color {
 
     struct LightThemeColors {
         // Light Mode — Warm Porcelain
-        let bgLight = Color(hex: "F4EEE3")          // Warm Porcelain
-        let bgLighter = Color(hex: "EFE7DB")        // Oat Milk
+        let bgLight = Color(hex: "F7F5F0")          // Warm Porcelain
+        let bgLighter = Color(hex: "EDE9E1")        // Oat Milk
 
         // Text colors - Soft Ink & Warm Graphite
-        let textPrimary = Color(hex: "1C1916")      // Soft Ink
-        let textSecondary = Color(hex: "756C5F")    // Warm Graphite
+        let textPrimary = Color(hex: "292D2B")      // Soft Ink
+        let textSecondary = Color(hex: "686C68")    // Warm Graphite
 
         // Accent colors - Deep Olive
-        let accent = Color(hex: "B29062")           // Deep Olive
-        let accentLight = Color(hex: "CBA675")      // Muted Olive
+        let accent = Color(hex: "394D43")           // Deep Olive
+        let accentLight = Color(hex: "556B5F")      // Muted Olive
 
         // Card backgrounds - Ivory
-        let cardBg = Color(hex: "FAF8F4")           // Ivory
+        let cardBg = Color(hex: "FFFDF9")           // Ivory
 
         // Create gradient
         var backgroundGradient: LinearGradient {
@@ -188,6 +188,7 @@ extension Date {
     /// Returns formatted date string like "Tuesday, 28 May"
     var friendlyDateString: String {
         let formatter = DateFormatter()
+        formatter.calendar = AppLanguage.currentCalendar
         formatter.locale = AppLanguage.currentLocale
         formatter.dateFormat = "EEEE, d MMMM"
         return formatter.string(from: self)
@@ -261,6 +262,25 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 
     static var currentLocale: Locale {
         Locale(identifier: currentCode)
+    }
+
+    static var currentCalendar: Calendar {
+        if currentCode == AppLanguage.fa.rawValue {
+            var cal = Calendar(identifier: .persian)
+            cal.locale = Locale(identifier: "fa_IR")
+            cal.firstWeekday = 7 // Saturday
+            return cal
+        }
+        var cal = Calendar.current
+        cal.locale = currentLocale
+        return cal
+    }
+
+    static func localizedYearString(_ year: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = currentLocale
+        formatter.usesGroupingSeparator = false
+        return formatter.string(from: NSNumber(value: year)) ?? String(year)
     }
 }
 

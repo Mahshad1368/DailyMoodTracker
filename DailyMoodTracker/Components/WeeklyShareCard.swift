@@ -2,17 +2,39 @@ import Photos
 import SwiftUI
 import UIKit
 
-enum WeeklyShareCardFamily: String, CaseIterable, Equatable {
-    case organicOrbit
-    case littleGarden
-    case floatingMoments
+enum WeeklyBackdrop {
+    static let fallback = "memory_default_01"
 
-    static func deterministic(for weekIdentifier: String) -> WeeklyShareCardFamily {
-        let trimmed = weekIdentifier.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return .organicOrbit }
-        let hash = trimmed.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) }
-        let index = abs(hash) % allCases.count
-        return allCases[index]
+    static func name(week: String, mood: SpectrumMoodCategory?, isPrivate: Bool,
+                     available: (String) -> Bool = { UIImage(named: $0) != nil }) -> String {
+        guard !isPrivate, let mood else { return fallback }
+        // Keep the same photograph across launches, previews, exports and archived weeks.
+        let index = week.utf8.reduce(0) { ($0 * 31 + Int($1)) % 3 }
+        for offset in 0..<3 {
+            let name = "memory_\(mood.rawValue)_0\((index + offset) % 3 + 1)"
+            if available(name) { return name }
+        }
+        return fallback
+    }
+}
+
+struct WeeklyPhotograph: View {
+    let name: String
+
+    var body: some View {
+        Color(hex: "162323")
+            .overlay {
+                if let image = UIImage(named: name) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                }
+            }
+            .clipped()
+            .overlay {
+                LinearGradient(colors: [.black.opacity(0.52), .black.opacity(0.33),
+                                        .black.opacity(0.16), .black.opacity(0.58)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .accessibilityHidden(true)
     }
 }
 
@@ -27,10 +49,6 @@ struct WeeklyShareCardModel: Equatable {
     let topMoodNames: [String]
     let dominantCategory: SpectrumMoodCategory?
     let secondaryCategory: SpectrumMoodCategory?
-
-    var family: WeeklyShareCardFamily {
-        WeeklyShareCardFamily.deterministic(for: weekIdentifier)
-    }
 
     init(
         weekIdentifier: String = "",
@@ -74,7 +92,7 @@ struct WeeklyShareCardModel: Equatable {
     static func from(
         archivedStory: ArchivedWeeklyStory,
         entries: [MoodEntry],
-        calendar: Calendar = .current
+        calendar: Calendar = AppLanguage.currentCalendar
     ) -> WeeklyShareCardModel {
         let report = WeeklyStoryEngine.build(
             allEntries: entries,
@@ -117,15 +135,6 @@ struct WeeklyShareCardView: View {
     let isPrivacyMode: Bool
     let isDark: Bool
 
-    private var palette: WeeklyShareCardPalette {
-        WeeklyShareCardPalette.resolve(
-            dominant: model.dominantCategory,
-            secondary: model.secondaryCategory,
-            isPrivacyMode: isPrivacyMode,
-            isDark: isDark
-        )
-    }
-
     private var privacyHeadline: String {
         if model.distinctDaysCount == 7 {
             return L10n.string("A moment for myself, every day.")
@@ -133,407 +142,38 @@ struct WeeklyShareCardView: View {
         return L10n.string("Quiet moments of self-reflection.")
     }
 
-    private var summaryLine: String {
-        let checkInsText = model.entryCount == 1
-            ? L10n.string("1 check-in")
-            : L10n.format("%lld check-ins", model.entryCount)
-        let daysText = model.distinctDaysCount == 1
-            ? L10n.string("1 day")
-            : L10n.format("%lld days", model.distinctDaysCount)
-        return L10n.format("%@ · %@", checkInsText, daysText)
-    }
-
     var body: some View {
-        ZStack {
-            // Scandinavian muted matte backdrop (no neon, no glow)
-            LinearGradient(
-                colors: [palette.backgroundTop, palette.backgroundBottom],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            familyBackdrop
-
-            VStack(spacing: 0) {
-                // Top: subtle MoodFlex branding + localized date range
-                VStack(spacing: 6) {
-                    Text(L10n.string("WEEKLY RECAP"))
-                        .font(AppFont.font(size: 11, weight: .semibold))
-                        .tracking(1.6)
-                        .foregroundColor(palette.accentMuted)
-
-                    Text(model.formattedInterval)
-                        .font(AppFont.font(size: 13, weight: .medium))
-                        .foregroundColor(palette.textSecondary)
-                }
-                .padding(.top, 44)
-
+        let photo = WeeklyBackdrop.name(week: model.weekIdentifier, mood: model.dominantCategory,
+                                        isPrivate: isPrivacyMode)
+        VStack(alignment: .leading, spacing: 18) {
+            Text(model.formattedInterval)
+                .font(AppFont.font(size: 16, weight: .medium))
+            Text(isPrivacyMode ? privacyHeadline : model.headline)
+                .font(AppFont.font(size: 37, weight: .medium, design: .serif))
+                .lineSpacing(3)
+                .lineLimit(6)
+                .minimumScaleFactor(0.67)
+                .multilineTextAlignment(.leading)
+            Spacer()
+            Rectangle().frame(height: 0.7).opacity(0.7)
+            HStack {
+                Text(verbatim: "MoodFlex")
+                    .font(.system(size: 22, design: .serif))
                 Spacer()
-
-                // Center: family-specific Scandinavian matte composition with untinted clay emojis
-                familyHeroComposition
-                    .frame(height: 224)
-
-                Spacer()
-                    .frame(height: 24)
-
-                // Below: short first-person emotional headline + optional check-in/days/top-moods summary
-                VStack(spacing: 12) {
-                    Text(isPrivacyMode ? privacyHeadline : model.headline)
-                        .font(AppFont.font(size: 24, weight: .semibold, design: .serif))
-                        .foregroundColor(palette.textPrimary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if !isPrivacyMode {
-                        Text(summaryLine)
-                            .font(AppFont.font(size: 13, weight: .medium))
-                            .foregroundColor(palette.textSecondary)
-
-                        if !model.topMoodNames.isEmpty {
-                            HStack(spacing: 6) {
-                                ForEach(model.topMoodNames.prefix(3), id: \.self) { name in
-                                    Text(name)
-                                        .font(AppFont.font(size: 11, weight: .medium))
-                                        .foregroundColor(palette.textPrimary.opacity(0.85))
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 5)
-                                        .background(
-                                            Capsule()
-                                                .fill(palette.pillFill)
-                                                .overlay(
-                                                    Capsule()
-                                                        .strokeBorder(palette.medallionStroke, lineWidth: 0.75)
-                                                )
-                                        )
-                                }
-                            }
-                            .padding(.top, 2)
-                        }
-                    }
+                if !isPrivacyMode {
+                    Text(model.entryCount == 1 ? L10n.string("1 check-in") : L10n.format("%lld check-ins", model.entryCount))
+                        .font(AppFont.caption(weight: .medium))
                 }
-                .padding(.horizontal, 30)
-
-                Spacer()
-
-                // Bottom: understated MoodFlex wordmark
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(palette.accentMuted)
-                        .frame(width: 6, height: 6)
-                    Text("MoodFlex")
-                        .font(AppFont.font(size: 13, weight: .semibold, design: .serif))
-                        .foregroundColor(palette.textSecondary)
-                }
-                .padding(.bottom, 36)
             }
         }
+        .foregroundStyle(Color(hex: "FFF5DF"))
+        .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+        .padding(.horizontal, 26)
+        .padding(.top, 62)
+        .padding(.bottom, 50)
         .frame(width: 360, height: 640)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-    }
-
-    @ViewBuilder
-    private var familyBackdrop: some View {
-        switch model.family {
-        case .organicOrbit:
-            ZStack {
-                Circle()
-                    .fill(palette.accentSoft)
-                    .frame(width: 280, height: 280)
-                    .offset(x: 96, y: -175)
-
-                Circle()
-                    .fill(palette.secondarySoft)
-                    .frame(width: 240, height: 240)
-                    .offset(x: -102, y: 185)
-
-                Circle()
-                    .trim(from: 0.08, to: 0.44)
-                    .stroke(palette.accentMuted.opacity(0.16), style: StrokeStyle(lineWidth: 16, lineCap: .round))
-                    .frame(width: 320, height: 320)
-                    .offset(x: -60, y: -120)
-            }
-
-        case .littleGarden:
-            ZStack {
-                Ellipse()
-                    .fill(palette.accentSoft)
-                    .frame(width: 320, height: 220)
-                    .rotationEffect(.degrees(-14))
-                    .offset(x: -60, y: -195)
-
-                Ellipse()
-                    .fill(palette.secondarySoft)
-                    .frame(width: 300, height: 240)
-                    .rotationEffect(.degrees(18))
-                    .offset(x: 75, y: 205)
-
-                BotanicalLeafShape()
-                    .fill(palette.accentMuted.opacity(0.12))
-                    .frame(width: 110, height: 190)
-                    .rotationEffect(.degrees(-28))
-                    .offset(x: -115, y: 155)
-
-                BotanicalLeafShape()
-                    .fill(palette.secondarySoft.opacity(1.2))
-                    .frame(width: 90, height: 160)
-                    .rotationEffect(.degrees(32))
-                    .offset(x: 118, y: 145)
-            }
-
-        case .floatingMoments:
-            ZStack {
-                RoundedRectangle(cornerRadius: 72, style: .continuous)
-                    .fill(palette.accentSoft)
-                    .frame(width: 240, height: 240)
-                    .rotationEffect(.degrees(18))
-                    .offset(x: 105, y: -165)
-
-                RoundedRectangle(cornerRadius: 64, style: .continuous)
-                    .fill(palette.secondarySoft)
-                    .frame(width: 210, height: 210)
-                    .rotationEffect(.degrees(-14))
-                    .offset(x: -105, y: 175)
-
-                SculpturalStarShape()
-                    .fill(palette.accentMuted.opacity(0.18))
-                    .frame(width: 34, height: 34)
-                    .offset(x: -108, y: -145)
-
-                SculpturalStarShape()
-                    .fill(palette.accentMuted.opacity(0.14))
-                    .frame(width: 24, height: 24)
-                    .offset(x: 112, y: 120)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var familyHeroComposition: some View {
-        switch model.family {
-        case .organicOrbit:
-            ZStack {
-                Circle()
-                    .strokeBorder(palette.medallionStroke, style: StrokeStyle(lineWidth: 1, dash: [4, 5]))
-                    .frame(width: 222, height: 222)
-
-                Circle()
-                    .fill(palette.medallionFill)
-                    .frame(width: 172, height: 172)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(palette.medallionStroke, lineWidth: 1)
-                    )
-
-                if isPrivacyMode {
-                    MoodEmojiView(emoji: "🌿", style: .clay, size: 104)
-                } else {
-                    let supports = Array(model.supportingEmojis.prefix(3))
-                    if supports.count >= 1 {
-                        MoodEmojiView(emoji: supports[0], style: .clay, size: 42)
-                            .offset(x: -82, y: -58)
-                            .opacity(0.92)
-                    }
-                    if supports.count >= 2 {
-                        MoodEmojiView(emoji: supports[1], style: .clay, size: 38)
-                            .offset(x: 84, y: -44)
-                            .opacity(0.88)
-                    }
-                    if supports.count >= 3 {
-                        MoodEmojiView(emoji: supports[2], style: .clay, size: 34)
-                            .offset(x: 68, y: 68)
-                            .opacity(0.84)
-                    }
-                    MoodEmojiView(emoji: model.primaryEmoji, style: .clay, size: 112)
-                }
-            }
-
-        case .littleGarden:
-            ZStack {
-                BotanicalLeafShape()
-                    .fill(palette.medallionFill)
-                    .frame(width: 118, height: 184)
-                    .rotationEffect(.degrees(-26))
-                    .offset(x: -44, y: 14)
-
-                BotanicalLeafShape()
-                    .fill(palette.secondarySoft)
-                    .frame(width: 118, height: 184)
-                    .rotationEffect(.degrees(26))
-                    .offset(x: 44, y: 14)
-
-                Circle()
-                    .fill(palette.medallionFill)
-                    .frame(width: 162, height: 162)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(palette.medallionStroke, lineWidth: 1)
-                    )
-
-                if isPrivacyMode {
-                    MoodEmojiView(emoji: "🌿", style: .clay, size: 102)
-                } else {
-                    let supports = Array(model.supportingEmojis.prefix(3))
-                    if supports.count >= 1 {
-                        MoodEmojiView(emoji: supports[0], style: .clay, size: 40)
-                            .offset(x: -80, y: 44)
-                            .opacity(0.92)
-                    }
-                    if supports.count >= 2 {
-                        MoodEmojiView(emoji: supports[1], style: .clay, size: 38)
-                            .offset(x: 80, y: 44)
-                            .opacity(0.88)
-                    }
-                    if supports.count >= 3 {
-                        MoodEmojiView(emoji: supports[2], style: .clay, size: 32)
-                            .offset(x: 0, y: -88)
-                            .opacity(0.86)
-                    }
-                    MoodEmojiView(emoji: model.primaryEmoji, style: .clay, size: 110)
-                }
-            }
-
-        case .floatingMoments:
-            ZStack {
-                RoundedRectangle(cornerRadius: 42, style: .continuous)
-                    .fill(palette.medallionFill)
-                    .frame(width: 168, height: 168)
-                    .rotationEffect(.degrees(-7))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 42, style: .continuous)
-                            .strokeBorder(palette.medallionStroke, lineWidth: 1)
-                            .rotationEffect(.degrees(-7))
-                    )
-
-                SculpturalStarShape()
-                    .fill(palette.accentMuted.opacity(0.28))
-                    .frame(width: 22, height: 22)
-                    .offset(x: 84, y: -76)
-
-                SculpturalStarShape()
-                    .fill(palette.accentMuted.opacity(0.22))
-                    .frame(width: 16, height: 16)
-                    .offset(x: -88, y: 70)
-
-                if isPrivacyMode {
-                    MoodEmojiView(emoji: "🌿", style: .clay, size: 102)
-                } else {
-                    let supports = Array(model.supportingEmojis.prefix(3))
-                    if supports.count >= 1 {
-                        MoodEmojiView(emoji: supports[0], style: .clay, size: 42)
-                            .offset(x: -86, y: -48)
-                            .opacity(0.92)
-                    }
-                    if supports.count >= 2 {
-                        MoodEmojiView(emoji: supports[1], style: .clay, size: 36)
-                            .offset(x: 86, y: 52)
-                            .opacity(0.88)
-                    }
-                    if supports.count >= 3 {
-                        MoodEmojiView(emoji: supports[2], style: .clay, size: 32)
-                            .offset(x: -44, y: 84)
-                            .opacity(0.84)
-                    }
-                    MoodEmojiView(emoji: model.primaryEmoji, style: .clay, size: 112)
-                }
-            }
-        }
-    }
-}
-
-private struct BotanicalLeafShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let top = CGPoint(x: rect.midX, y: rect.minY)
-        let bottom = CGPoint(x: rect.midX, y: rect.maxY)
-        path.move(to: bottom)
-        path.addQuadCurve(
-            to: top,
-            control: CGPoint(x: rect.minX, y: rect.midY * 0.9)
-        )
-        path.addQuadCurve(
-            to: bottom,
-            control: CGPoint(x: rect.maxX, y: rect.midY * 0.9)
-        )
-        path.closeSubpath()
-        return path
-    }
-}
-
-private struct SculpturalStarShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let c = CGPoint(x: rect.midX, y: rect.midY)
-        let rx = rect.width * 0.5
-        let ry = rect.height * 0.5
-        path.move(to: CGPoint(x: c.x, y: c.y - ry))
-        path.addQuadCurve(to: CGPoint(x: c.x + rx, y: c.y), control: c)
-        path.addQuadCurve(to: CGPoint(x: c.x, y: c.y + ry), control: c)
-        path.addQuadCurve(to: CGPoint(x: c.x - rx, y: c.y), control: c)
-        path.addQuadCurve(to: CGPoint(x: c.x, y: c.y - ry), control: c)
-        path.closeSubpath()
-        return path
-    }
-}
-
-private struct WeeklyShareCardPalette {
-    let backgroundTop: Color
-    let backgroundBottom: Color
-    let accentSoft: Color
-    let secondarySoft: Color
-    let medallionFill: Color
-    let medallionStroke: Color
-    let pillFill: Color
-    let accentMuted: Color
-    let textPrimary: Color
-    let textSecondary: Color
-
-    static func resolve(
-        dominant: SpectrumMoodCategory?,
-        secondary: SpectrumMoodCategory?,
-        isPrivacyMode: Bool,
-        isDark: Bool
-    ) -> WeeklyShareCardPalette {
-        let baseAccent: Color
-        let secondaryAccent: Color
-
-        if isPrivacyMode {
-            // Neutral botanical sage / olive palette
-            baseAccent = Color(hex: "7E947A")
-            secondaryAccent = Color(hex: "98A68E")
-        } else {
-            baseAccent = dominant?.mutedAccentColor ?? Color(hex: "8EAD9C")
-            secondaryAccent = secondary?.mutedAccentColor ?? baseAccent
-        }
-
-        if isDark {
-            return WeeklyShareCardPalette(
-                backgroundTop: isPrivacyMode ? Color(hex: "1B201C") : Color(hex: "1B1D21"),
-                backgroundBottom: isPrivacyMode ? Color(hex: "141815") : Color(hex: "131519"),
-                accentSoft: baseAccent.opacity(0.14),
-                secondarySoft: secondaryAccent.opacity(0.10),
-                medallionFill: baseAccent.opacity(0.13),
-                medallionStroke: Color.white.opacity(0.10),
-                pillFill: Color.white.opacity(0.08),
-                accentMuted: baseAccent.opacity(0.95),
-                textPrimary: Color(hex: "F3F1EC"),
-                textSecondary: Color(hex: "B9B7B0")
-            )
-        } else {
-            return WeeklyShareCardPalette(
-                backgroundTop: isPrivacyMode ? Color(hex: "F4F5EF") : Color(hex: "F7F4EE"),
-                backgroundBottom: isPrivacyMode ? Color(hex: "EAECE3") : Color(hex: "EFEAE0"),
-                accentSoft: baseAccent.opacity(0.16),
-                secondarySoft: secondaryAccent.opacity(0.11),
-                medallionFill: baseAccent.opacity(0.12),
-                medallionStroke: Color.black.opacity(0.07),
-                pillFill: Color.white.opacity(0.65),
-                accentMuted: baseAccent,
-                textPrimary: Color(hex: "242624"),
-                textSecondary: Color(hex: "636560")
-            )
-        }
+        .background { WeeklyPhotograph(name: photo) }
+        .dynamicTypeSize(.large)
     }
 }
 
