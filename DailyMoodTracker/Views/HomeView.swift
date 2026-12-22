@@ -267,44 +267,26 @@ struct HomeView: View {
 
                         Spacer()
 
-                        // Smart Icons: Language Segmented Pill + Wheel Sound + Settings gear OR Profile photo (top-right)
-                        HStack(spacing: 6) {
-                            languageSegmentedPill
-
-                            Button {
-                                showingWheelSoundSheet = true
-                            } label: {
-                                Image(systemName: "speaker.wave.2.fill")
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.85))
-                                    .frame(width: 30, height: 30)
-                                    .background(
+                        // Smart Icon: Settings gear OR Profile photo (top-right)
+                        NavigationLink(destination: SettingsView()) {
+                            if let profilePictureData = profilePictureData,
+                               let uiImage = UIImage(data: profilePictureData) {
+                                // User has profile photo - show it
+                                Image(uiImage: uiImage)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 40, height: 40)
+                                    .clipShape(Circle())
+                                    .overlay(
                                         Circle()
-                                            .fill(isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
+                                            .stroke(theme.accent.opacity(0.5), lineWidth: 2)
                                     )
-                            }
-                            .accessibilityLabel("Wheel Sound")
-
-                            NavigationLink(destination: SettingsView()) {
-                                if let profilePictureData = profilePictureData,
-                                   let uiImage = UIImage(data: profilePictureData) {
-                                    // User has profile photo - show it
-                                    Image(uiImage: uiImage)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: 40, height: 40)
-                                        .clipShape(Circle())
-                                        .overlay(
-                                            Circle()
-                                                .stroke(theme.accent.opacity(0.5), lineWidth: 2)
-                                        )
-                                        .shadow(color: theme.accent.opacity(0.3), radius: 4, x: 0, y: 2)
-                                } else {
-                                    // No profile photo - show settings gear
-                                    Image(systemName: "gearshape.fill")
-                                        .font(.system(size: 24))
-                                        .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.9))
-                                }
+                                    .shadow(color: theme.accent.opacity(0.3), radius: 4, x: 0, y: 2)
+                            } else {
+                                // No profile photo - show settings gear
+                                Image(systemName: "gearshape.fill")
+                                    .font(.system(size: 24))
+                                    .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.9))
                             }
                         }
                     }
@@ -785,44 +767,6 @@ struct HomeView: View {
     }
 
     // MARK: - Subviews
-
-    private var languageSegmentedPill: some View {
-        HStack(spacing: 2) {
-            ForEach([AppLanguage.fa, .en, .de]) { lang in
-                let isSelected = (AppLanguage(rawValue: appLanguageRaw) ?? .en) == lang
-                Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        appLanguageRaw = lang.rawValue
-                    }
-                } label: {
-                    Text(lang.shortCode.uppercased())
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(isSelected ? theme.accent.accessibleForeground : theme.textSecondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 5)
-                        .background(
-                            Capsule()
-                                .fill(isSelected ? theme.accent : Color.clear)
-                        )
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(lang.displayName)
-            }
-        }
-        .padding(3)
-        .background(
-            Capsule()
-                .fill(isDarkMode ? Color.white.opacity(0.05) : Color.black.opacity(0.04))
-                .overlay(
-                    Capsule()
-                        .stroke(theme.textSecondary.opacity(0.24), lineWidth: 1)
-                )
-        )
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.string("Language"))
-    }
 
     private var attachmentButtonsView: some View {
         HStack(spacing: 15) {
