@@ -29,7 +29,7 @@ struct OnboardingView: View {
         if currentPage == 0 {
             return Color(hex: isDarkMode ? activeMood.darkBgHex : activeMood.lightBgHex)
         }
-        return isDarkMode ? Color(hex: "191E1C") : Color(hex: "F4EEE3")
+        return isDarkMode ? Color(hex: "0B0B0B") : Color(hex: "F4EEE3")
     }
 
     private var pageAccentColor: Color {
@@ -118,7 +118,7 @@ struct OnboardingView: View {
                                         RoundedRectangle(cornerRadius: 16)
                                             .fill(.ultraThinMaterial)
                                         RoundedRectangle(cornerRadius: 16)
-                                            .fill((isDarkMode ? Color(hex: "303934") : Color(hex: "FAF8F4")).opacity(0.65))
+                                            .fill((isDarkMode ? Color(hex: "212121") : Color(hex: "FAF8F4")).opacity(0.65))
                                         RoundedRectangle(cornerRadius: 16)
                                             .fill(LinearGradient(colors: [Color.white.opacity(isDarkMode ? 0.16 : 0.45), Color.clear], startPoint: .top, endPoint: .center))
                                         RoundedRectangle(cornerRadius: 16)

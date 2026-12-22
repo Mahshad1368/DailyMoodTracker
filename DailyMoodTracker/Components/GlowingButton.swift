@@ -13,7 +13,7 @@ struct GlowingButton: View {
     var isEnabled: Bool = true
     var colors: [Color] = [Color(hex: "B29062"), Color(hex: "B29062")]
     var textColor: Color = Color(hex: "FAF8F4")
-    var disabledBackground: Color = Color(hex: "303934")
+    var disabledBackground: Color = Color(hex: "212121")
     var disabledTextColor: Color = Color(hex: "8A948D")
 
     @State private var isPressed = false

@@ -40,19 +40,19 @@ extension Color {
 
     struct DarkThemeColors {
         // Dark Mode — Soft Smoked Olive (2-3 shades lighter)
-        let bgDark = Color(hex: "232A27")           // Soft Smoked Olive
-        let bgDarker = Color(hex: "232A27")         // Soft Smoked Olive
+        let bgDark = Color(hex: "0B0B0B")           // Soft Smoked Olive
+        let bgDarker = Color(hex: "0B0B0B")         // Soft Smoked Olive
 
         // Text colors - Pearl & Silver Sage
-        let textPrimary = Color(hex: "F1EFE8")      // Pearl
+        let textPrimary = Color(hex: "F4F0E8")      // Pearl
         let textSecondary = Color(hex: "B3BCB5")    // Silver Sage
 
         // Accent colors - Soft Pistachio
-        let accent = Color(hex: "B6C7AD")           // Soft Pistachio
+        let accent = Color(hex: "E8C89A")           // Soft Pistachio
         let accentLight = Color(hex: "8FA387")      // Muted Sage
 
         // Card backgrounds - Elevated Moss
-        let cardBg = Color(hex: "2D3631")           // Elevated Moss
+        let cardBg = Color(hex: "141414")           // Elevated Moss
 
         // Create gradient
         var backgroundGradient: LinearGradient {

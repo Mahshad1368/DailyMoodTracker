@@ -39,8 +39,8 @@ struct DarkThemeCard<Content: View>: View {
     }
 
     var body: some View {
-        let surfaceColor = isDark ? Color(hex: "2D3631") : Color(hex: "FAF8F4")
-        let defaultBorder = isDark ? Color(hex: "404B45") : Color(hex: "E3D8C8")
+        let surfaceColor = isDark ? Color(hex: "141414") : Color(hex: "FAF8F4")
+        let defaultBorder = isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8")
         let borderColor = glowColor?.opacity(isDark ? 0.35 : 0.40) ?? defaultBorder
 
         content
@@ -132,10 +132,10 @@ struct DarkThemeNestedCard<Content: View>: View {
             .padding(padding)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(isDark ? Color(hex: "303934") : Color(hex: "EFE7DB"))
+                    .fill(isDark ? Color(hex: "212121") : Color(hex: "EFE7DB"))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(isDark ? Color(hex: "39423D") : Color(hex: "E3D8C8"), lineWidth: 1)
+                            .stroke(isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8"), lineWidth: 1)
                     )
             )
     }
@@ -648,7 +648,7 @@ final class MoodThemeManager: ObservableObject {
 
     func activeAccent(isDark: Bool) -> Color {
         guard let id = selectedMoodId else {
-            return isDark ? Color(hex: "B6C7AD") : Color(hex: "B29062")
+            return isDark ? Color(hex: "E8C89A") : Color(hex: "B29062")
         }
         if let sm = SpectrumMood(rawValue: id) {
             return color(for: sm)
@@ -658,13 +658,13 @@ final class MoodThemeManager: ObservableObject {
 
     func activeBackgroundColor(isDark: Bool) -> Color {
         guard let id = selectedMoodId else {
-            return isDark ? Color(hex: "232A27") : Color(hex: "F4EEE3")
+            return isDark ? Color(hex: "0B0B0B") : Color(hex: "F4EEE3")
         }
         if let sm = SpectrumMood(rawValue: id) {
             return Color(hex: isDark ? sm.darkBgHex : sm.lightBgHex)
         }
         let customColor = Color(hex: profile(forCustomEmoji: id).colorHex)
-        return (isDark ? Color(hex: "232A27") : Color(hex: "F4EEE3"))
+        return (isDark ? Color(hex: "0B0B0B") : Color(hex: "F4EEE3"))
             .blended(with: customColor, amount: isDark ? 0.14 : 0.14)
     }
 
@@ -786,7 +786,7 @@ struct AnimatedMoodObjectView: View {
                     Text(moodName)
                         .font(AppFont.font(size: 16, design: .serif))
                         .fontWeight(.medium)
-                        .foregroundColor(isDark ? Color(hex: "F1EFE8") : Color(hex: "1C1916"))
+                        .foregroundColor(isDark ? Color(hex: "F4F0E8") : Color(hex: "1C1916"))
                 } else {
                     Text(" ")
                         .font(AppFont.font(size: 16, design: .serif))
@@ -840,7 +840,7 @@ struct AnimatedMoodObjectView: View {
             )
             .overlay(
                 shape.stroke(
-                    isDark ? Color(hex: "F1EFE8").opacity(0.16) : Color(hex: "1C1916").opacity(0.08),
+                    isDark ? Color(hex: "F4F0E8").opacity(0.16) : Color(hex: "1C1916").opacity(0.08),
                     lineWidth: 1
                 )
             )
@@ -941,7 +941,7 @@ struct WeeklyMoodBubblesStrip: View {
                 RoundedRectangle(cornerRadius: 15)
                     .fill(.ultraThinMaterial)
                 RoundedRectangle(cornerRadius: 15)
-                    .fill((isDark ? Color(hex: "242B27") : Color(hex: "FAF8F4")).opacity(0.62))
+                    .fill((isDark ? Color(hex: "141414") : Color(hex: "FAF8F4")).opacity(0.62))
                 RoundedRectangle(cornerRadius: 15)
                     .fill(
                         LinearGradient(
@@ -993,7 +993,7 @@ struct MoodSpectrumCustomizerSheet: View {
         let theme: ThemeColors = isDark ? Color.darkTheme : Color.lightTheme
         NavigationStack {
             ZStack {
-                (isDark ? Color(hex: "191E1C") : Color(hex: "F4EEE3"))
+                (isDark ? Color(hex: "0B0B0B") : Color(hex: "F4EEE3"))
                     .ignoresSafeArea()
 
                 ScrollView {
@@ -1018,10 +1018,10 @@ struct MoodSpectrumCustomizerSheet: View {
                             .padding(.vertical, 10)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .fill(isDark ? Color(hex: "242B27") : Color(hex: "FAF8F4"))
+                                    .fill(isDark ? Color(hex: "141414") : Color(hex: "FAF8F4"))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 12)
-                                            .stroke(isDark ? Color(hex: "39423D") : Color(hex: "E3D8C8"), lineWidth: 1)
+                                            .stroke(isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8"), lineWidth: 1)
                                     )
                             )
                         }
@@ -1037,7 +1037,7 @@ struct MoodSpectrumCustomizerSheet: View {
                                 .padding(.vertical, 12)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(isDark ? Color(hex: "303934") : Color(hex: "EFE7DB"))
+                                        .fill(isDark ? Color(hex: "212121") : Color(hex: "EFE7DB"))
                                 )
                         }
                         .padding(.top, 8)
@@ -1087,7 +1087,7 @@ struct CustomMoodEditorView: View {
         let theme: ThemeColors = isDark ? Color.darkTheme : Color.lightTheme
         NavigationStack {
             ZStack {
-                (isDark ? Color(hex: "191E1C") : Color(hex: "F4EEE3"))
+                (isDark ? Color(hex: "0B0B0B") : Color(hex: "F4EEE3"))
                     .ignoresSafeArea()
 
                 ScrollView {
@@ -1111,10 +1111,10 @@ struct CustomMoodEditorView: View {
                                 .padding(12)
                                 .background(
                                     RoundedRectangle(cornerRadius: 12)
-                                        .fill(isDark ? Color(hex: "242B27") : Color(hex: "FAF8F4"))
+                                        .fill(isDark ? Color(hex: "141414") : Color(hex: "FAF8F4"))
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 12)
-                                                .stroke(isDark ? Color(hex: "39423D") : Color(hex: "E3D8C8"), lineWidth: 1)
+                                                .stroke(isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8"), lineWidth: 1)
                                         )
                                 )
                                 .foregroundColor(theme.textPrimary)
@@ -1145,10 +1145,10 @@ struct CustomMoodEditorView: View {
                                             .padding(.vertical, 7)
                                             .background(
                                                 Capsule()
-                                                    .fill(isCat ? Color(hex: sm.defaultHex).opacity(0.28) : (isDark ? Color(hex: "242B27") : Color(hex: "FAF8F4")))
+                                                    .fill(isCat ? Color(hex: sm.defaultHex).opacity(0.28) : (isDark ? Color(hex: "141414") : Color(hex: "FAF8F4")))
                                                     .overlay(
                                                         Capsule()
-                                                            .stroke(isCat ? Color(hex: sm.defaultHex) : (isDark ? Color(hex: "39423D") : Color(hex: "E3D8C8")), lineWidth: isCat ? 1.5 : 1)
+                                                            .stroke(isCat ? Color(hex: sm.defaultHex) : (isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8")), lineWidth: isCat ? 1.5 : 1)
                                                     )
                                             )
                                         }
@@ -1179,10 +1179,10 @@ struct CustomMoodEditorView: View {
                                         .padding(.vertical, 8)
                                         .background(
                                             RoundedRectangle(cornerRadius: 12)
-                                                .fill(isDark ? Color(hex: "242B27") : Color(hex: "FAF8F4"))
+                                                .fill(isDark ? Color(hex: "141414") : Color(hex: "FAF8F4"))
                                                 .overlay(
                                                     RoundedRectangle(cornerRadius: 12)
-                                                        .stroke(active ? Color(hex: selectedColorHex) : (isDark ? Color(hex: "39423D") : Color(hex: "E3D8C8")), lineWidth: active ? 1.5 : 1)
+                                                        .stroke(active ? Color(hex: selectedColorHex) : (isDark ? Color(hex: "2E2E2E") : Color(hex: "E3D8C8")), lineWidth: active ? 1.5 : 1)
                                                 )
                                         )
                                     }
@@ -1668,7 +1668,7 @@ struct MoodOverflowPickerSheet: View {
         let theme: ThemeColors = isDark ? Color.darkTheme : Color.lightTheme
         NavigationStack {
             ZStack {
-                (isDark ? Color(hex: "191E1C") : Color(hex: "F4EEE3"))
+                (isDark ? Color(hex: "0B0B0B") : Color(hex: "F4EEE3"))
                     .ignoresSafeArea()
 
                 ScrollView {
@@ -1694,7 +1694,7 @@ struct MoodOverflowPickerSheet: View {
                                 .padding(.vertical, 6)
                                 .background(
                                     RoundedRectangle(cornerRadius: 14)
-                                        .fill(isSelected ? item.accentColor.opacity(0.22) : (isDark ? Color(hex: "242B27") : Color(hex: "FAF8F4")))
+                                        .fill(isSelected ? item.accentColor.opacity(0.22) : (isDark ? Color(hex: "141414") : Color(hex: "FAF8F4")))
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 14)
                                                 .stroke(isSelected ? item.accentColor : Color.clear, lineWidth: 1.5)
