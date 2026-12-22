@@ -267,32 +267,9 @@ struct HomeView: View {
 
                         Spacer()
 
-                        // Smart Icons: Language + Wheel Sound + Settings gear OR Profile photo (top-right)
-                        HStack(spacing: 8) {
-                            Menu {
-                                ForEach(AppLanguage.allCases) { lang in
-                                    Button {
-                                        appLanguageRaw = lang.rawValue
-                                    } label: {
-                                        HStack {
-                                            Text(lang.shortCode)
-                                            if appLanguageRaw == lang.rawValue {
-                                                Image(systemName: "checkmark")
-                                            }
-                                        }
-                                    }
-                                }
-                            } label: {
-                                Text((AppLanguage(rawValue: appLanguageRaw) ?? .en).shortCode)
-                                    .font(AppFont.font(size: 11, weight: .bold, design: .rounded))
-                                    .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.85))
-                                    .frame(width: 30, height: 30)
-                                    .background(
-                                        Circle()
-                                            .fill(isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
-                                    )
-                            }
-                            .accessibilityLabel(L10n.string("Language"))
+                        // Smart Icons: Language Segmented Pill + Wheel Sound + Settings gear OR Profile photo (top-right)
+                        HStack(spacing: 6) {
+                            languageSegmentedPill
 
                             Button {
                                 showingWheelSoundSheet = true
@@ -808,6 +785,44 @@ struct HomeView: View {
     }
 
     // MARK: - Subviews
+
+    private var languageSegmentedPill: some View {
+        HStack(spacing: 2) {
+            ForEach([AppLanguage.fa, .en, .de]) { lang in
+                let isSelected = (AppLanguage(rawValue: appLanguageRaw) ?? .en) == lang
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        appLanguageRaw = lang.rawValue
+                    }
+                } label: {
+                    Text(lang.shortCode.uppercased())
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundColor(isSelected ? theme.accent.accessibleForeground : theme.textSecondary)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 5)
+                        .background(
+                            Capsule()
+                                .fill(isSelected ? theme.accent : Color.clear)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(lang.displayName)
+            }
+        }
+        .padding(3)
+        .background(
+            Capsule()
+                .fill(isDarkMode ? Color.white.opacity(0.05) : Color.black.opacity(0.04))
+                .overlay(
+                    Capsule()
+                        .stroke(theme.textSecondary.opacity(0.24), lineWidth: 1)
+                )
+        )
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.string("Language"))
+    }
 
     private var attachmentButtonsView: some View {
         HStack(spacing: 15) {
