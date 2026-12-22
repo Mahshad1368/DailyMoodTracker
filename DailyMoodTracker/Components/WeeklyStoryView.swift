@@ -20,6 +20,7 @@ struct WeeklyStoryView: View {
     @State private var isPressing: Bool = false
     @State private var touchDownDate: Date? = nil
     @State private var ignoreNextTapAfterHold: Bool = false
+    @State private var dismissDragOffset: CGFloat = 0
     @State private var isMemoryRevealed: Bool = false
     @State private var isPrivacyMode: Bool = false
     @State private var isPlayingAudio: Bool = false
@@ -35,8 +36,9 @@ struct WeeklyStoryView: View {
     private let timerTick: Double = 0.05
     private let progressTimer = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
 
-    private var theme: ThemeColors {
-        isDark ? Color.darkTheme : Color.lightTheme
+    // Photographs have a dark scrim. The controls outside the postcard follow the app theme.
+    private func colors(for slide: WeeklyStorySlide) -> ThemeColors {
+        slide.kind == .shareableRecap && !isDark ? Color.lightTheme : Color.darkTheme
     }
 
     private var report: WeeklyStoryReport {
@@ -62,25 +64,25 @@ struct WeeklyStoryView: View {
     }
 
     var body: some View {
+        let report = self.report
         let slides = report.slides
         let safeIndex = min(max(0, currentIndex), max(0, slides.count - 1))
         let slide = slides[safeIndex]
-        let currentSlideColor = slideColor(for: slide)
+        let theme = colors(for: slide)
+        let currentSlideColor = slide.kind == .shareableRecap ? activeAccent : slideColor(for: slide)
 
         ZStack {
-            DarkThemeBackground(isDark: isDark)
-
-            currentSlideColor
-                .opacity(isDark ? 0.18 : 0.11)
+            if slide.kind == .shareableRecap {
+                DarkThemeBackground(isDark: isDark)
+            } else {
+                WeeklyPhotograph(name: WeeklyBackdrop.name(
+                    week: report.weekIdentifier,
+                    mood: slide.accentCategory ?? report.dominantCategory,
+                    isPrivate: false
+                ))
+                .overlay(Color.black.opacity(0.24))
                 .ignoresSafeArea()
-
-            RadialGradient(
-                colors: [currentSlideColor.opacity(isDark ? 0.28 : 0.18), .clear],
-                center: .top,
-                startRadius: 20,
-                endRadius: 420
-            )
-            .ignoresSafeArea()
+            }
 
             VStack(spacing: 16) {
                 // Progress Bars + Header
@@ -133,7 +135,7 @@ struct WeeklyStoryView: View {
                 GeometryReader { canvasGeo in
                     ScrollView(showsIndicators: false) {
                         slideContent(slide, accent: currentSlideColor, totalSlides: slides.count, safeIndex: safeIndex)
-                            .frame(maxWidth: .infinity, minHeight: canvasGeo.size.height, alignment: .topLeading)
+                            .frame(maxWidth: .infinity, minHeight: canvasGeo.size.height, alignment: slide.kind == .feelingOfWeek ? .leading : .topLeading)
                             .padding(.vertical, 8)
                             .contentShape(Rectangle())
                             .gesture(
@@ -154,16 +156,28 @@ struct WeeklyStoryView: View {
                                             touchDownDate = Date()
                                             ignoreNextTapAfterHold = false
                                         }
-                                        if abs(value.translation.width) > 12 || abs(value.translation.height) > 12 {
+                                        if value.translation.height > 18 && value.translation.height > abs(value.translation.width) * 1.3 {
+                                            dismissDragOffset = max(0, value.translation.height - 12)
+                                            ignoreNextTapAfterHold = true
+                                        } else if abs(value.translation.width) > 12 || abs(value.translation.height) > 12 {
                                             isPressing = false
                                         }
                                     }
-                                    .onEnded { _ in
+                                    .onEnded { value in
                                         if let down = touchDownDate, Date().timeIntervalSince(down) >= 0.15 {
                                             ignoreNextTapAfterHold = true
                                         }
                                         touchDownDate = nil
                                         isPressing = false
+
+                                        if dismissDragOffset > 90 || value.predictedEndTranslation.height > 180 {
+                                            stopAudioPlayback()
+                                            onDismiss()
+                                        } else if dismissDragOffset > 0 {
+                                            withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                                dismissDragOffset = 0
+                                            }
+                                        }
                                     }
                             )
                     }
@@ -179,6 +193,9 @@ struct WeeklyStoryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .offset(y: dismissDragOffset)
+        .scaleEffect(max(0.90, 1.0 - (dismissDragOffset / 1600.0)))
+        .opacity(max(0.45, 1.0 - Double(dismissDragOffset / 550.0)))
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: safeIndex)
         .onReceive(progressTimer) { _ in
             if let down = touchDownDate, Date().timeIntervalSince(down) >= 0.15 {
@@ -248,18 +265,8 @@ struct WeeklyStoryView: View {
         totalSlides: Int,
         safeIndex: Int
     ) -> some View {
+        let theme = colors(for: slide)
         VStack(alignment: .leading, spacing: 14) {
-            if slide.kind == .feelingOfWeek {
-                if let emoji = slide.highlightEmoji {
-                    HStack {
-                        Spacer()
-                        MoodEmojiView(emoji: emoji, style: .clay, size: 96)
-                        Spacer()
-                    }
-                    .padding(.vertical, 14)
-                }
-            }
-
             if slide.kind == .shareableRecap {
                 Text(slide.title)
                     .font(AppFont.title3(weight: .semibold, design: .serif))
@@ -272,11 +279,11 @@ struct WeeklyStoryView: View {
                     if let subtitle = slide.subtitle {
                         Text(subtitle)
                             .font(AppFont.caption(weight: .semibold))
-                            .foregroundColor(accent)
+                            .foregroundColor(.white.opacity(0.88))
                     }
 
                     Text(slide.title)
-                        .font(AppFont.title2(weight: .semibold, design: .serif))
+                        .font(AppFont.largeTitle(weight: .medium, design: .serif))
                         .foregroundColor(theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -286,6 +293,9 @@ struct WeeklyStoryView: View {
                     .foregroundColor(theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
+                if slide.kind == .feelingOfWeek, let emoji = slide.highlightEmoji {
+                    MoodEmojiView(emoji: emoji, style: .clay, size: 38)
+                }
                 if slide.kind == .memoryFromWeek, let memory = slide.memoryEntry {
                     memoryCard(entry: memory, accent: accent, safeIndex: safeIndex, totalSlides: totalSlides)
                 }
@@ -300,6 +310,7 @@ struct WeeklyStoryView: View {
         safeIndex: Int,
         totalSlides: Int
     ) -> some View {
+        let theme = Color.darkTheme
         let noteText = WeeklyStoryEngine.personalNoteText(for: entry)
         VStack(alignment: .leading, spacing: 12) {
             if !isMemoryRevealed {
@@ -465,6 +476,7 @@ struct WeeklyStoryView: View {
 
     @ViewBuilder
     private func shareableRecapContent(accent: Color) -> some View {
+        let theme: ThemeColors = isDark ? Color.darkTheme : Color.lightTheme
         let model = WeeklyShareCardModel.from(report: report)
         VStack(spacing: 14) {
             HStack {
@@ -538,6 +550,7 @@ struct WeeklyStoryView: View {
         total: Int,
         accent: Color
     ) -> some View {
+        let theme = colors(for: slide)
         HStack(spacing: 10) {
             if slide.kind == .shareableRecap || safeIndex == total - 1 {
                 if safeIndex > 0 {
