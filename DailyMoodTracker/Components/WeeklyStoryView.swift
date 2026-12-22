@@ -18,6 +18,8 @@ struct WeeklyStoryView: View {
     @State private var currentIndex: Int = 0
     @State private var slideProgress: Double = 0
     @State private var isPressing: Bool = false
+    @State private var touchDownDate: Date? = nil
+    @State private var ignoreNextTapAfterHold: Bool = false
     @State private var isMemoryRevealed: Bool = false
     @State private var isPrivacyMode: Bool = false
     @State private var isPlayingAudio: Bool = false
@@ -137,8 +139,31 @@ struct WeeklyStoryView: View {
                             .gesture(
                                 SpatialTapGesture(coordinateSpace: .named("storyBody"))
                                     .onEnded { value in
+                                        if ignoreNextTapAfterHold {
+                                            ignoreNextTapAfterHold = false
+                                            return
+                                        }
                                         let isLeftTap = value.location.x < canvasGeo.size.width * 0.40
                                         handleSideTap(isLeading: isLeftTap, safeIndex: safeIndex, total: slides.count)
+                                    }
+                            )
+                            .simultaneousGesture(
+                                DragGesture(minimumDistance: 0, coordinateSpace: .named("storyBody"))
+                                    .onChanged { value in
+                                        if touchDownDate == nil {
+                                            touchDownDate = Date()
+                                            ignoreNextTapAfterHold = false
+                                        }
+                                        if abs(value.translation.width) > 12 || abs(value.translation.height) > 12 {
+                                            isPressing = false
+                                        }
+                                    }
+                                    .onEnded { _ in
+                                        if let down = touchDownDate, Date().timeIntervalSince(down) >= 0.15 {
+                                            ignoreNextTapAfterHold = true
+                                        }
+                                        touchDownDate = nil
+                                        isPressing = false
                                     }
                             )
                     }
@@ -156,6 +181,10 @@ struct WeeklyStoryView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: safeIndex)
         .onReceive(progressTimer) { _ in
+            if let down = touchDownDate, Date().timeIntervalSince(down) >= 0.15 {
+                isPressing = true
+                ignoreNextTapAfterHold = true
+            }
             guard !slides.isEmpty, !isTimerPaused else { return }
             let step = timerTick / slideDuration
             if slideProgress + step < 1.0 {
