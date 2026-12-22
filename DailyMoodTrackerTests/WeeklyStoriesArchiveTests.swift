@@ -132,6 +132,30 @@ final class WeeklyStoriesArchiveTests: XCTestCase {
         check(!reloadedStore.stories.contains(where: { $0.id == reportJan2026.weekIdentifier }), "Deleting all entries in a week removes its archived report")
         check(!reloadedStore.hasReflection(for: reportJan2026.weekIdentifier), "Deleting archived week removes its personal reflection so deleted data is not retained")
 
+        // 7. Backfill completed weeks without duplicating existing weekIdentifiers or shifting intervals
+        let nov2026 = makeDate(2026, 11, 10, hour: 12, calendar: calendar)
+        let eNov2026 = MoodEntry(date: nov2026, mood: .happy, spectrumMood: SpectrumMoodCategory.amazing.rawValue)
+        let countBeforeBackfill = reloadedStore.stories.count
+        reloadedStore.backfillCompletedWeeks(
+            from: [editedEntry, eDec2025, eNov2026],
+            referenceDate: dec17,
+            calendar: calendar
+        )
+        check(reloadedStore.stories.count == countBeforeBackfill + 1, "Backfill adds eligible past completed week")
+        let novComps = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: nov2026)
+        let novWeekId = "\(novComps.yearForWeekOfYear ?? 2026)-W\(novComps.weekOfYear ?? 1)"
+        check(reloadedStore.stories.contains(where: { $0.id == novWeekId }), "Backfilled story uses stable weekIdentifier")
+
+        // Running backfill again does not duplicate
+        reloadedStore.backfillCompletedWeeks(
+            from: [editedEntry, eDec2025, eNov2026],
+            referenceDate: dec17,
+            calendar: calendar
+        )
+        check(reloadedStore.stories.filter({ $0.id == novWeekId }).count == 1, "Backfill never duplicates existing weekIdentifier")
+        let postBackfillDec = reloadedStore.stories.first(where: { $0.id == decReport.weekIdentifier })!
+        check(postBackfillDec.intervalStart == originalIntervalStart && postBackfillDec.intervalEnd == originalIntervalEnd, "Backfill does not alter existing intervals")
+
         print("SUMMARY: \(passed) passed, \(failed) failed")
         XCTAssertEqual(failed, 0)
     }

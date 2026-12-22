@@ -79,6 +79,10 @@ struct HomeView: View {
     @State private var pulseWeeklyBanner = false
     @State private var dismissedWeeklyBannerInDebug = false
     @AppStorage("lastWatchedWeeklyStoryWeek") private var lastWatchedWeeklyStoryWeek: String = ""
+    @AppStorage(OnThisDayEngine.enabledKey) private var onThisDayEnabled: Bool = true
+    @AppStorage(OnThisDayEngine.dismissedDateKey) private var onThisDayDismissedDate: String = ""
+    @State private var showingOnThisDay = false
+    @State private var onThisDayRefreshToken = 0
     @State private var debugStreakOverride: Int? = nil
 
     // Computed property for today's entries
@@ -333,77 +337,25 @@ struct HomeView: View {
 
                 VStack(spacing: isCompact ? 4 : 6) {
 
-                        // Weekly Mood Story Banner (thicker, pulsing, cycling through user's mood colors)
-                        if shouldShowWeeklyBanner {
-                            let bannerColors = weeklyBannerColors
-                            Button(action: {
-                                markWeeklyStoryWatched()
-                                showingWeeklyStory = true
-                            }) {
-                                HStack(spacing: 10) {
-                                    Text("✨")
-                                        .font(.system(size: 18))
-                                    Text(L10n.string("Your Weekly Story"))
-                                        .font(AppFont.font(size: 15, weight: .semibold, design: .serif))
-                                        .foregroundColor(theme.textPrimary)
-                                    Spacer()
-                                    Text(L10n.string("Watch"))
-                                        .font(AppFont.font(size: 12, weight: .semibold))
-                                        .foregroundColor((bannerColors.first ?? theme.accent).accessibleForeground)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 5)
-                                        .background(
-                                            ZStack {
-                                                Capsule().fill(bannerColors.first ?? theme.accent)
-                                                Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.28), Color.clear], startPoint: .top, endPoint: .center))
-                                            }
-                                        )
-
-                                    Button(action: {
-                                        dismissedWeeklyBannerInDebug = true
-                                        markWeeklyStoryWatched()
-                                    }) {
-                                        Image(systemName: "xmark")
-                                            .font(.caption2.bold())
-                                            .foregroundColor(theme.textSecondary)
-                                            .padding(4)
-                                    }
-                                }
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
-                                .background(
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 15)
-                                            .fill(isDarkMode ? Color(hex: "2D3631") : Color(hex: "FFFDF9"))
-                                        RoundedRectangle(cornerRadius: 15)
-                                            .fill(
-                                                LinearGradient(
-                                                    colors: bannerColors.map { $0.opacity(isDarkMode ? 0.14 : 0.12) },
-                                                    startPoint: pulseWeeklyBanner ? .topLeading : .bottomTrailing,
-                                                    endPoint: pulseWeeklyBanner ? .bottomTrailing : .topLeading
-                                                )
-                                            )
-                                        RoundedRectangle(cornerRadius: 15)
-                                            .stroke(
-                                                LinearGradient(
-                                                    colors: bannerColors.map { $0.opacity(0.75) },
-                                                    startPoint: pulseWeeklyBanner ? .leading : .trailing,
-                                                    endPoint: pulseWeeklyBanner ? .trailing : .leading
-                                                ),
-                                                lineWidth: 1.8
-                                            )
-                                    }
-                                )
-                                .scaleEffect(pulseWeeklyBanner ? 1.022 : 0.992)
+                        // Top Story / On This Day Banner Area (compact, never shrinks wheelMaxH)
+                        if shouldShowWeeklyBanner && shouldShowOnThisDayPill {
+                            HStack(spacing: 8) {
+                                weeklyStoryBannerView(compact: true)
+                                onThisDayPillView
                             }
                             .padding(.horizontal, 20)
-                        .layoutPriority(-1)
+                            .layoutPriority(-1)
                             .padding(.top, 2)
-                            .onAppear {
-                                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
-                                    pulseWeeklyBanner = true
-                                }
-                            }
+                        } else if shouldShowWeeklyBanner {
+                            weeklyStoryBannerView(compact: false)
+                                .padding(.horizontal, 20)
+                                .layoutPriority(-1)
+                                .padding(.top, 2)
+                        } else if shouldShowOnThisDayPill {
+                            onThisDayPillView
+                                .padding(.horizontal, 20)
+                                .layoutPriority(-1)
+                                .padding(.top, 2)
                         }
 
                         Spacer(minLength: 4)
@@ -641,6 +593,23 @@ struct HomeView: View {
                         }
                     }
                 )
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showingOnThisDay) {
+                OnThisDayView(
+                    memories: onThisDayMemories,
+                    isDark: isDarkMode,
+                    onDismissForToday: {
+                        OnThisDayEngine.dismissForToday()
+                        onThisDayRefreshToken += 1
+                    },
+                    onHideMemory: { id in
+                        OnThisDayEngine.hideMemory(id: id)
+                        onThisDayRefreshToken += 1
+                    }
+                )
+                .environmentObject(dataManager)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
@@ -990,6 +959,117 @@ struct HomeView: View {
 
     private func markWeeklyStoryWatched() {
         lastWatchedWeeklyStoryWeek = currentWeekIdentifier
+    }
+
+    private var onThisDayMemories: [OnThisDayMemory] {
+        _ = onThisDayRefreshToken
+        guard onThisDayEnabled else { return [] }
+        guard onThisDayDismissedDate != OnThisDayEngine.dayStamp(for: Date()) else { return [] }
+        return OnThisDayEngine.memories(from: dataManager.entries)
+    }
+
+    private var shouldShowOnThisDayPill: Bool {
+        !onThisDayMemories.isEmpty
+    }
+
+    @ViewBuilder
+    private func weeklyStoryBannerView(compact: Bool) -> some View {
+        let bannerColors = weeklyBannerColors
+        Button(action: {
+            markWeeklyStoryWatched()
+            showingWeeklyStory = true
+        }) {
+            HStack(spacing: compact ? 6 : 10) {
+                Text("✨")
+                    .font(.system(size: compact ? 15 : 18))
+                Text(L10n.string("Your Weekly Story"))
+                    .font(AppFont.font(size: compact ? 13 : 15, weight: .semibold, design: .serif))
+                    .foregroundColor(theme.textPrimary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if !compact {
+                    Text(L10n.string("Watch"))
+                        .font(AppFont.font(size: 12, weight: .semibold))
+                        .foregroundColor((bannerColors.first ?? theme.accent).accessibleForeground)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(
+                            ZStack {
+                                Capsule().fill(bannerColors.first ?? theme.accent)
+                                Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.28), Color.clear], startPoint: .top, endPoint: .center))
+                            }
+                        )
+                }
+
+                Button(action: {
+                    dismissedWeeklyBannerInDebug = true
+                    markWeeklyStoryWatched()
+                }) {
+                    Image(systemName: "xmark")
+                        .font(.caption2.bold())
+                        .foregroundColor(theme.textSecondary)
+                        .padding(4)
+                }
+            }
+            .padding(.horizontal, compact ? 10 : 14)
+            .padding(.vertical, compact ? 8 : 10)
+            .background(
+                ZStack {
+                    RoundedRectangle(cornerRadius: 15)
+                        .fill(isDarkMode ? Color(hex: "2D3631") : Color(hex: "FFFDF9"))
+                    RoundedRectangle(cornerRadius: 15)
+                        .fill(
+                            LinearGradient(
+                                colors: bannerColors.map { $0.opacity(isDarkMode ? 0.14 : 0.12) },
+                                startPoint: pulseWeeklyBanner ? .topLeading : .bottomTrailing,
+                                endPoint: pulseWeeklyBanner ? .bottomTrailing : .topLeading
+                            )
+                        )
+                    RoundedRectangle(cornerRadius: 15)
+                        .stroke(
+                            LinearGradient(
+                                colors: bannerColors.map { $0.opacity(0.75) },
+                                startPoint: pulseWeeklyBanner ? .leading : .trailing,
+                                endPoint: pulseWeeklyBanner ? .trailing : .leading
+                            ),
+                            lineWidth: 1.8
+                        )
+                }
+            )
+            .scaleEffect(pulseWeeklyBanner ? 1.022 : 0.992)
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
+                pulseWeeklyBanner = true
+            }
+        }
+    }
+
+    private var onThisDayPillView: some View {
+        Button {
+            showingOnThisDay = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(theme.accent)
+                Text(L10n.string("On This Day"))
+                    .font(AppFont.font(size: 12, weight: .semibold, design: .serif))
+                    .foregroundColor(theme.textPrimary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                Capsule()
+                    .fill(isDarkMode ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(theme.accent.opacity(0.35), lineWidth: 1)
+                    )
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private var effectiveStreak: Int {

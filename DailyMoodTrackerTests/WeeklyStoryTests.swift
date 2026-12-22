@@ -2,7 +2,7 @@
 //  WeeklyStoryTests.swift
 //  DailyMoodTrackerTests
 //
-//  Unit tests for Personalized Weekly Story & Shareable Recap Card
+//  Unit tests for 3-Slide Weekly Story & Collectible Shareable Recap Cards
 //
 
 import Foundation
@@ -83,22 +83,21 @@ final class WeeklyStoryTests: XCTestCase {
         calendar.locale = Locale(identifier: "en_US_POSIX")
         let refDate = makeDate(2026, 12, 17, hour: 18, calendar: calendar)
 
-        // 1. Empty week -> personalOpening + personalReflection (no shareableRecap, no data slides)
+        // 1. Empty week -> 1 slide (feelingOfWeek)
         let emptyReport = WeeklyStoryEngine.build(allEntries: [], userName: "Mahshad", referenceDate: refDate, calendar: calendar)
-        check(emptyReport.slides.map(\.kind) == [.personalOpening, .personalReflection], "Empty week keeps personalOpening + personalReflection only")
+        check(emptyReport.slides.map(\.kind) == [.feelingOfWeek], "Empty week shows only feelingOfWeek opening slide")
         check(emptyReport.slides[0].title.contains("Mahshad"), "Opening slide personalizes with userName")
-        check(!emptyReport.slides[0].title.contains("Your week in review"), "No generic 'Your week in review' heading")
+        check(emptyReport.slides[0].distribution.isEmpty, "Slide 1 never includes charts or percentage tables")
 
         // Default "User" name is ignored
         let defaultUserReport = WeeklyStoryEngine.build(allEntries: [], userName: "User", referenceDate: refDate, calendar: calendar)
         check(!defaultUserReport.slides[0].title.contains("User"), "Default 'User' placeholder is not shown in greeting")
 
-        // 2. Single-entry & single-day sparse datasets (honest copy, 4 slides)
+        // 2. Single-entry & no-memory week -> 2 slides (feelingOfWeek + shareableRecap)
         let singleEntry = [makeEntry(date: makeDate(2026, 12, 17, hour: 10, calendar: calendar), spectrum: .calm)]
         let singleReport = WeeklyStoryEngine.build(allEntries: singleEntry, referenceDate: refDate, calendar: calendar)
-        check(singleReport.slides.map(\.kind) == [.personalOpening, .feelingOfWeek, .personalReflection, .shareableRecap], "Single-entry week has 4 core slides")
-        check(!singleReport.slides.contains(where: { $0.kind == .whatChanged }), "Single-entry week hides whatChanged")
-        check(!singleReport.slides.contains(where: { $0.kind == .somethingInteresting }), "Single-entry week hides somethingInteresting")
+        check(singleReport.slides.map(\.kind) == [.feelingOfWeek, .shareableRecap], "Week without memory has 2 slides")
+        check(singleReport.slides.last?.title == "Your week in one frame", "Final slide uses 'Your week in one frame'")
 
         let singleDayEntries = [
             makeEntry(date: makeDate(2026, 12, 17, hour: 9, calendar: calendar), spectrum: .happy),
@@ -107,7 +106,7 @@ final class WeeklyStoryTests: XCTestCase {
         ]
         let singleDayReport = WeeklyStoryEngine.build(allEntries: singleDayEntries, referenceDate: refDate, calendar: calendar)
         check(singleDayReport.distinctDaysCount == 1, "Single-day dataset reports 1 distinct day")
-        check(!singleDayReport.slides.contains(where: { $0.kind == .somethingInteresting }), "Single-day dataset does not fabricate multi-day patterns")
+        check(singleDayReport.slides.count == 2, "Single-day dataset without memory has 2 slides")
 
         // 3. Normal week + custom emoji preservation
         let normalEntries = [
@@ -131,8 +130,8 @@ final class WeeklyStoryTests: XCTestCase {
         let v1Report = WeeklyStoryEngine.build(allEntries: v1Entries, referenceDate: refDate, calendar: calendar)
         check(v1Report.dominantCategory == .tired, "V1 .sleepy resolves to .tired")
 
-        // 5. All 8 moods -> deterministic theme & contextual reflection question
-        var themeQuestions = Set<String>()
+        // 5. All 8 moods -> deterministic theme & distinct Share Card headline vs Slide 1
+        var shareHeadlines = Set<String>()
         for cat in SpectrumMoodCategory.allCases {
             let entries = [
                 makeEntry(date: makeDate(2026, 12, 15, hour: 10, calendar: calendar), spectrum: cat),
@@ -140,14 +139,11 @@ final class WeeklyStoryTests: XCTestCase {
                 makeEntry(date: makeDate(2026, 12, 17, hour: 10, calendar: calendar), spectrum: cat)
             ]
             let r1 = WeeklyStoryEngine.build(allEntries: entries, referenceDate: refDate, calendar: calendar)
-            let r2 = WeeklyStoryEngine.build(allEntries: entries, referenceDate: makeDate(2026, 12, 17, hour: 18, calendar: calendar), calendar: calendar)
             check(r1.theme == WeeklyStoryTheme(category: cat), "Theme matches dominant category \(cat.rawValue)")
-            let q1 = r1.slides.first(where: { $0.kind == .personalReflection })?.reflectionPrompt ?? ""
-            let q2 = r2.slides.first(where: { $0.kind == .personalReflection })?.reflectionPrompt ?? ""
-            check(!q1.isEmpty && q1 == q2, "Reflection prompt for \(cat.rawValue) is deterministic")
-            themeQuestions.insert(q1)
+            check(r1.shareHeadline != r1.slides[0].title, "Share card copy for \(cat.rawValue) is distinct from Slide 1")
+            shareHeadlines.insert(r1.shareHeadline)
         }
-        check(themeQuestions.count == 8, "All 8 mood themes have distinct contextual reflection prompts")
+        check(shareHeadlines.count == 8, "All 8 mood themes have distinct first-person Share Card headlines")
 
         // 6. Ties & mixed emotional variety
         let tiedEntries = [
@@ -156,8 +152,9 @@ final class WeeklyStoryTests: XCTestCase {
         ]
         let tiedReport = WeeklyStoryEngine.build(allEntries: tiedEntries, referenceDate: refDate, calendar: calendar)
         check(tiedReport.theme == .mixed, "Exact tie resolves to .mixed theme")
+        check(tiedReport.shareHeadline == "A week of many feelings.", "Mixed theme uses 'A week of many feelings.'")
 
-        // 7. High-frequency week with >= 8 previous entries across >= 3 days + connections + memory -> all 7 slides
+        // 7. High-frequency week with memory -> maximum 3 slides
         var highFreqEntries: [MoodEntry] = []
         for i in 0..<10 {
             highFreqEntries.append(
@@ -170,25 +167,8 @@ final class WeeklyStoryTests: XCTestCase {
                 )
             )
         }
-        // Previous week: 8 entries across 4 days, 1 Happy + 7 Tired (>= 8 entries, >= 3 days)
-        for i in 0..<8 {
-            highFreqEntries.append(
-                makeEntry(
-                    date: makeDate(2026, 12, 6 + (i % 4), hour: 12, calendar: calendar),
-                    spectrum: i < 1 ? .happy : .tired
-                )
-            )
-        }
         let highReport = WeeklyStoryEngine.build(allEntries: highFreqEntries, referenceDate: refDate, calendar: calendar)
-        check(highReport.slides.count == 7, "High-frequency week with memory, connections & periodChange generates all 7 slides")
-        check(highReport.slides.contains(where: { $0.kind == .whatChanged }), "Includes whatChanged slide when previousEntries >= 8 across >= 3 days")
-        check(highReport.slides.contains(where: { $0.kind == .somethingInteresting }), "Includes somethingInteresting slide")
-        check(highReport.slides.contains(where: { $0.kind == .memoryFromWeek }), "Includes memoryFromWeek slide")
-
-        // Insufficient previousEntries (7 entries) -> hides whatChanged
-        let insufficientPrev = highFreqEntries.dropLast()
-        let insuffReport = WeeklyStoryEngine.build(allEntries: Array(insufficientPrev), referenceDate: refDate, calendar: calendar)
-        check(!insuffReport.slides.contains(where: { $0.kind == .whatChanged }), "Hides whatChanged when previousEntries < 8")
+        check(highReport.slides.map(\.kind) == [.feelingOfWeek, .memoryFromWeek, .shareableRecap], "High-frequency week with memory has max 3 slides")
 
         // 8. Memory selection ranking: photo+note > photo > audio > longest note (excluding Watch auto-note)
         let watchOnly = makeEntry(date: makeDate(2026, 12, 17, hour: 15, calendar: calendar), spectrum: .calm, note: "Logged from Apple Watch")
@@ -207,11 +187,13 @@ final class WeeklyStoryTests: XCTestCase {
         let photoAndNote = makeEntry(date: makeDate(2026, 12, 12, hour: 10, calendar: calendar), spectrum: .calm, note: "Sunset", photoFileName: "sunset.jpg")
         check(WeeklyStoryEngine.selectMemoryEntry(from: [photoOnly, photoAndNote])?.id == photoAndNote.id, "Photo+note outranks photo-only")
 
-        // 9. Backend summary validation
-        let matchingServer = WeeklyStoryResponse(headline: "Your Weekly Story", summary: "10 check-ins logged.", topMood: "happy", entryCount: 10)
-        check(WeeklyStoryEngine.validateBackendSummary(matchingServer, against: highReport) != nil, "Valid matching server summary is accepted")
-        let staleServer = WeeklyStoryResponse(headline: "Your Weekly Story", summary: "4 check-ins logged.", topMood: "happy", entryCount: 4)
-        check(WeeklyStoryEngine.validateBackendSummary(staleServer, against: highReport) == nil, "Inconsistent server entryCount is rejected")
+        // 9. Share Card Families (3 families, deterministic by weekIdentifier)
+        check(WeeklyShareCardFamily.allCases.count == 3, "Three collectible Share Card families exist")
+        let famA = WeeklyShareCardFamily.deterministic(for: "2026-W51")
+        let famB = WeeklyShareCardFamily.deterministic(for: "2026-W51")
+        check(famA == famB, "Share Card family selection is deterministic for same weekIdentifier")
+        let observedFamilies = Set((1...20).map { WeeklyShareCardFamily.deterministic(for: "2026-W\($0)") })
+        check(observedFamilies.count == 3, "All 3 Share Card families are reachable across weeks")
 
         // 10. Share Card Privacy Mode & exact 1080x1920 Export + EN/FA PNG rendering
         let sevenDayEntries = (0..<7).map { offset in
@@ -225,7 +207,7 @@ final class WeeklyStoryTests: XCTestCase {
             let pxH = Int(enImage.size.height * enImage.scale)
             check(pxW == 1080 && pxH == 1920, "EN Share Card exports at exact 1080x1920 px (got \(pxW)x\(pxH))")
             if let data = enImage.pngData() {
-                try? data.write(to: URL(fileURLWithPath: "/tmp/share_card_en.png"))
+                try? data.write(to: URL(fileURLWithPath: "/tmp/share_card_v2_en.png"))
             }
         } else {
             check(false, "EN Share Card rendered")
@@ -234,18 +216,19 @@ final class WeeklyStoryTests: XCTestCase {
         // Language switching (DE + FA)
         UserDefaults.standard.set("de", forKey: AppLanguage.storageKey)
         let deReport = WeeklyStoryEngine.build(allEntries: sevenDayEntries, userName: "Mahshad", referenceDate: refDate, calendar: calendar)
-        check(deReport.slides[0].title.contains("Woche"), "DE localization applies to opening slide")
+        check(deReport.slides.last?.title == "Deine Woche in einem Bild", "DE localization applies to final slide")
 
         UserDefaults.standard.set("fa", forKey: AppLanguage.storageKey)
         let faReport = WeeklyStoryEngine.build(allEntries: sevenDayEntries, userName: "مهشاد", referenceDate: refDate, calendar: calendar)
-        check(faReport.slides[0].title.contains("هفته‌ات"), "FA localization applies to opening slide")
+        check(faReport.slides[0].title.contains("مهشاد"), "FA localization applies to opening slide")
+        check(faReport.slides.last?.title == "هفته‌ات در یک قاب", "FA localization applies to final slide")
         let faShareModel = WeeklyShareCardModel.from(report: faReport)
         if let faImage = WeeklyShareCardRenderer.renderImage(model: faShareModel, isPrivacyMode: false, isDark: true) {
             let pxW = Int(faImage.size.width * faImage.scale)
             let pxH = Int(faImage.size.height * faImage.scale)
             check(pxW == 1080 && pxH == 1920, "FA Share Card exports at exact 1080x1920 px (got \(pxW)x\(pxH))")
             if let data = faImage.pngData() {
-                try? data.write(to: URL(fileURLWithPath: "/tmp/share_card_fa.png"))
+                try? data.write(to: URL(fileURLWithPath: "/tmp/share_card_v2_fa.png"))
             }
         } else {
             check(false, "FA Share Card rendered")

@@ -229,6 +229,70 @@ final class WeeklyStoryArchiveStore: ObservableObject {
         }
     }
 
+    /// Backfills eligible past completed weeks (with `entryCount > 0`) into the gallery
+    /// without duplicating existing `weekIdentifier`s or shifting existing intervals.
+    func backfillCompletedWeeks(
+        from allEntries: [MoodEntry],
+        referenceDate now: Date = Date(),
+        calendar: Calendar = .current
+    ) {
+        let currentComps = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
+        let currentWeekId = "\(currentComps.yearForWeekOfYear ?? 2026)-W\(currentComps.weekOfYear ?? 1)"
+
+        var existingIDs = Set(stories.map(\.id))
+        var weekAnchorById: [String: Date] = [:]
+
+        for entry in allEntries where entry.date <= now {
+            let comps = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: entry.date)
+            let weekId = "\(comps.yearForWeekOfYear ?? 2026)-W\(comps.weekOfYear ?? 1)"
+            guard weekId != currentWeekId, !existingIDs.contains(weekId) else { continue }
+            guard weekAnchorById[weekId] == nil else { continue }
+
+            if let interval = calendar.dateInterval(of: .weekOfYear, for: entry.date) {
+                let endOfWeek = interval.end.addingTimeInterval(-1)
+                if endOfWeek < now {
+                    weekAnchorById[weekId] = endOfWeek
+                }
+            }
+        }
+
+        guard !weekAnchorById.isEmpty else { return }
+
+        var didAdd = false
+        for (_, anchorDate) in weekAnchorById {
+            let report = WeeklyStoryEngine.build(
+                allEntries: allEntries,
+                userName: "",
+                referenceDate: anchorDate,
+                calendar: calendar
+            )
+            guard report.entryCount > 0, !existingIDs.contains(report.weekIdentifier) else { continue }
+
+            let archived = ArchivedWeeklyStory(
+                id: report.weekIdentifier,
+                intervalStart: report.intervalStart,
+                intervalEnd: report.intervalEnd,
+                formattedInterval: report.formattedInterval,
+                entryCount: report.entryCount,
+                distinctDaysCount: report.distinctDaysCount,
+                distinctEmotionsCount: report.distinctEmotionsCount,
+                dominantCategoryRaw: report.dominantCategory?.rawValue,
+                dominantEmoji: report.dominantDisplayEmoji ?? report.dominantCategory?.emoji,
+                summarySubtitle: report.summarySubtitle,
+                shareHeadline: report.shareHeadline,
+                calculationVersion: ArchivedWeeklyStory.currentCalculationVersion,
+                generatedAt: now
+            )
+            stories.append(archived)
+            existingIDs.insert(report.weekIdentifier)
+            didAdd = true
+        }
+
+        if didAdd {
+            sortAndPersist()
+        }
+    }
+
     func groupedStories(calendar: Calendar = .current) -> [WeeklyStoryArchiveGroup] {
         let sorted = stories.sorted { $0.intervalStart > $1.intervalStart }
         var groupOrder: [String] = []
@@ -254,10 +318,22 @@ final class WeeklyStoryArchiveStore: ObservableObject {
     }
 
     func hasReflection(for weekIdentifier: String) -> Bool {
-        guard let text = defaults.string(forKey: reflectionKey(for: weekIdentifier)) else {
-            return false
+        !reflectionText(for: weekIdentifier).isEmpty
+    }
+
+    func reflectionText(for weekIdentifier: String) -> String {
+        (defaults.string(forKey: reflectionKey(for: weekIdentifier)) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func saveReflection(_ text: String, for weekIdentifier: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            defaults.removeObject(forKey: reflectionKey(for: weekIdentifier))
+        } else {
+            defaults.set(trimmed, forKey: reflectionKey(for: weekIdentifier))
         }
-        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        objectWillChange.send()
     }
 
     private func reflectionKey(for weekIdentifier: String) -> String {

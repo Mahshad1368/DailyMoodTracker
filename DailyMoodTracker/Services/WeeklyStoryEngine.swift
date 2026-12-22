@@ -146,97 +146,31 @@ enum WeeklyStoryEngine {
 
         var slides: [WeeklyStorySlide] = []
 
-        // 1. Personal Opening (always shown)
-        let openingSlide = makePersonalOpeningSlide(
+        // 1. Feeling of the Week (Personalized emotional opening — always shown, no charts/tables)
+        let feelingSlide = makeFeelingOpeningSlide(
             userName: trimmedName,
             interval: interval,
+            overview: overview,
             entryCount: current.count,
             distinctDays: dataset.daysLogged,
-            dominant: dominant,
+            distinctEmotions: distinctEmotions,
+            isMixedOrTied: isMixedOrTied,
             dominantEmoji: dominantDisplayEmoji
         )
-        slides.append(openingSlide)
+        slides.append(feelingSlide)
 
-        // 2. Feeling of the Week (only when entryCount > 0)
-        var feelingHeadline = L10n.string("A quiet week")
-        if !current.isEmpty && !overview.categories.isEmpty {
-            let feelingSlide = makeFeelingOfWeekSlide(
-                overview: overview,
-                entryCount: current.count,
-                distinctDays: dataset.daysLogged,
-                distinctEmotions: distinctEmotions,
-                isMixedOrTied: isMixedOrTied,
-                dominantEmoji: dominantDisplayEmoji
-            )
-            feelingHeadline = feelingSlide.title
-            slides.append(feelingSlide)
-        }
-
-        // 3. Something Interesting (optional, well-supported, never duplicates Slide 2)
-        if current.count >= 3 {
-            if let interestingSlide = makeSomethingInterestingSlide(
-                dataset: dataset,
-                isMixedOrTiedInSlide2: isMixedOrTied,
-                dominantCategory: dominant
-            ) {
-                slides.append(interestingSlide)
-            }
-        }
-
-        // 4. Memory from the Week (optional, deterministic photo > audio > longest personal note)
+        // 2. Memory from the Week (optional, deterministic photo+note > photo > audio > longest personal note)
         if let memoryEntry = selectMemoryEntry(from: current) {
             slides.append(makeMemorySlide(entry: memoryEntry))
         }
 
-        // 5. What Changed (optional, strict multi-day sufficiency, no raw percentage-point clutter)
-        let periodPatterns = dataset.patterns(
-            excludedTags: [],
-            thresholds: MoodPatternThresholds(
-                minimumTimeSlotEntries: 4,
-                minimumTimeSlotDistinctDays: 2,
-                minimumTimeSlotProportionDiff: 15,
-                minimumWeekdayEntries: 4,
-                minimumRepeatedWeekdays: 2,
-                minimumOtherWeekdaysEntries: 4,
-                minimumWeekdayProportionDiff: 15,
-                minimumPeriodChangeEntries: 5,
-                minimumPeriodChangeDistinctDays: 3,
-                minimumPeriodChangePercentPointDiff: 12,
-                minimumVarietyEntries: 5,
-                minimumVarietyDistinctDays: 3,
-                minimumActivityPatternEntries: 3,
-                minimumActivityPatternDistinctDays: 2,
-                maxObservations: 5
-            )
-        )
-        if let periodChange = periodPatterns.first(where: { $0.type == .periodChange }) {
-            slides.append(
-                WeeklyStorySlide(
-                    id: "slide-changed",
-                    kind: .whatChanged,
-                    title: periodChange.headline,
-                    subtitle: L10n.string("What shifted this week"),
-                    body: periodChange.previewSummary,
-                    highlightEmoji: periodChange.iconEmoji,
-                    metrics: [],
-                    distribution: [],
-                    reflectionPrompt: nil,
-                    memoryEntry: nil,
-                    accentCategory: periodChange.accentCategory
-                )
-            )
-        }
-
-        // 6. Personal Reflection (always shown, contextual to emotional theme)
-        slides.append(makeReflectionSlide(theme: storyTheme, dominant: dominant))
-
-        // 7. Shareable Recap (final slide when entryCount > 0)
+        // 3. Shareable Recap (final slide when entryCount > 0)
         if !current.isEmpty {
             slides.append(
                 WeeklyStorySlide(
                     id: "slide-share-recap",
                     kind: .shareableRecap,
-                    title: L10n.string("Your weekly keepsake"),
+                    title: L10n.string("Your week in one frame"),
                     subtitle: interval,
                     body: L10n.string("Save or share a quiet snapshot of your week."),
                     highlightEmoji: dominantDisplayEmoji ?? "🌿",
@@ -256,6 +190,7 @@ enum WeeklyStoryEngine {
             formattedInterval: interval
         )
         let topMoodNames = overview.categories.prefix(3).map(\.category.displayName)
+        let cardHeadline = shareCardHeadline(for: storyTheme)
 
         return WeeklyStoryReport(
             weekIdentifier: weekId,
@@ -272,7 +207,7 @@ enum WeeklyStoryEngine {
             dominantDisplayEmoji: dominantDisplayEmoji,
             supportingEmojis: supportingEmojis,
             theme: storyTheme,
-            shareHeadline: feelingHeadline,
+            shareHeadline: cardHeadline,
             topMoodNames: topMoodNames,
             slides: slides,
             summaryHeadline: summaryHeadline,
@@ -282,57 +217,9 @@ enum WeeklyStoryEngine {
 
     // MARK: - Slide Builders
 
-    private static func makePersonalOpeningSlide(
+    private static func makeFeelingOpeningSlide(
         userName: String?,
         interval: String,
-        entryCount: Int,
-        distinctDays: Int,
-        dominant: SpectrumMoodCategory?,
-        dominantEmoji: String?
-    ) -> WeeklyStorySlide {
-        let title: String
-        let body: String
-
-        if entryCount == 0 {
-            if let name = userName {
-                title = L10n.format("A quiet pause, %@", name)
-            } else {
-                title = L10n.string("A quiet pause")
-            }
-            body = L10n.string("No check-ins were logged this week. Whenever you're ready, a single tap is enough to begin.")
-        } else {
-            if let name = userName {
-                title = L10n.format("Hey %@, here's your week", name)
-            } else {
-                title = L10n.string("Here's how your week felt")
-            }
-
-            let countText = entryCount == 1
-                ? L10n.string("1 check-in")
-                : L10n.format("%lld check-ins", entryCount)
-            let daysText = distinctDays == 1
-                ? L10n.string("1 day")
-                : L10n.format("%lld days", distinctDays)
-
-            if entryCount == 1 {
-                body = L10n.format("You paused for %@ across %@. Even one honest moment counts.", countText, daysText)
-            } else {
-                body = L10n.format("You checked in %@ across %@, taking a moment to notice how you felt.", countText, daysText)
-            }
-        }
-
-        return WeeklyStorySlide(
-            id: "slide-opening",
-            kind: .personalOpening,
-            title: title,
-            subtitle: interval,
-            body: body,
-            highlightEmoji: dominantEmoji ?? "🌿",
-            accentCategory: dominant
-        )
-    }
-
-    private static func makeFeelingOfWeekSlide(
         overview: MoodOverviewSummary,
         entryCount: Int,
         distinctDays: Int,
@@ -340,167 +227,152 @@ enum WeeklyStoryEngine {
         isMixedOrTied: Bool,
         dominantEmoji: String?
     ) -> WeeklyStorySlide {
-        let top = overview.categories[0]
         let difficultCategories: Set<SpectrumMoodCategory> = [.sad, .anxious, .angry, .tired]
-
-        let title: String
+        let baseTitle: String
         let body: String
+        let top = overview.categories.first
 
-        if entryCount == 1 {
-            title = L10n.string("One moment noticed")
-            body = L10n.format("You checked in once this week and noticed %@.", top.category.displayName)
-        } else if distinctDays == 1 {
-            title = L10n.string("A single day of check-ins")
-            if distinctEmotions == 1 {
-                body = L10n.format("You logged %@ across %lld check-ins on one day.", top.category.displayName, entryCount)
+        if entryCount == 0 || top == nil {
+            if let name = userName {
+                baseTitle = L10n.format("A quiet pause, %@", name)
             } else {
-                body = L10n.format("Across %lld check-ins on one day, %@ appeared most.", entryCount, top.category.displayName)
+                baseTitle = L10n.string("A quiet pause")
             }
-        } else if isMixedOrTied {
-            title = L10n.string("A mix of feelings")
+            body = L10n.string("No check-ins were logged this week. Whenever you're ready, a single tap is enough to begin.")
+            return WeeklyStorySlide(
+                id: "slide-feeling",
+                kind: .feelingOfWeek,
+                title: baseTitle,
+                subtitle: interval,
+                body: body,
+                highlightEmoji: dominantEmoji ?? "🌿",
+                metrics: [],
+                distribution: [],
+                reflectionPrompt: nil,
+                memoryEntry: nil,
+                accentCategory: nil
+            )
+        }
+
+        let primary = top!
+        if entryCount == 1 {
+            baseTitle = L10n.string("One moment noticed")
+            body = L10n.format("You checked in once this week and noticed %@.", primary.category.displayName)
+        } else if distinctDays == 1 {
+            baseTitle = L10n.string("A single day of check-ins")
+            if distinctEmotions == 1 {
+                body = L10n.format("You logged %@ across %lld check-ins on one day.", primary.category.displayName, entryCount)
+            } else {
+                body = L10n.format("Across %lld check-ins on one day, %@ appeared most.", entryCount, primary.category.displayName)
+            }
+        } else if isMixedOrTied && overview.categories.count >= 2 {
+            baseTitle = L10n.string("A mix of feelings")
             let second = overview.categories[1]
-            if top.count == second.count || abs(top.percentage - second.percentage) <= 5 {
+            if primary.count == second.count || abs(primary.percentage - second.percentage) <= 5 {
                 body = L10n.format(
                     "%@ and %@ shared the space this week, showing up almost equally.",
-                    top.category.displayName,
+                    primary.category.displayName,
                     second.category.displayName
                 )
             } else {
                 body = L10n.format(
                     "You moved through %lld different emotions this week, with %@ and %@ appearing most often.",
                     distinctEmotions,
-                    top.category.displayName,
+                    primary.category.displayName,
                     second.category.displayName
                 )
             }
-        } else if difficultCategories.contains(top.category) {
-            switch top.category {
+        } else if difficultCategories.contains(primary.category) {
+            switch primary.category {
             case .sad:
-                title = L10n.string("A heavier week")
+                baseTitle = L10n.string("A heavier week")
                 body = L10n.string("Sadness showed up most often this week. Noticing heavy moments without judging them takes quiet strength.")
             case .anxious:
-                title = L10n.string("A lot on your mind")
+                baseTitle = L10n.string("A lot on your mind")
                 body = L10n.string("Anxiety appeared most often this week. You paused to check in with yourself even when things felt unsettled.")
             case .angry:
-                title = L10n.string("Strong feelings this week")
+                baseTitle = L10n.string("Strong feelings this week")
                 body = L10n.string("Frustration or anger came up most often this week. Giving those feelings a place to land is a meaningful step.")
             case .tired:
-                title = L10n.string("A low-energy week")
+                baseTitle = L10n.string("A low-energy week")
                 body = L10n.string("Tiredness showed up most often this week. Your check-ins reflect a week that may have asked a lot of your energy.")
             default:
-                title = L10n.string("The feeling of your week")
-                body = L10n.format("%@ appeared most often this week.", top.category.displayName)
+                baseTitle = L10n.string("The feeling of your week")
+                body = L10n.format("%@ appeared most often this week.", primary.category.displayName)
             }
         } else {
-            switch top.category {
+            switch primary.category {
             case .amazing:
-                title = L10n.string("A bright, uplifted week")
+                baseTitle = L10n.string("A bright, uplifted week")
             case .happy:
-                title = L10n.string("Warmth led your week")
+                baseTitle = L10n.string("Warmth led your week")
             case .calm:
-                title = L10n.string("A steady, calm week")
+                baseTitle = L10n.string("A steady, calm week")
             case .neutral:
-                title = L10n.string("A quiet, grounded week")
+                baseTitle = L10n.string("A quiet, grounded week")
             default:
-                title = L10n.string("The feeling of your week")
+                baseTitle = L10n.string("The feeling of your week")
             }
 
             if overview.categories.count >= 2 {
                 body = L10n.format(
                     "%@ appeared most often this week, alongside moments of %@.",
-                    top.category.displayName,
+                    primary.category.displayName,
                     overview.categories[1].category.displayName
                 )
             } else {
                 body = L10n.format(
                     "%@ was the feeling you noticed across your check-ins this week.",
-                    top.category.displayName
+                    primary.category.displayName
                 )
             }
+        }
+
+        let personalizedTitle: String
+        if let name = userName {
+            personalizedTitle = L10n.format("Hey %@ — %@", name, baseTitle)
+        } else {
+            personalizedTitle = baseTitle
         }
 
         return WeeklyStorySlide(
             id: "slide-feeling",
             kind: .feelingOfWeek,
-            title: title,
-            subtitle: L10n.string("The feeling of your week"),
+            title: personalizedTitle,
+            subtitle: interval,
             body: body,
-            highlightEmoji: dominantEmoji ?? top.category.emoji,
+            highlightEmoji: dominantEmoji ?? primary.category.emoji,
             metrics: [],
-            distribution: overview.categories,
+            distribution: [],
             reflectionPrompt: nil,
             memoryEntry: nil,
-            accentCategory: top.category
+            accentCategory: primary.category
         )
     }
 
-    private static func makeSomethingInterestingSlide(
-        dataset: AnalyticsPeriodDataset,
-        isMixedOrTiedInSlide2: Bool,
-        dominantCategory: SpectrumMoodCategory?
-    ) -> WeeklyStorySlide? {
-        let connections = dataset.moodConnections()
-        if let topConn = connections.first(where: { $0.sufficiencyTier >= .descriptiveFrequency }) {
-            let accent = topConn.primaryCategory ?? dominantCategory
-            return WeeklyStorySlide(
-                id: "slide-interesting",
-                kind: .somethingInteresting,
-                title: "\(topConn.tag.icon) \(topConn.tag.name)",
-                subtitle: L10n.string("Something interesting"),
-                body: topConn.descriptiveSummaryText,
-                highlightEmoji: topConn.primaryCategory?.emoji ?? topConn.tag.icon,
-                metrics: [
-                    MoodPatternMetricRow(
-                        label: L10n.format("%@ check-ins", topConn.tag.name),
-                        value: L10n.format("%@ across %@", topConn.entryCountText, topConn.distinctDaysText),
-                        category: topConn.primaryCategory
-                    )
-                ],
-                accentCategory: accent
-            )
+    static func shareCardHeadline(for theme: WeeklyStoryTheme) -> String {
+        switch theme {
+        case .amazing:
+            return L10n.string("I carried bright energy this week.")
+        case .happy:
+            return L10n.string("I found little moments of joy.")
+        case .calm:
+            return L10n.string("I stayed steady and at ease.")
+        case .neutral:
+            return L10n.string("I moved gently through my days.")
+        case .sad:
+            return L10n.string("I held space for heavier days.")
+        case .anxious:
+            return L10n.string("I paused to breathe through a lot.")
+        case .angry:
+            return L10n.string("I honored what felt intense.")
+        case .tired:
+            return L10n.string("I listened when I needed rest.")
+        case .mixed:
+            return L10n.string("A week of many feelings.")
+        case .empty:
+            return L10n.string("A quiet pause for myself.")
         }
-
-        let patterns = dataset.patterns(
-            excludedTags: [],
-            thresholds: MoodPatternThresholds(
-                minimumTimeSlotEntries: 3,
-                minimumTimeSlotDistinctDays: 2,
-                minimumTimeSlotProportionDiff: 15,
-                minimumWeekdayEntries: 4,
-                minimumRepeatedWeekdays: 2,
-                minimumOtherWeekdaysEntries: 4,
-                minimumWeekdayProportionDiff: 15,
-                minimumPeriodChangeEntries: 5,
-                minimumPeriodChangeDistinctDays: 3,
-                minimumPeriodChangePercentPointDiff: 12,
-                minimumVarietyEntries: 5,
-                minimumVarietyDistinctDays: 3,
-                minimumActivityPatternEntries: 3,
-                minimumActivityPatternDistinctDays: 2,
-                maxObservations: 5
-            )
-        )
-
-        let allowedTypes: [MoodPatternType] = isMixedOrTiedInSlide2
-            ? [.timeOfDay, .dayOfWeek]
-            : [.timeOfDay, .dayOfWeek, .emotionalVariety]
-
-        for type in allowedTypes {
-            if let match = patterns.first(where: { $0.type == type }) {
-                return WeeklyStorySlide(
-                    id: "slide-interesting",
-                    kind: .somethingInteresting,
-                    title: match.headline,
-                    subtitle: L10n.string("Something interesting"),
-                    body: match.previewSummary,
-                    highlightEmoji: match.iconEmoji,
-                    metrics: [],
-                    accentCategory: match.accentCategory ?? dominantCategory
-                )
-            }
-        }
-
-        return nil
     }
 
     private static func makeMemorySlide(entry: MoodEntry) -> WeeklyStorySlide {

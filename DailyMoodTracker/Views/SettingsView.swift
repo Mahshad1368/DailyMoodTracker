@@ -16,6 +16,9 @@ struct SettingsView: View {
     @AppStorage("darkModeEnabled") private var isDarkMode: Bool = true
     @State private var showingSpectrumCustomizer = false
     @AppStorage("biometricLockEnabled") private var biometricLockEnabled: Bool = false
+    @AppStorage(OnThisDayEngine.enabledKey) private var onThisDayEnabled: Bool = true
+    @State private var showingHiddenMemoriesSheet = false
+    @State private var hiddenMemoryIDs: Set<UUID> = OnThisDayEngine.hiddenMemoryIDs()
     @AppStorage(GearWheelFeedbackEngine.soundStyleKey) private var wheelSoundStyleRaw: String = WheelGearSoundStyle.bubble.rawValue
     @AppStorage(AppLanguage.storageKey) private var appLanguageRaw: String = AppLanguage.defaultCode
 
@@ -456,6 +459,53 @@ struct SettingsView: View {
                             Divider()
                                 .background((isDarkMode ? Color.white : Color.gray).opacity(0.2))
 
+                            // On This Day Toggle
+                            Toggle(isOn: $onThisDayEnabled) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(L10n.string("On This Day"))
+                                        .font(AppFont.subheadline(design: .rounded))
+                                        .foregroundColor(theme.textPrimary)
+
+                                    Text(L10n.string("Surface past memories from 1 month and 1+ years ago"))
+                                        .font(AppFont.caption(design: .rounded))
+                                        .foregroundColor(theme.textSecondary)
+                                }
+                            }
+                            .tint(theme.accent)
+
+                            Divider()
+                                .background((isDarkMode ? Color.white : Color.gray).opacity(0.2))
+
+                            // Hidden Memories Management
+                            Button {
+                                hiddenMemoryIDs = OnThisDayEngine.hiddenMemoryIDs()
+                                showingHiddenMemoriesSheet = true
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(L10n.string("Hidden Memories"))
+                                            .font(AppFont.subheadline(design: .rounded))
+                                            .foregroundColor(theme.textPrimary)
+
+                                        Text(
+                                            hiddenMemoryIDs.isEmpty
+                                                ? L10n.string("No hidden memories")
+                                                : L10n.format("%lld hidden", hiddenMemoryIDs.count)
+                                        )
+                                        .font(AppFont.caption(design: .rounded))
+                                        .foregroundColor(theme.textSecondary)
+                                    }
+
+                                    Spacer()
+
+                                    Image(systemName: "chevron.forward")
+                                        .foregroundColor(theme.textSecondary)
+                                }
+                            }
+
+                            Divider()
+                                .background((isDarkMode ? Color.white : Color.gray).opacity(0.2))
+
                             // CSV Export ShareLink
                             if let csvURL = dataManager.exportCSVURL() {
                                 ShareLink(item: csvURL) {
@@ -644,6 +694,16 @@ struct SettingsView: View {
             }
         }
         .navigationBarHidden(true)
+        .onAppear {
+            hiddenMemoryIDs = OnThisDayEngine.hiddenMemoryIDs()
+        }
+        .sheet(isPresented: $showingHiddenMemoriesSheet) {
+            HiddenMemoriesSheet(
+                entries: dataManager.entries,
+                hiddenIDs: $hiddenMemoryIDs,
+                isDark: isDarkMode
+            )
+        }
         .background(InteractivePopGestureEnabler())
         .simultaneousGesture(
             DragGesture(minimumDistance: 20, coordinateSpace: .local)

@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import Photos
 import SwiftUI
 
@@ -13,10 +14,10 @@ struct WeeklyStoryView: View {
     @AppStorage("userName") private var userName: String = ""
     @ObservedObject private var themeManager = MoodThemeManager.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var layoutDirection
 
     @State private var currentIndex: Int = 0
-    @State private var reflectionText: String = ""
+    @State private var slideProgress: Double = 0
+    @State private var isPressing: Bool = false
     @State private var isMemoryRevealed: Bool = false
     @State private var isPrivacyMode: Bool = false
     @State private var isPlayingAudio: Bool = false
@@ -27,8 +28,10 @@ struct WeeklyStoryView: View {
     @State private var alertMessage: String = ""
     @State private var showingAlert: Bool = false
     @State private var shareItem: ShareableCardImage? = nil
-    @State private var reflectionSavedFeedback: Bool = false
-    @FocusState private var isReflectionFocused: Bool
+
+    private let slideDuration: Double = 4.0
+    private let timerTick: Double = 0.05
+    private let progressTimer = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
 
     private var theme: ThemeColors {
         isDark ? Color.darkTheme : Color.lightTheme
@@ -46,24 +49,14 @@ struct WeeklyStoryView: View {
         if let cat = slide.accentCategory {
             return cat.mutedAccentColor
         }
-        if let topDist = slide.distribution.first?.category {
-            return topDist.mutedAccentColor
-        }
         if let dom = report.dominantCategory {
             return dom.mutedAccentColor
         }
         return activeAccent
     }
 
-    private var reflectionStorageKey: String {
-        "weeklyStoryReflection_\(report.weekIdentifier)"
-    }
-
-    private var isInteractiveSlide: Bool {
-        let slides = report.slides
-        let safeIndex = min(max(0, currentIndex), max(0, slides.count - 1))
-        let kind = slides[safeIndex].kind
-        return kind == .memoryFromWeek || kind == .personalReflection || kind == .shareableRecap
+    private var isTimerPaused: Bool {
+        isPressing || isPlayingAudio || isMemoryRevealed || shareItem != nil || showingAlert || isSavingImage
     }
 
     var body: some View {
@@ -92,9 +85,21 @@ struct WeeklyStoryView: View {
                 VStack(spacing: 12) {
                     HStack(spacing: 5) {
                         ForEach(0..<slides.count, id: \.self) { idx in
-                            Capsule()
-                                .fill(idx <= safeIndex ? currentSlideColor : theme.textPrimary.opacity(0.16))
-                                .frame(height: 3.5)
+                            GeometryReader { geo in
+                                let fillFraction: CGFloat = {
+                                    if idx < safeIndex { return 1.0 }
+                                    if idx == safeIndex { return CGFloat(min(1.0, max(0.0, slideProgress))) }
+                                    return 0.0
+                                }()
+                                ZStack(alignment: .leading) {
+                                    Capsule()
+                                        .fill(theme.textPrimary.opacity(0.16))
+                                    Capsule()
+                                        .fill(currentSlideColor)
+                                        .frame(width: geo.size.width * fillFraction)
+                                }
+                            }
+                            .frame(height: 3.5)
                         }
                     }
                     .environment(\.layoutDirection, .leftToRight)
@@ -110,7 +115,6 @@ struct WeeklyStoryView: View {
 
                         Button(action: {
                             stopAudioPlayback()
-                            saveReflectionIfNonEmpty()
                             onDismiss()
                         }) {
                             Image(systemName: "xmark")
@@ -123,32 +127,50 @@ struct WeeklyStoryView: View {
                     }
                 }
 
-                // Slide Body (tap left/right works on ALL slides behind interactive controls)
+                // Slide Body: ScrollView never swallows taps; edge zones & background handle left/right taps
                 ZStack {
+                    ScrollView(showsIndicators: false) {
+                        ZStack {
+                            tapZonesLayer(safeIndex: safeIndex, total: slides.count)
+
+                            slideContent(slide, accent: currentSlideColor, totalSlides: slides.count, safeIndex: safeIndex)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 8)
+                        }
+                        .frame(minHeight: 460)
+                    }
+                    .onLongPressGesture(
+                        minimumDuration: 0.15,
+                        maximumDistance: 24,
+                        pressing: { pressing in
+                            isPressing = pressing
+                        },
+                        perform: {}
+                    )
+
+                    // Thin outer left/right edge strips so screen-edge taps always register
                     HStack(spacing: 0) {
                         Color.clear
+                            .frame(width: 34)
+                            .frame(maxHeight: .infinity)
                             .contentShape(Rectangle())
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .onTapGesture {
                                 handleSideTap(isLeading: true, safeIndex: safeIndex, total: slides.count)
                             }
                             .accessibilityLabel(L10n.string("Previous slide"))
 
+                        Spacer()
+
                         Color.clear
+                            .frame(width: 34)
+                            .frame(maxHeight: .infinity)
                             .contentShape(Rectangle())
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .onTapGesture {
                                 handleSideTap(isLeading: false, safeIndex: safeIndex, total: slides.count)
                             }
                             .accessibilityLabel(L10n.string("Next slide"))
                     }
                     .environment(\.layoutDirection, .leftToRight)
-
-                    ScrollView(showsIndicators: false) {
-                        slideContent(slide, accent: currentSlideColor, totalSlides: slides.count, safeIndex: safeIndex)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 8)
-                    }
                 }
 
                 // Footer Navigation
@@ -161,8 +183,20 @@ struct WeeklyStoryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: safeIndex)
+        .onReceive(progressTimer) { _ in
+            guard !slides.isEmpty, !isTimerPaused else { return }
+            let step = timerTick / slideDuration
+            if slideProgress + step < 1.0 {
+                slideProgress += step
+            } else if safeIndex + 1 < slides.count {
+                slideProgress = 0
+                go(to: safeIndex + 1, total: slides.count)
+            } else {
+                slideProgress = 1.0
+            }
+        }
         .onAppear {
-            reflectionText = UserDefaults.standard.string(forKey: reflectionStorageKey) ?? ""
+            slideProgress = 0
             if shouldRecordInArchive {
                 WeeklyStoryArchiveStore.shared.recordIfEligible(report: report)
             }
@@ -172,7 +206,7 @@ struct WeeklyStoryView: View {
         }
         .onChange(of: currentIndex) { _ in
             stopAudioPlayback()
-            isReflectionFocused = false
+            slideProgress = 0
         }
         .sheet(item: $shareItem) { item in
             WeeklyShareActivitySheet(activityItems: [item.image])
@@ -182,6 +216,26 @@ struct WeeklyStoryView: View {
         } message: {
             Text(alertMessage)
         }
+    }
+
+    @ViewBuilder
+    private func tapZonesLayer(safeIndex: Int, total: Int) -> some View {
+        HStack(spacing: 0) {
+            Color.clear
+                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onTapGesture {
+                    handleSideTap(isLeading: true, safeIndex: safeIndex, total: total)
+                }
+
+            Color.clear
+                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onTapGesture {
+                    handleSideTap(isLeading: false, safeIndex: safeIndex, total: total)
+                }
+        }
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     // MARK: - Slide Content
@@ -194,19 +248,26 @@ struct WeeklyStoryView: View {
         safeIndex: Int
     ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            if slide.kind == .personalOpening || slide.kind == .somethingInteresting || slide.kind == .whatChanged {
+            if slide.kind == .feelingOfWeek {
                 if let emoji = slide.highlightEmoji {
                     HStack {
                         Spacer()
-                        MoodEmojiView(emoji: emoji, style: .clay, size: slide.kind == .personalOpening ? 92 : 78)
+                        MoodEmojiView(emoji: emoji, style: .clay, size: 96)
                         Spacer()
                     }
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 14)
                 }
             }
 
-            if slide.kind != .shareableRecap {
-                VStack(alignment: .leading, spacing: 5) {
+            if slide.kind == .shareableRecap {
+                Text(slide.title)
+                    .font(AppFont.title3(weight: .semibold, design: .serif))
+                    .foregroundColor(theme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+
+                shareableRecapContent(accent: accent)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
                     if let subtitle = slide.subtitle {
                         Text(subtitle)
                             .font(AppFont.caption(weight: .semibold))
@@ -223,108 +284,10 @@ struct WeeklyStoryView: View {
                     .font(AppFont.subheadline())
                     .foregroundColor(theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
 
-            if !slide.metrics.isEmpty {
-                VStack(spacing: 8) {
-                    ForEach(slide.metrics) { metric in
-                        HStack {
-                            if let cat = metric.category {
-                                Circle()
-                                    .fill(cat.mutedAccentColor)
-                                    .frame(width: 8, height: 8)
-                            }
-                            Text(metric.label)
-                                .font(AppFont.caption())
-                                .foregroundColor(theme.textSecondary)
-                            Spacer()
-                            Text(metric.value)
-                                .font(AppFont.subheadline(weight: .semibold))
-                                .foregroundColor(theme.textPrimary)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(theme.textPrimary.opacity(0.05))
-                        )
-                    }
+                if slide.kind == .memoryFromWeek, let memory = slide.memoryEntry {
+                    memoryCard(entry: memory, accent: accent, safeIndex: safeIndex, totalSlides: totalSlides)
                 }
-            }
-
-            // Feeling of the Week: compact MoodOverviewCategoryStat bars with historical mutedAccentColor
-            if slide.kind == .feelingOfWeek && !slide.distribution.isEmpty {
-                VStack(spacing: 10) {
-                    ForEach(slide.distribution.prefix(5)) { stat in
-                        let barColor = stat.category.mutedAccentColor
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                MoodEmojiView(emoji: stat.category.emoji, style: .clay, size: 22)
-                                Text(stat.category.displayName)
-                                    .font(AppFont.subheadline(weight: .medium))
-                                    .foregroundColor(theme.textPrimary)
-                                Spacer()
-                                Text("\(stat.count) (\(stat.percentage)%)")
-                                    .font(AppFont.caption(weight: .semibold))
-                                    .foregroundColor(theme.textSecondary)
-                            }
-
-                            GeometryReader { geo in
-                                ZStack(alignment: .leading) {
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(theme.textPrimary.opacity(0.08))
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(barColor)
-                                        .frame(width: max(6, geo.size.width * CGFloat(stat.percentage) / 100.0))
-                                }
-                            }
-                            .frame(height: 7)
-                        }
-                    }
-                }
-                .padding(.top, 4)
-            }
-
-            // Memory from the Week: privacy-aware reveal/hide + manual audio + graceful media fallback
-            if slide.kind == .memoryFromWeek, let memory = slide.memoryEntry {
-                memoryCard(entry: memory, accent: accent, safeIndex: safeIndex, totalSlides: totalSlides)
-            }
-
-            // Personal Reflection: contextual prompt + private TextField + Save/Skip
-            if slide.kind == .personalReflection, let prompt = slide.reflectionPrompt {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(prompt)
-                        .font(AppFont.subheadline(weight: .medium, design: .serif))
-                        .foregroundColor(theme.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    TextField(L10n.string("Write a brief note (optional)..."), text: $reflectionText, axis: .vertical)
-                        .lineLimit(3...5)
-                        .font(AppFont.subheadline())
-                        .foregroundColor(theme.textPrimary)
-                        .focused($isReflectionFocused)
-                        .padding(12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(theme.textPrimary.opacity(0.06))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .strokeBorder(theme.textPrimary.opacity(0.12), lineWidth: 1)
-                                )
-                        )
-
-                    if reflectionSavedFeedback {
-                        Label(L10n.string("Reflection saved"), systemImage: "checkmark.circle.fill")
-                            .font(AppFont.caption(weight: .medium))
-                            .foregroundColor(accent)
-                    }
-                }
-                .padding(.top, 4)
-            }
-
-            // Shareable Recap: live scaled 9:16 preview + Privacy Mode + Share + Save Image
-            if slide.kind == .shareableRecap {
-                shareableRecapContent(accent: accent)
             }
         }
     }
@@ -575,64 +538,20 @@ struct WeeklyStoryView: View {
         accent: Color
     ) -> some View {
         HStack(spacing: 10) {
-            if slide.kind == .personalReflection {
+            if slide.kind == .shareableRecap || safeIndex == total - 1 {
                 if safeIndex > 0 {
-                    Button(action: { go(to: safeIndex - 1, total: total) }) {
-                        Image(systemName: layoutDirection == .rightToLeft ? "chevron.right" : "chevron.left")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(theme.textSecondary)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(theme.textPrimary.opacity(0.08)))
-                    }
-                    .accessibilityLabel(L10n.string("Previous slide"))
+                    Text(L10n.string("Tap left to go back"))
+                        .font(AppFont.caption())
+                        .foregroundColor(theme.textSecondary.opacity(0.7))
                 }
 
                 Spacer()
 
-                // Skip NEVER deletes or overwrites an existing saved reflection
                 Button(action: {
-                    isReflectionFocused = false
-                    if safeIndex + 1 < total {
-                        go(to: safeIndex + 1, total: total)
-                    } else {
-                        onDismiss()
-                    }
-                }) {
-                    Text(L10n.string("Skip"))
-                        .font(AppFont.subheadline(weight: .medium))
-                        .foregroundColor(theme.textSecondary)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                }
-
-                Button(action: {
-                    isReflectionFocused = false
-                    saveReflectionIfNonEmpty()
-                    reflectionSavedFeedback = true
-                    if safeIndex + 1 < total {
-                        go(to: safeIndex + 1, total: total)
-                    } else {
-                        onDismiss()
-                    }
-                }) {
-                    Text(L10n.string("Save"))
-                        .font(AppFont.subheadline(weight: .semibold))
-                        .foregroundColor(accent.accessibleForeground)
-                        .padding(.horizontal, 22)
-                        .padding(.vertical, 10)
-                        .background(Capsule().fill(accent))
-                }
-            } else if slide.kind == .shareableRecap {
-                Text(L10n.string("Tap left to go back"))
-                    .font(AppFont.caption())
-                    .foregroundColor(theme.textSecondary.opacity(0.7))
-
-                Spacer()
-
-                Button(action: {
+                    stopAudioPlayback()
                     onDismiss()
                 }) {
-                    Text(L10n.string("Finish"))
+                    Text(L10n.string("Done"))
                         .font(AppFont.subheadline(weight: .semibold))
                         .foregroundColor(accent.accessibleForeground)
                         .padding(.horizontal, 24)
@@ -672,13 +591,6 @@ struct WeeklyStoryView: View {
                 currentIndex = clamped
             }
         }
-    }
-
-    /// Saves reflection only when non-empty; never deletes an existing saved reflection on Skip/Close.
-    private func saveReflectionIfNonEmpty() {
-        let trimmed = reflectionText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        UserDefaults.standard.set(trimmed, forKey: reflectionStorageKey)
     }
 
     private func toggleAudioPlayback(data: Data) {

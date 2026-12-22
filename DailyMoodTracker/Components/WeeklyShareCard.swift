@@ -2,7 +2,22 @@ import Photos
 import SwiftUI
 import UIKit
 
+enum WeeklyShareCardFamily: String, CaseIterable, Equatable {
+    case organicOrbit
+    case littleGarden
+    case floatingMoments
+
+    static func deterministic(for weekIdentifier: String) -> WeeklyShareCardFamily {
+        let trimmed = weekIdentifier.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return .organicOrbit }
+        let hash = trimmed.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) }
+        let index = abs(hash) % allCases.count
+        return allCases[index]
+    }
+}
+
 struct WeeklyShareCardModel: Equatable {
+    let weekIdentifier: String
     let formattedInterval: String
     let entryCount: Int
     let distinctDaysCount: Int
@@ -13,8 +28,37 @@ struct WeeklyShareCardModel: Equatable {
     let dominantCategory: SpectrumMoodCategory?
     let secondaryCategory: SpectrumMoodCategory?
 
+    var family: WeeklyShareCardFamily {
+        WeeklyShareCardFamily.deterministic(for: weekIdentifier)
+    }
+
+    init(
+        weekIdentifier: String = "",
+        formattedInterval: String,
+        entryCount: Int,
+        distinctDaysCount: Int,
+        primaryEmoji: String,
+        supportingEmojis: [String],
+        headline: String,
+        topMoodNames: [String],
+        dominantCategory: SpectrumMoodCategory?,
+        secondaryCategory: SpectrumMoodCategory?
+    ) {
+        self.weekIdentifier = weekIdentifier
+        self.formattedInterval = formattedInterval
+        self.entryCount = entryCount
+        self.distinctDaysCount = distinctDaysCount
+        self.primaryEmoji = primaryEmoji
+        self.supportingEmojis = supportingEmojis
+        self.headline = headline
+        self.topMoodNames = topMoodNames
+        self.dominantCategory = dominantCategory
+        self.secondaryCategory = secondaryCategory
+    }
+
     static func from(report: WeeklyStoryReport) -> WeeklyShareCardModel {
         WeeklyShareCardModel(
+            weekIdentifier: report.weekIdentifier,
             formattedInterval: report.formattedInterval,
             entryCount: report.entryCount,
             distinctDaysCount: report.distinctDaysCount,
@@ -40,6 +84,7 @@ struct WeeklyShareCardModel: Equatable {
         )
         if report.entryCount > 0 {
             return WeeklyShareCardModel(
+                weekIdentifier: archivedStory.id,
                 formattedInterval: archivedStory.localizedInterval(calendar: calendar),
                 entryCount: report.entryCount,
                 distinctDaysCount: report.distinctDaysCount,
@@ -51,13 +96,15 @@ struct WeeklyShareCardModel: Equatable {
                 secondaryCategory: report.secondaryCategory
             )
         }
+        let fallbackTheme: WeeklyStoryTheme = archivedStory.dominantCategory.map { WeeklyStoryTheme(category: $0) } ?? .empty
         return WeeklyShareCardModel(
+            weekIdentifier: archivedStory.id,
             formattedInterval: archivedStory.localizedInterval(calendar: calendar),
             entryCount: archivedStory.entryCount,
             distinctDaysCount: archivedStory.distinctDaysCount,
             primaryEmoji: archivedStory.dominantEmoji ?? archivedStory.dominantCategory?.emoji ?? "🌿",
             supportingEmojis: [],
-            headline: archivedStory.dominantCategory?.displayName ?? L10n.string("Your Weekly Story"),
+            headline: WeeklyStoryEngine.shareCardHeadline(for: fallbackTheme),
             topMoodNames: archivedStory.dominantCategory.map { [$0.displayName] } ?? [],
             dominantCategory: archivedStory.dominantCategory,
             secondaryCategory: nil
@@ -105,16 +152,7 @@ struct WeeklyShareCardView: View {
                 endPoint: .bottomTrailing
             )
 
-            // Subtle organic matte wash
-            Circle()
-                .fill(palette.accentSoft)
-                .frame(width: 280, height: 280)
-                .offset(x: 90, y: -170)
-
-            Circle()
-                .fill(palette.secondarySoft)
-                .frame(width: 240, height: 240)
-                .offset(x: -100, y: 180)
+            familyBackdrop
 
             VStack(spacing: 0) {
                 // Top: subtle MoodFlex branding + localized date range
@@ -132,45 +170,14 @@ struct WeeklyShareCardView: View {
 
                 Spacer()
 
-                // Center: large prominent untinted clay emoji + organic supporting clay emojis
-                ZStack {
-                    Circle()
-                        .fill(palette.medallionFill)
-                        .frame(width: 176, height: 176)
-                        .overlay(
-                            Circle()
-                                .strokeBorder(palette.medallionStroke, lineWidth: 1)
-                        )
-
-                    if isPrivacyMode {
-                        MoodEmojiView(emoji: "🌿", style: .clay, size: 104)
-                    } else {
-                        let supports = Array(model.supportingEmojis.prefix(3))
-                        if supports.count >= 1 {
-                            MoodEmojiView(emoji: supports[0], style: .clay, size: 42)
-                                .offset(x: -76, y: -56)
-                                .opacity(0.92)
-                        }
-                        if supports.count >= 2 {
-                            MoodEmojiView(emoji: supports[1], style: .clay, size: 38)
-                                .offset(x: 78, y: -42)
-                                .opacity(0.88)
-                        }
-                        if supports.count >= 3 {
-                            MoodEmojiView(emoji: supports[2], style: .clay, size: 34)
-                                .offset(x: 68, y: 62)
-                                .opacity(0.84)
-                        }
-
-                        MoodEmojiView(emoji: model.primaryEmoji, style: .clay, size: 112)
-                    }
-                }
-                .frame(height: 210)
+                // Center: family-specific Scandinavian matte composition with untinted clay emojis
+                familyHeroComposition
+                    .frame(height: 224)
 
                 Spacer()
-                    .frame(height: 28)
+                    .frame(height: 24)
 
-                // Below: short personalized emotional headline + optional check-in/days/top-moods summary
+                // Below: short first-person emotional headline + optional check-in/days/top-moods summary
                 VStack(spacing: 12) {
                     Text(isPrivacyMode ? privacyHeadline : model.headline)
                         .font(AppFont.font(size: 24, weight: .semibold, design: .serif))
@@ -224,6 +231,249 @@ struct WeeklyShareCardView: View {
         }
         .frame(width: 360, height: 640)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var familyBackdrop: some View {
+        switch model.family {
+        case .organicOrbit:
+            ZStack {
+                Circle()
+                    .fill(palette.accentSoft)
+                    .frame(width: 280, height: 280)
+                    .offset(x: 96, y: -175)
+
+                Circle()
+                    .fill(palette.secondarySoft)
+                    .frame(width: 240, height: 240)
+                    .offset(x: -102, y: 185)
+
+                Circle()
+                    .trim(from: 0.08, to: 0.44)
+                    .stroke(palette.accentMuted.opacity(0.16), style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                    .frame(width: 320, height: 320)
+                    .offset(x: -60, y: -120)
+            }
+
+        case .littleGarden:
+            ZStack {
+                Ellipse()
+                    .fill(palette.accentSoft)
+                    .frame(width: 320, height: 220)
+                    .rotationEffect(.degrees(-14))
+                    .offset(x: -60, y: -195)
+
+                Ellipse()
+                    .fill(palette.secondarySoft)
+                    .frame(width: 300, height: 240)
+                    .rotationEffect(.degrees(18))
+                    .offset(x: 75, y: 205)
+
+                BotanicalLeafShape()
+                    .fill(palette.accentMuted.opacity(0.12))
+                    .frame(width: 110, height: 190)
+                    .rotationEffect(.degrees(-28))
+                    .offset(x: -115, y: 155)
+
+                BotanicalLeafShape()
+                    .fill(palette.secondarySoft.opacity(1.2))
+                    .frame(width: 90, height: 160)
+                    .rotationEffect(.degrees(32))
+                    .offset(x: 118, y: 145)
+            }
+
+        case .floatingMoments:
+            ZStack {
+                RoundedRectangle(cornerRadius: 72, style: .continuous)
+                    .fill(palette.accentSoft)
+                    .frame(width: 240, height: 240)
+                    .rotationEffect(.degrees(18))
+                    .offset(x: 105, y: -165)
+
+                RoundedRectangle(cornerRadius: 64, style: .continuous)
+                    .fill(palette.secondarySoft)
+                    .frame(width: 210, height: 210)
+                    .rotationEffect(.degrees(-14))
+                    .offset(x: -105, y: 175)
+
+                SculpturalStarShape()
+                    .fill(palette.accentMuted.opacity(0.18))
+                    .frame(width: 34, height: 34)
+                    .offset(x: -108, y: -145)
+
+                SculpturalStarShape()
+                    .fill(palette.accentMuted.opacity(0.14))
+                    .frame(width: 24, height: 24)
+                    .offset(x: 112, y: 120)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var familyHeroComposition: some View {
+        switch model.family {
+        case .organicOrbit:
+            ZStack {
+                Circle()
+                    .strokeBorder(palette.medallionStroke, style: StrokeStyle(lineWidth: 1, dash: [4, 5]))
+                    .frame(width: 222, height: 222)
+
+                Circle()
+                    .fill(palette.medallionFill)
+                    .frame(width: 172, height: 172)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(palette.medallionStroke, lineWidth: 1)
+                    )
+
+                if isPrivacyMode {
+                    MoodEmojiView(emoji: "🌿", style: .clay, size: 104)
+                } else {
+                    let supports = Array(model.supportingEmojis.prefix(3))
+                    if supports.count >= 1 {
+                        MoodEmojiView(emoji: supports[0], style: .clay, size: 42)
+                            .offset(x: -82, y: -58)
+                            .opacity(0.92)
+                    }
+                    if supports.count >= 2 {
+                        MoodEmojiView(emoji: supports[1], style: .clay, size: 38)
+                            .offset(x: 84, y: -44)
+                            .opacity(0.88)
+                    }
+                    if supports.count >= 3 {
+                        MoodEmojiView(emoji: supports[2], style: .clay, size: 34)
+                            .offset(x: 68, y: 68)
+                            .opacity(0.84)
+                    }
+                    MoodEmojiView(emoji: model.primaryEmoji, style: .clay, size: 112)
+                }
+            }
+
+        case .littleGarden:
+            ZStack {
+                BotanicalLeafShape()
+                    .fill(palette.medallionFill)
+                    .frame(width: 118, height: 184)
+                    .rotationEffect(.degrees(-26))
+                    .offset(x: -44, y: 14)
+
+                BotanicalLeafShape()
+                    .fill(palette.secondarySoft)
+                    .frame(width: 118, height: 184)
+                    .rotationEffect(.degrees(26))
+                    .offset(x: 44, y: 14)
+
+                Circle()
+                    .fill(palette.medallionFill)
+                    .frame(width: 162, height: 162)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(palette.medallionStroke, lineWidth: 1)
+                    )
+
+                if isPrivacyMode {
+                    MoodEmojiView(emoji: "🌿", style: .clay, size: 102)
+                } else {
+                    let supports = Array(model.supportingEmojis.prefix(3))
+                    if supports.count >= 1 {
+                        MoodEmojiView(emoji: supports[0], style: .clay, size: 40)
+                            .offset(x: -80, y: 44)
+                            .opacity(0.92)
+                    }
+                    if supports.count >= 2 {
+                        MoodEmojiView(emoji: supports[1], style: .clay, size: 38)
+                            .offset(x: 80, y: 44)
+                            .opacity(0.88)
+                    }
+                    if supports.count >= 3 {
+                        MoodEmojiView(emoji: supports[2], style: .clay, size: 32)
+                            .offset(x: 0, y: -88)
+                            .opacity(0.86)
+                    }
+                    MoodEmojiView(emoji: model.primaryEmoji, style: .clay, size: 110)
+                }
+            }
+
+        case .floatingMoments:
+            ZStack {
+                RoundedRectangle(cornerRadius: 42, style: .continuous)
+                    .fill(palette.medallionFill)
+                    .frame(width: 168, height: 168)
+                    .rotationEffect(.degrees(-7))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 42, style: .continuous)
+                            .strokeBorder(palette.medallionStroke, lineWidth: 1)
+                            .rotationEffect(.degrees(-7))
+                    )
+
+                SculpturalStarShape()
+                    .fill(palette.accentMuted.opacity(0.28))
+                    .frame(width: 22, height: 22)
+                    .offset(x: 84, y: -76)
+
+                SculpturalStarShape()
+                    .fill(palette.accentMuted.opacity(0.22))
+                    .frame(width: 16, height: 16)
+                    .offset(x: -88, y: 70)
+
+                if isPrivacyMode {
+                    MoodEmojiView(emoji: "🌿", style: .clay, size: 102)
+                } else {
+                    let supports = Array(model.supportingEmojis.prefix(3))
+                    if supports.count >= 1 {
+                        MoodEmojiView(emoji: supports[0], style: .clay, size: 42)
+                            .offset(x: -86, y: -48)
+                            .opacity(0.92)
+                    }
+                    if supports.count >= 2 {
+                        MoodEmojiView(emoji: supports[1], style: .clay, size: 36)
+                            .offset(x: 86, y: 52)
+                            .opacity(0.88)
+                    }
+                    if supports.count >= 3 {
+                        MoodEmojiView(emoji: supports[2], style: .clay, size: 32)
+                            .offset(x: -44, y: 84)
+                            .opacity(0.84)
+                    }
+                    MoodEmojiView(emoji: model.primaryEmoji, style: .clay, size: 112)
+                }
+            }
+        }
+    }
+}
+
+private struct BotanicalLeafShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let top = CGPoint(x: rect.midX, y: rect.minY)
+        let bottom = CGPoint(x: rect.midX, y: rect.maxY)
+        path.move(to: bottom)
+        path.addQuadCurve(
+            to: top,
+            control: CGPoint(x: rect.minX, y: rect.midY * 0.9)
+        )
+        path.addQuadCurve(
+            to: bottom,
+            control: CGPoint(x: rect.maxX, y: rect.midY * 0.9)
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct SculpturalStarShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let rx = rect.width * 0.5
+        let ry = rect.height * 0.5
+        path.move(to: CGPoint(x: c.x, y: c.y - ry))
+        path.addQuadCurve(to: CGPoint(x: c.x + rx, y: c.y), control: c)
+        path.addQuadCurve(to: CGPoint(x: c.x, y: c.y + ry), control: c)
+        path.addQuadCurve(to: CGPoint(x: c.x - rx, y: c.y), control: c)
+        path.addQuadCurve(to: CGPoint(x: c.x, y: c.y - ry), control: c)
+        path.closeSubpath()
+        return path
     }
 }
 
