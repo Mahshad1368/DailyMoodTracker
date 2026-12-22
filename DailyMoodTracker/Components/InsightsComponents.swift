@@ -114,7 +114,7 @@ struct InsightsDateRangeBar: View {
             .padding(3)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill((isDark ? Color(hex: "242B27") : Color(hex: "EDE9E1")).opacity(0.85))
+                    .fill((isDark ? Color(hex: "242B27") : Color(hex: "EFE7DB")).opacity(0.85))
             )
 
             HStack {

@@ -157,7 +157,7 @@ struct MainTabView: View {
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = UIColor(MoodThemeManager.shared.activeBackgroundColor(isDark: isDark))
 
-        let normalColor = UIColor(isDark ? Color(hex: "A9B2AB") : Color(hex: "686C68"))
+        let normalColor = UIColor(isDark ? Color(hex: "A9B2AB") : Color(hex: "756C5F"))
         let selectedColor = UIColor(accent)
 
         let tabFont = AppFont.tabBarUIFont()

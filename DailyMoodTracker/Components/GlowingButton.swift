@@ -11,8 +11,8 @@ struct GlowingButton: View {
     let title: String
     let action: () -> Void
     var isEnabled: Bool = true
-    var colors: [Color] = [Color(hex: "394D43"), Color(hex: "394D43")]
-    var textColor: Color = Color(hex: "FFFDF9")
+    var colors: [Color] = [Color(hex: "B29062"), Color(hex: "B29062")]
+    var textColor: Color = Color(hex: "FAF8F4")
     var disabledBackground: Color = Color(hex: "303934")
     var disabledTextColor: Color = Color(hex: "8A948D")
 
@@ -34,7 +34,7 @@ struct GlowingButton: View {
                 .background(
                     ZStack {
                         RoundedRectangle(cornerRadius: 16)
-                            .fill(isEnabled ? (colors.first ?? Color(hex: "394D43")) : disabledBackground)
+                            .fill(isEnabled ? (colors.first ?? Color(hex: "B29062")) : disabledBackground)
                         // Subtle crystal-glass specular sheen
                         RoundedRectangle(cornerRadius: 16)
                             .fill(

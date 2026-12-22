@@ -69,19 +69,19 @@ extension Color {
 
     struct LightThemeColors {
         // Light Mode — Warm Porcelain
-        let bgLight = Color(hex: "F7F5F0")          // Warm Porcelain
-        let bgLighter = Color(hex: "EDE9E1")        // Oat Milk
+        let bgLight = Color(hex: "F4EEE3")          // Warm Porcelain
+        let bgLighter = Color(hex: "EFE7DB")        // Oat Milk
 
         // Text colors - Soft Ink & Warm Graphite
-        let textPrimary = Color(hex: "292D2B")      // Soft Ink
-        let textSecondary = Color(hex: "686C68")    // Warm Graphite
+        let textPrimary = Color(hex: "1C1916")      // Soft Ink
+        let textSecondary = Color(hex: "756C5F")    // Warm Graphite
 
         // Accent colors - Deep Olive
-        let accent = Color(hex: "394D43")           // Deep Olive
-        let accentLight = Color(hex: "556B5F")      // Muted Olive
+        let accent = Color(hex: "B29062")           // Deep Olive
+        let accentLight = Color(hex: "CBA675")      // Muted Olive
 
         // Card backgrounds - Ivory
-        let cardBg = Color(hex: "FFFDF9")           // Ivory
+        let cardBg = Color(hex: "FAF8F4")           // Ivory
 
         // Create gradient
         var backgroundGradient: LinearGradient {
