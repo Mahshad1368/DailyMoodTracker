@@ -24,6 +24,7 @@ struct InsightsView: View {
     @State private var isLoadingStory = false
     @State private var showingWeeklyStory = false
     @State private var showingWeeklyStoriesArchive = false
+    @State private var showingPDFReportSheet = false
 
     private var theme: ThemeColors {
         isDarkMode ? Color.darkTheme : Color.lightTheme
@@ -43,12 +44,41 @@ struct InsightsView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 // 1. Insights Header + Pinned Date Range Selector (never overlaps status bar)
-                Text(L10n.string("Insights"))
-                    .font(AppFont.largeTitle(weight: .semibold, design: .serif))
-                    .foregroundColor(theme.textPrimary)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 12)
-                    .padding(.bottom, 6)
+                HStack(alignment: .center) {
+                    Text(L10n.string("Insights"))
+                        .font(AppFont.largeTitle(weight: .semibold, design: .serif))
+                        .foregroundColor(theme.textPrimary)
+
+                    Spacer()
+
+                    Button(action: { showingPDFReportSheet = true }) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "doc.richtext")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text(L10n.string("Report"))
+                                .font(AppFont.caption(weight: .semibold, design: .rounded))
+                                .lineLimit(1)
+                        }
+                        .foregroundColor(activeAccent)
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .background(
+                            Capsule()
+                                .fill(activeAccent.opacity(isDarkMode ? 0.16 : 0.12))
+                        )
+                        .overlay(
+                            Capsule()
+                                .stroke(activeAccent.opacity(isDarkMode ? 0.35 : 0.28), lineWidth: 1)
+                        )
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.string("PDF Mood Report"))
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 6)
 
                 InsightsDateRangeBar(
                     selectedRange: $selectedRange,
@@ -229,6 +259,13 @@ struct InsightsView: View {
         .sheet(isPresented: $showingWeeklyStoriesArchive) {
             WeeklyStoriesArchiveView(isDark: isDarkMode)
                 .environmentObject(dataManager)
+        }
+        .sheet(isPresented: $showingPDFReportSheet) {
+            MoodReportExportSheet(
+                entries: dataManager.entries,
+                isDark: isDarkMode,
+                initialPreset: MoodReportExportSheet.DatePreset(analyticsRange: selectedRange)
+            )
         }
         .overlay {
             if showingWeeklyStory {

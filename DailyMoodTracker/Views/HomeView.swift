@@ -75,6 +75,8 @@ struct HomeView: View {
     @State private var showingReliefSheet = false
     @State private var reliefMood: MoodType = .sad
     @State private var showingPlantSheet = false
+    @ObservedObject private var futureLetterStore = FutureLetterStore.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingWeeklyStory = false
     @State private var pulseWeeklyBanner = false
     @State private var dismissedWeeklyBannerInDebug = false
@@ -88,6 +90,11 @@ struct HomeView: View {
     // Computed property for today's entries
     private var todayEntries: [MoodEntry] {
         dataManager.getEntriesToday()
+    }
+
+    private var hasReadyFutureLetter: Bool {
+        guard let letter = futureLetterStore.activeLetter, letter.openedAt == nil else { return false }
+        return futureLetterStore.isReadyToOpen(letter, entries: dataManager.entries, calendar: AppLanguage.currentCalendar)
     }
 
     // Dynamic theme colors
@@ -220,55 +227,67 @@ struct HomeView: View {
                     let wheelMaxH: CGFloat = isCompact ? 265 : 320
 
                     VStack(spacing: 0) {
-                    // Top Navigation Bar - Greeting + Smart Icon
-                    HStack(alignment: .top, spacing: 16) {
-                        // Personalized Greeting - Left side
-                        VStack(alignment: .leading, spacing: 4) {
-                            // Greeting (hides generic "User" fallback)
+                    // Top Navigation Bar - Greeting + Mood Garden Capsule + Settings
+                    HStack(alignment: .center, spacing: 10) {
+                        // Personalized Greeting & Date - Left side
+                        VStack(alignment: .leading, spacing: 3) {
                             Text(greetingTitle)
                                 .font(.moodDisplay(size: 22, weight: .semibold))
                                 .foregroundColor(theme.textPrimary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
 
-                            // Date + Mood Plant Companion Pill
-                            HStack(spacing: 8) {
-                                Text(currentDate.friendlyDateString)
-                                    .font(AppFont.subheadline(design: .rounded))
-                                    .foregroundColor(theme.textSecondary)
-
-                                Text("•")
-                                    .foregroundColor(theme.textSecondary.opacity(0.6))
-
-                                Button(action: { showingPlantSheet = true }) {
-                                    HStack(spacing: 4) {
-                                        Text(moodPlantStage.emoji)
-                                            .font(.system(size: 13))
-                                        Text("\(effectiveStreak)d")
-                                            .font(AppFont.caption2(design: .rounded))
-                                            .fontWeight(.bold)
-                                            .foregroundColor(effectiveStreak >= 21 ? Color(hex: "F2A65A") : theme.accent)
-                                        if effectiveStreak >= 21 {
-                                            Text("✨")
-                                                .font(.system(size: 11))
-                                        }
-                                    }
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(
-                                        Capsule()
-                                            .fill((effectiveStreak >= 21 ? Color(hex: "F2A65A") : theme.accent).opacity(0.18))
-                                    )
-                                    .overlay(
-                                        Capsule()
-                                            .stroke(effectiveStreak >= 21 ? Color(hex: "F2A65A").opacity(0.6) : Color.clear, lineWidth: 1)
-                                    )
-                                }
-                            }
+                            Text(currentDate.friendlyDateString)
+                                .font(AppFont.subheadline(design: .rounded))
+                                .foregroundColor(theme.textSecondary)
+                                .lineLimit(1)
                         }
 
-                        Spacer()
+                        Spacer(minLength: 6)
 
-                        // Smart Icon: Settings gear OR Profile photo (top-right)
-                        NavigationLink(destination: SettingsView()) {
+                        HStack(spacing: 8) {
+                            // Discoverable Mood Garden / Streak Capsule (36pt height, 44pt tap target)
+                            let capsuleAccent = activeSpectrumColor ?? theme.accent
+                            Button(action: { showingPlantSheet = true }) {
+                                HStack(spacing: 5) {
+                                    HeartbeatPlantEmoji(
+                                        emoji: moodPlantStage.emoji,
+                                        fontSize: 17,
+                                        boxSize: 22
+                                    )
+
+                                    Text(effectiveStreak == 1 ? L10n.string("1 day") : L10n.format("%lld days", effectiveStreak))
+                                        .font(AppFont.caption(weight: .semibold, design: .rounded))
+                                        .foregroundColor(theme.textPrimary)
+                                        .lineLimit(1)
+
+                                    if hasReadyFutureLetter {
+                                        Text("💌")
+                                            .font(.system(size: 12))
+                                    }
+
+                                    Image(systemName: "chevron.forward")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundColor(theme.textSecondary)
+                                }
+                                .padding(.horizontal, 11)
+                                .frame(height: 36)
+                                .background(
+                                    Capsule()
+                                        .fill(capsuleAccent.opacity(isDarkMode ? 0.22 : 0.16))
+                                )
+                                .overlay(
+                                    Capsule()
+                                        .stroke(capsuleAccent.opacity(isDarkMode ? 0.45 : 0.35), lineWidth: 1)
+                                )
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.string("Your Mood Garden"))
+
+                            // Smart Icon: Settings gear OR Profile photo (top-right)
+                            NavigationLink(destination: SettingsView()) {
                             if let profilePictureData = profilePictureData,
                                let uiImage = UIImage(data: profilePictureData) {
                                 // User has profile photo - show it
@@ -285,9 +304,11 @@ struct HomeView: View {
                             } else {
                                 // No profile photo - show settings gear
                                 Image(systemName: "gearshape.fill")
-                                    .font(.system(size: 24))
+                                    .font(.system(size: 22))
                                     .foregroundColor(isDarkMode ? theme.accent : theme.textPrimary.opacity(0.9))
+                                    .frame(width: 36, height: 44)
                             }
+                        }
                         }
                     }
                     .padding(.horizontal, 22)
@@ -359,7 +380,7 @@ struct HomeView: View {
                             return .idleCircle
                         }()
                         let activeName: String? = {
-                            if let sm = selectedSpectrumMood { return sm.name }
+                            if let sm = selectedSpectrumMood { return SpectrumMoodCategory(rawValue: sm.rawValue)?.displayName ?? sm.name }
                             if let ce = customEmoji {
                                 let n = spectrum.profile(forCustomEmoji: ce).name
                                 return n.isEmpty ? nil : n
@@ -1036,13 +1057,13 @@ struct HomeView: View {
     }
 
     private var moodPlantStage: (emoji: String, title: String) {
-        let streak = effectiveStreak
+        let days = effectiveStreak
         if dataManager.entries.isEmpty && debugStreakOverride == nil { return ("🌱", "Seed") }
-        switch streak {
-        case 0...1: return ("🌱", "Seedling")
-        case 2...4: return ("🌿", "Sprout")
-        case 5...9: return ("🪴", "Growing")
-        case 10...20: return ("🌷", "Blooming")
+        switch days {
+        case 0...2: return ("🌱", "Seedling")
+        case 3...6: return ("🌿", "Sprout")
+        case 7...13: return ("🪴", "Growing")
+        case 14...29: return ("🌷", "Blooming")
         default: return ("🌳", "Radiant")
         }
     }
@@ -2478,7 +2499,7 @@ struct CustomEmojiPickerSheet: View {
     }
 }
 
-// MARK: - Mood Plant Garden Sheet (with 21-Day Time Capsule, Gold Theme & Debug Tools)
+// MARK: - Mood Plant Garden Sheet (Serene Growth, Journey & Future-Self Letter)
 struct MoodPlantGardenSheet: View {
     let currentStreak: Int
     let isDark: Bool
@@ -2486,28 +2507,37 @@ struct MoodPlantGardenSheet: View {
 
     @EnvironmentObject var dataManager: DataManager
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("timeCapsuleNote") private var timeCapsuleNote: String = ""
-    @AppStorage("goldRewardThemeEnabled") private var goldRewardThemeEnabled: Bool = false
-    @State private var capsuleDraft: String = ""
     @State private var seededNotice = false
-    @State private var selectedMilestone: PersonalMilestone? = nil
 
     private let stages: [(emoji: String, title: String, daysLabel: String, minDays: Int)] = [
-        ("🌱", "Seedling", "0-1d", 1),
-        ("🌿", "Sprout", "2-4d", 2),
-        ("🪴", "Growing", "5-9d", 5),
-        ("🌷", "Blooming", "10-20d", 10),
-        ("🌳", "Radiant", "21+d", 21)
+        ("🌱", "Seedling", "1–2d", 1),
+        ("🌿", "Sprout", "3–6d", 3),
+        ("🪴", "Growing", "7–13d", 7),
+        ("🌷", "Blooming", "14–29d", 14),
+        ("🌳", "Radiant", "30+d", 30)
     ]
 
+    private var daysRecorded: Int {
+        debugStreakOverride ?? dataManager.totalDaysLogged
+    }
+
     private var activeStageIndex: Int {
-        switch currentStreak {
-        case 0...1: return 0
-        case 2...4: return 1
-        case 5...9: return 2
-        case 10...20: return 3
+        switch daysRecorded {
+        case 0...2: return 0
+        case 3...6: return 1
+        case 7...13: return 2
+        case 14...29: return 3
         default: return 4
         }
+    }
+
+    private var nextStageHint: String? {
+        guard activeStageIndex < stages.count - 1 else { return nil }
+        let next = stages[activeStageIndex + 1]
+        let remaining = max(1, next.minDays - daysRecorded)
+        return remaining == 1
+            ? L10n.format("1 more day to %@", L10n.string(String.LocalizationValue(next.title)))
+            : L10n.format("%lld more days to %@", remaining, L10n.string(String.LocalizationValue(next.title)))
     }
 
     private var theme: ThemeColors {
@@ -2519,9 +2549,10 @@ struct MoodPlantGardenSheet: View {
             DarkThemeBackground(isDark: isDark)
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
+                VStack(spacing: 18) {
+                    // Header
                     HStack {
-                        Text("Your Mood Garden")
+                        Text(L10n.string("Your Mood Garden"))
                             .font(AppFont.title3(design: .serif))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.textPrimary)
@@ -2533,302 +2564,181 @@ struct MoodPlantGardenSheet: View {
                         }
                     }
 
-                    // Active stage showcase (primary visual element)
+                    // Gentle Animated Plant Showcase
                     VStack(spacing: 6) {
-                        Text(stages[activeStageIndex].emoji)
-                            .font(.system(size: 68))
-                            .shadow(color: currentStreak >= 21 ? Color(hex: "F2A65A").opacity(0.55) : .clear, radius: 14)
-                        Text(stages[activeStageIndex].title)
+                        HeartbeatPlantEmoji(
+                            emoji: stages[activeStageIndex].emoji,
+                            fontSize: 74,
+                            boxSize: 92
+                        )
+
+                        Text(L10n.string(String.LocalizationValue(stages[activeStageIndex].title)))
                             .font(AppFont.headline(design: .serif))
                             .foregroundColor(theme.textPrimary)
-                        Text("\(currentStreak)-day streak")
-                            .font(AppFont.caption(design: .rounded))
-                            .foregroundColor(currentStreak >= 21 ? Color(hex: "F2A65A") : theme.accent)
-                    }
 
-                    // Compact Personal Statistics Bar (Lifetime + Consistency)
-                    HStack(spacing: 0) {
-                        gardenStatColumn(value: "\(dataManager.totalLifetimeCheckIns)", label: "Check-ins")
-                        Divider().frame(height: 24).opacity(0.35)
-                        gardenStatColumn(value: "\(currentStreak)d", label: "Current")
-                        Divider().frame(height: 24).opacity(0.35)
-                        gardenStatColumn(value: "\(max(dataManager.longestStreak, currentStreak))d", label: "Longest")
-                        Divider().frame(height: 24).opacity(0.35)
-                        gardenStatColumn(value: "\(dataManager.totalDaysLogged)", label: "Days")
+                        if let hint = nextStageHint {
+                            Text(hint)
+                                .font(AppFont.caption(design: .rounded))
+                                .foregroundColor(theme.textSecondary)
+                        } else {
+                            Text(L10n.string("Full bloom — grown at your own pace"))
+                                .font(AppFont.caption(design: .rounded))
+                                .foregroundColor(theme.accent)
+                        }
                     }
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 4)
+
+                    // 3-Stat Row (Current streak | Best streak | Days recorded)
+                    HStack(spacing: 0) {
+                        gardenStatColumn(value: "\(currentStreak)", label: L10n.string("Current streak"))
+                        Divider().frame(height: 26).opacity(0.3)
+                        gardenStatColumn(value: "\(max(dataManager.longestStreak, currentStreak))", label: L10n.string("Best streak"))
+                        Divider().frame(height: 26).opacity(0.3)
+                        gardenStatColumn(value: "\(daysRecorded)", label: L10n.string("Days recorded"))
+                    }
+                    .padding(.vertical, 12)
                     .background(
-                        RoundedRectangle(cornerRadius: 14)
+                        RoundedRectangle(cornerRadius: 16)
                             .fill((isDark ? Color.white : Color.black).opacity(0.05))
                     )
 
-                // 21-Day Habit Master Reward: Time Capsule + Gold Aura Theme
-                if currentStreak >= 21 {
-                    VStack(spacing: 10) {
-                        HStack(spacing: 10) {
-                            Text("🏆")
-                                .font(.system(size: 24))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("21-Day Habit Master Unlocked!")
-                                    .font(AppFont.caption(design: .rounded))
-                                    .fontWeight(.bold)
-                                    .foregroundColor(theme.textPrimary)
-                                Text("Time Capsule + Gold Aura Theme")
-                                    .font(AppFont.caption2(design: .rounded))
-                                    .foregroundColor(theme.textSecondary)
+                    // Compact 5-Stage Progress Strip
+                    HStack(spacing: 6) {
+                        ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
+                            let isUnlocked = index <= activeStageIndex
+                            VStack(spacing: 3) {
+                                Text(stage.emoji)
+                                    .font(.system(size: 22))
+                                    .opacity(isUnlocked ? 1.0 : 0.28)
+                                Text(L10n.string(String.LocalizationValue(stage.daysLabel)))
+                                    .font(AppFont.font(size: 9.5, design: .rounded))
+                                    .foregroundColor(isUnlocked ? theme.textPrimary : theme.textSecondary.opacity(0.5))
                             }
-                            Spacer()
-                            ShareLink(
-                                item: "🌳✨ I just completed a 21-day mindfulness & mood tracking streak on MoodFlex!"
-                            ) {
-                                Image(systemName: "square.and.arrow.up")
-                                    .font(.caption)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.white)
-                                    .padding(8)
-                                    .background(Circle().fill(Color(hex: "F2A65A")))
-                            }
-                        }
-
-                        Toggle("✨ 21-Day Gold Save Button", isOn: $goldRewardThemeEnabled)
-                            .font(AppFont.caption(design: .rounded))
-                            .foregroundColor(theme.textPrimary)
-                            .tint(Color(hex: "F2A65A"))
-
-                        if !timeCapsuleNote.isEmpty {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("💌 Your Day-1 Time Capsule:")
-                                    .font(AppFont.caption2(design: .rounded))
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(Color(hex: "F2A65A"))
-                                Text("“\(timeCapsuleNote)”")
-                                    .font(AppFont.caption(design: .rounded))
-                                    .foregroundColor(theme.textPrimary)
-                                Text(factual21DayStats)
-                                    .font(AppFont.caption2(design: .rounded))
-                                    .foregroundColor(theme.textSecondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
-                            .background(RoundedRectangle(cornerRadius: 10).fill((isDark ? Color.black : Color.white).opacity(0.25)))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .fill(index == activeStageIndex ? theme.accent.opacity(0.18) : (isDark ? Color.white : Color.black).opacity(0.04))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(index == activeStageIndex ? theme.accent.opacity(0.7) : Color.clear, lineWidth: 1.2)
+                            )
                         }
                     }
-                    .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(Color(hex: "F2A65A").opacity(0.16))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14)
-                            .stroke(Color(hex: "F2A65A").opacity(0.5), lineWidth: 1)
-                    )
-                } else {
-                    // Seal a Time Capsule for Day 21
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(timeCapsuleNote.isEmpty ? "💌 21-Day Time Capsule (Unlocks at Day 21)" : "🔒 Time Capsule Sealed for Day 21")
-                            .font(AppFont.caption(design: .rounded))
-                            .fontWeight(.semibold)
-                            .foregroundColor(theme.textPrimary)
 
-                        if timeCapsuleNote.isEmpty {
-                            HStack(spacing: 8) {
-                                TextField("Note to your future self...", text: $capsuleDraft)
-                                    .textFieldStyle(.plain)
-                                    .font(AppFont.caption(design: .rounded))
-                                    .foregroundColor(theme.textPrimary)
-                                    .padding(8)
-                                    .background(RoundedRectangle(cornerRadius: 10).fill((isDark ? Color.white : Color.black).opacity(0.08)))
-
-                                Button("Seal") {
-                                    let trimmed = capsuleDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-                                    guard !trimmed.isEmpty else { return }
-                                    timeCapsuleNote = trimmed
-                                    capsuleDraft = ""
-                                }
-                                .font(AppFont.caption(design: .rounded))
-                                .fontWeight(.bold)
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(theme.accent))
-                            }
-                        } else {
-                            Text("Your note is safely locked until you reach a 21-day streak.")
-                                .font(AppFont.caption2(design: .rounded))
-                                .foregroundColor(theme.textSecondary)
-                        }
-                    }
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 12).fill((isDark ? Color.white : Color.black).opacity(0.05)))
-                }
-
-                // All 5 stages
-                HStack(spacing: 8) {
-                    ForEach(Array(stages.enumerated()), id: \.offset) { index, stage in
-                        let isUnlocked = index <= activeStageIndex
-                        VStack(spacing: 4) {
-                            Text(stage.emoji)
-                                .font(.system(size: 26))
-                                .opacity(isUnlocked ? 1.0 : 0.3)
-                            Text(stage.title)
-                                .font(AppFont.font(size: 10, design: .rounded))
-                                .fontWeight(index == activeStageIndex ? .bold : .regular)
-                                .foregroundColor(isUnlocked ? theme.textPrimary : theme.textSecondary.opacity(0.5))
-                            Text(stage.daysLabel)
-                                .font(AppFont.font(size: 9, design: .rounded))
-                                .foregroundColor(theme.textSecondary.opacity(0.7))
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(index == activeStageIndex ? theme.accent.opacity(0.2) : (isDark ? Color.white : Color.black).opacity(0.05))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(index == activeStageIndex ? theme.accent : Color.clear, lineWidth: 1.5)
-                        )
-                    }
-                }
-
-                // Milestones & Achievements (below plant progress)
-                let milestones = dataManager.personalMilestones(effectiveStreak: currentStreak)
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("Milestones & Achievements")
+                    // Your Journey Summary Card
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(L10n.string("Your journey"))
                             .font(AppFont.subheadline(design: .serif))
                             .fontWeight(.semibold)
                             .foregroundColor(theme.textPrimary)
-                        Spacer()
-                        let unlockedCount = milestones.filter(\.unlocked).count
-                        Text("\(unlockedCount)/\(milestones.count)")
-                            .font(AppFont.caption(design: .rounded))
-                            .foregroundColor(theme.textSecondary)
-                    }
 
-                    VStack(spacing: 8) {
-                        ForEach(milestones) { item in
-                            Button(action: {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                withAnimation(.easeInOut(duration: 0.2)) {
-                                    selectedMilestone = (selectedMilestone?.id == item.id) ? nil : item
+                        let photoCount = dataManager.entries.filter(\.hasPhoto).count
+                        let audioCount = dataManager.entries.filter(\.hasAudio).count
+                        let storiesCount = WeeklyStoryArchiveStore.shared.stories.count
+
+                        VStack(spacing: 8) {
+                            journeyRow(icon: "heart.text.square", count: dataManager.totalLifetimeCheckIns, label: L10n.string("Moods recorded"))
+                            journeyRow(icon: "photo.on.rectangle", count: photoCount, label: L10n.string("Photo memories"))
+                            journeyRow(icon: "waveform", count: audioCount, label: L10n.string("Voice notes"))
+                            journeyRow(icon: "sparkles.rectangle.stack", count: storiesCount, label: L10n.string("Weekly stories"))
+                        }
+                    }
+                    .padding(14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill((isDark ? Color.white : Color.black).opacity(0.05))
+                    )
+
+                    // Letters to My Future Self
+                    FutureLetterGardenCard(entries: dataManager.entries, isDark: isDark)
+
+                    #if DEBUG
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Debug Stage Preview")
+                                .font(AppFont.caption2(design: .rounded))
+                                .fontWeight(.semibold)
+                                .foregroundColor(theme.textSecondary)
+                            Spacer()
+                            if debugStreakOverride != nil {
+                                Button("Reset") {
+                                    debugStreakOverride = nil
                                 }
-                            }) {
-                                HStack(spacing: 12) {
-                                    Text(item.emoji)
-                                        .font(.system(size: 24))
-                                        .opacity(item.unlocked ? 1.0 : 0.32)
+                                .font(AppFont.caption2(design: .rounded))
+                                .foregroundColor(theme.accent)
+                            }
+                        }
 
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(item.title)
-                                            .font(AppFont.subheadline(design: .rounded))
-                                            .fontWeight(item.unlocked ? .semibold : .regular)
-                                            .foregroundColor(item.unlocked ? theme.textPrimary : theme.textSecondary.opacity(0.65))
-                                        Text(item.detail)
-                                            .font(AppFont.caption2(design: .rounded))
-                                            .foregroundColor(theme.textSecondary.opacity(item.unlocked ? 0.9 : 0.6))
-                                            .lineLimit(selectedMilestone?.id == item.id ? 3 : 1)
-                                    }
-
-                                    Spacer()
-
-                                    Image(systemName: item.unlocked ? "checkmark.circle.fill" : "lock.fill")
-                                        .font(.system(size: 14))
-                                        .foregroundColor(item.unlocked ? theme.accent : theme.textSecondary.opacity(0.4))
+                        HStack(spacing: 8) {
+                            ForEach(stages, id: \.title) { stage in
+                                Button(action: {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    debugStreakOverride = stage.minDays
+                                }) {
+                                    Text("\(stage.emoji) \(stage.minDays)d")
+                                        .font(AppFont.font(size: 11, design: .rounded))
+                                        .fontWeight(.semibold)
+                                        .foregroundColor(debugStreakOverride == stage.minDays ? .white : theme.textPrimary)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            Capsule()
+                                                .fill(debugStreakOverride == stage.minDays ? theme.accent : (isDark ? Color.white : Color.black).opacity(0.08))
+                                        )
                                 }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .fill(item.unlocked ? theme.accent.opacity(0.10) : (isDark ? Color.white : Color.black).opacity(0.03))
-                                )
                             }
-                            .buttonStyle(.plain)
+                        }
+
+                        Button(action: {
+                            dataManager.seedMultiMonthSampleData()
+                            seededNotice = true
+                        }) {
+                            Text(seededNotice ? "✓ Seeded 6 Months of Sample Entries!" : "📅 Seed 6 Months Sample Data")
+                                .font(AppFont.font(size: 11, design: .rounded))
+                                .fontWeight(.semibold)
+                                .foregroundColor(theme.accent)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(theme.accent.opacity(0.14)))
                         }
                     }
+                    .padding(.top, 4)
+                    #endif
                 }
-                .padding(.top, 4)
-
-                #if DEBUG
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("Debug Stage Preview")
-                            .font(AppFont.caption2(design: .rounded))
-                            .fontWeight(.semibold)
-                            .foregroundColor(theme.textSecondary)
-                        Spacer()
-                        if debugStreakOverride != nil {
-                            Button("Reset") {
-                                debugStreakOverride = nil
-                            }
-                            .font(AppFont.caption2(design: .rounded))
-                            .foregroundColor(theme.accent)
-                        }
-                    }
-
-                    HStack(spacing: 8) {
-                        ForEach(stages, id: \.title) { stage in
-                            Button(action: {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                debugStreakOverride = stage.minDays
-                            }) {
-                                Text("\(stage.emoji) \(stage.minDays)d")
-                                    .font(AppFont.font(size: 11, design: .rounded))
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(debugStreakOverride == stage.minDays ? .white : theme.textPrimary)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 6)
-                                    .background(
-                                        Capsule()
-                                            .fill(debugStreakOverride == stage.minDays ? theme.accent : (isDark ? Color.white : Color.black).opacity(0.08))
-                                    )
-                            }
-                        }
-                    }
-
-                    Button(action: {
-                        dataManager.seedMultiMonthSampleData()
-                        seededNotice = true
-                    }) {
-                        Text(seededNotice ? "✓ Seeded 6 Months of Sample Entries!" : "📅 Seed 6 Months Sample Data (for Calendar/Memories)")
-                            .font(AppFont.font(size: 11, design: .rounded))
-                            .fontWeight(.semibold)
-                            .foregroundColor(theme.accent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(theme.accent.opacity(0.14)))
-                    }
-                }
-                .padding(.top, 4)
-                #endif
-
-                Spacer(minLength: 10)
-            }
-            .padding(22)
+                .padding(22)
             }
         }
     }
 
+    private func journeyRow(icon: String, count: Int, label: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(theme.accent)
+                .frame(width: 24)
+            Text(label)
+                .font(AppFont.subheadline(design: .rounded))
+                .foregroundColor(theme.textPrimary)
+            Spacer()
+            Text("\(count)")
+                .font(AppFont.subheadline(weight: .semibold, design: .rounded))
+                .foregroundColor(theme.textPrimary)
+        }
+    }
+
     private func gardenStatColumn(value: String, label: String) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 3) {
             Text(value)
                 .font(AppFont.headline(design: .rounded))
                 .fontWeight(.bold)
                 .foregroundColor(theme.textPrimary)
             Text(label)
-                .font(AppFont.font(size: 10, design: .rounded))
+                .font(AppFont.font(size: 10.5, design: .rounded))
                 .foregroundColor(theme.textSecondary)
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private var factual21DayStats: String {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -21, to: Date()) ?? Date()
-        let recent = dataManager.entries.filter { $0.date >= cutoff }
-        guard !recent.isEmpty else { return "No entries recorded in the last 21 days yet." }
-        let happyCount = recent.filter { $0.mood == .happy }.count
-        let pct = Int((Double(happyCount) / Double(recent.count)) * 100)
-        return "Real stats (21d): \(recent.count) check-ins • \(pct)% Happy"
     }
 }
 
@@ -3791,5 +3701,39 @@ private struct WheelSoundQuickTesterSheet: View {
         .padding(.top, 22)
         .padding(.bottom, 16)
         .background(MoodThemeManager.shared.activeBackgroundColor(isDark: isDark).ignoresSafeArea())
+    }
+}
+
+// MARK: - In-Place Heartbeat Plant Emoji
+private struct HeartbeatPlantEmoji: View {
+    let emoji: String
+    let fontSize: CGFloat
+    let boxSize: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
+            let scale = heartbeatScale(at: context.date)
+            Text(emoji)
+                .font(.system(size: fontSize))
+                .scaleEffect(scale, anchor: .center)
+                .frame(width: boxSize, height: boxSize)
+        }
+    }
+
+    private func heartbeatScale(at date: Date) -> CGFloat {
+        guard !reduceMotion else { return 1.0 }
+        let cycle: TimeInterval = 2.2
+        let phase = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: cycle) / cycle
+        if phase < 0.14 {
+            let progress = phase / 0.14
+            return 1.0 + 0.14 * CGFloat(sin(progress * .pi))
+        } else if phase >= 0.16 && phase < 0.30 {
+            let progress = (phase - 0.16) / 0.14
+            return 1.0 + 0.09 * CGFloat(sin(progress * .pi))
+        } else {
+            return 1.0
+        }
     }
 }

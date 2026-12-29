@@ -375,4 +375,193 @@ final class MoodPatternsTests: XCTestCase {
         print("SUMMARY: \(passed) passed, \(failed) failed")
         XCTAssertEqual(failed, 0)
     }
+
+    func testAllPatternPayloadsAllLanguages() {
+        let originalLanguage = UserDefaults.standard.string(forKey: AppLanguage.storageKey)
+        defer {
+            if let originalLanguage {
+                UserDefaults.standard.set(originalLanguage, forKey: AppLanguage.storageKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
+            }
+        }
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        let startDate = makeDate(2026, 12, 10, calendar: calendar)
+        let endDate = makeDate(2026, 12, 17, calendar: calendar)
+
+        for lang in ["en", "de", "fa"] {
+            UserDefaults.standard.set(lang, forKey: AppLanguage.storageKey)
+
+            for category in SpectrumMoodCategory.allCases {
+                let signals: [MoodPatternSignal] = [
+                    MoodPatternSignal(
+                        id: "period-up-\(category.rawValue)",
+                        type: .periodChange,
+                        payload: .periodChange(
+                            category: category,
+                            currentCount: 4,
+                            currentTotal: 10,
+                            currentPct: 40,
+                            previousCount: 1,
+                            previousTotal: 10,
+                            previousPct: 10,
+                            isIncrease: true,
+                            distinctDays: 4
+                        ),
+                        accentCategory: category,
+                        iconEmoji: category.emoji,
+                        supportingEntries: [],
+                        distinctDaysCount: 4,
+                        dateRangeStart: startDate,
+                        dateRangeEnd: endDate,
+                        priorityScore: 50
+                    ),
+                    MoodPatternSignal(
+                        id: "period-down-\(category.rawValue)",
+                        type: .periodChange,
+                        payload: .periodChange(
+                            category: category,
+                            currentCount: 1,
+                            currentTotal: 10,
+                            currentPct: 10,
+                            previousCount: 4,
+                            previousTotal: 10,
+                            previousPct: 40,
+                            isIncrease: false,
+                            distinctDays: 4
+                        ),
+                        accentCategory: category,
+                        iconEmoji: category.emoji,
+                        supportingEntries: [],
+                        distinctDaysCount: 4,
+                        dateRangeStart: startDate,
+                        dateRangeEnd: endDate,
+                        priorityScore: 50
+                    ),
+                    MoodPatternSignal(
+                        id: "time-\(category.rawValue)",
+                        type: .timeOfDay,
+                        payload: .timeOfDay(
+                            category: category,
+                            highSlot: .morning,
+                            lowSlot: .evening,
+                            highCount: 4,
+                            highTotal: 10,
+                            highPct: 40,
+                            lowCount: 1,
+                            lowTotal: 10,
+                            lowPct: 10,
+                            distinctDays: 4
+                        ),
+                        accentCategory: category,
+                        iconEmoji: category.emoji,
+                        supportingEntries: [],
+                        distinctDaysCount: 4,
+                        dateRangeStart: startDate,
+                        dateRangeEnd: endDate,
+                        priorityScore: 60
+                    ),
+                    MoodPatternSignal(
+                        id: "weekday-\(category.rawValue)",
+                        type: .dayOfWeek,
+                        payload: .dayOfWeek(
+                            category: category,
+                            weekday: 2,
+                            weekdayName: "Monday",
+                            targetCount: 4,
+                            targetTotal: 10,
+                            targetPct: 40,
+                            otherCount: 1,
+                            otherTotal: 10,
+                            otherPct: 10,
+                            repeatedDays: 3
+                        ),
+                        accentCategory: category,
+                        iconEmoji: category.emoji,
+                        supportingEntries: [],
+                        distinctDaysCount: 3,
+                        dateRangeStart: startDate,
+                        dateRangeEnd: endDate,
+                        priorityScore: 55
+                    ),
+                    MoodPatternSignal(
+                        id: "activity-\(category.rawValue)",
+                        type: .activityAssociation,
+                        payload: .activityAssociation(
+                            tag: .exercise,
+                            category: category,
+                            count: 4,
+                            total: 10,
+                            pct: 40,
+                            distinctDays: 4
+                        ),
+                        accentCategory: category,
+                        iconEmoji: category.emoji,
+                        supportingEntries: [],
+                        distinctDaysCount: 4,
+                        dateRangeStart: startDate,
+                        dateRangeEnd: endDate,
+                        priorityScore: 58
+                    )
+                ]
+
+                let observations = PatternCopywriter.composeBatch(signals: signals)
+                XCTAssertEqual(observations.count, signals.count, "Expected all observations for \(lang) / \(category.rawValue)")
+
+                for obs in observations {
+                    XCTAssertFalse(obs.headline.isEmpty, "Empty headline for \(obs.id) in \(lang)")
+                    XCTAssertFalse(obs.previewSummary.isEmpty, "Empty previewSummary for \(obs.id) in \(lang)")
+                    XCTAssertFalse(obs.description.isEmpty, "Empty description for \(obs.id) in \(lang)")
+                    XCTAssertFalse(obs.reflection.isEmpty, "Empty reflection for \(obs.id) in \(lang)")
+                }
+
+                if lang == "de", let timeObs = observations.first(where: { $0.id == "time-\(category.rawValue)" }) {
+                    XCTAssertTrue(timeObs.description.contains("am Morgen"), "Missing 'am Morgen' in de timeOfDay description for \(category.rawValue)")
+                    XCTAssertTrue(timeObs.description.contains("am Abend"), "Missing 'am Abend' in de timeOfDay description for \(category.rawValue)")
+                    XCTAssertTrue(timeObs.description.contains("4"), "Missing '4' in de timeOfDay description for \(category.rawValue)")
+                }
+            }
+
+            let varietyConfigs: [(String, [SpectrumMoodCategory], AnalyticsDateRange)] = [
+                ("variety-1-7d", [.calm], .sevenDays),
+                ("variety-1-30d", [.calm], .thirtyDays),
+                ("variety-2-7d", [.happy, .calm], .sevenDays),
+                ("variety-2-30d", [.happy, .calm], .thirtyDays),
+                ("variety-4-7d", [.amazing, .happy, .calm, .tired], .sevenDays),
+                ("variety-4-30d", [.amazing, .happy, .calm, .tired], .thirtyDays)
+            ]
+
+            for (id, categories, range) in varietyConfigs {
+                let signal = MoodPatternSignal(
+                    id: id,
+                    type: .emotionalVariety,
+                    payload: .emotionalVariety(
+                        categories: categories,
+                        categoryCounts: categories.map { ($0, 3) },
+                        totalEntries: categories.count * 3,
+                        distinctDays: 5,
+                        range: range
+                    ),
+                    accentCategory: categories.first,
+                    iconEmoji: categories.first?.emoji,
+                    supportingEntries: [],
+                    distinctDaysCount: 5,
+                    dateRangeStart: startDate,
+                    dateRangeEnd: endDate,
+                    priorityScore: 40
+                )
+                let obs = PatternCopywriter.composeBatch(signals: [signal])
+                XCTAssertEqual(obs.count, 1)
+                if let first = obs.first {
+                    XCTAssertFalse(first.headline.isEmpty, "Empty variety headline for \(id) in \(lang)")
+                    XCTAssertFalse(first.previewSummary.isEmpty, "Empty variety previewSummary for \(id) in \(lang)")
+                    XCTAssertFalse(first.description.isEmpty, "Empty variety description for \(id) in \(lang)")
+                    XCTAssertFalse(first.reflection.isEmpty, "Empty variety reflection for \(id) in \(lang)")
+                }
+            }
+        }
+    }
 }

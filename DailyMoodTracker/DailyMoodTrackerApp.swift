@@ -19,6 +19,7 @@ struct DailyMoodTrackerApp: App {
     @AppStorage("biometricLockEnabled") private var biometricLockEnabled: Bool = false
     @AppStorage(AppLanguage.storageKey) private var appLanguage: String = AppLanguage.defaultCode
     @State private var isUnlocked = false
+    @State private var authErrorMessage: String? = nil
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -59,17 +60,23 @@ struct DailyMoodTrackerApp: App {
                                 print("✅ NotificationManager connected to DataManager")
                             }
 
-                        if biometricLockEnabled && !isUnlocked {
-                            BiometricLockView(onUnlock: authenticate)
-                                .transition(.opacity)
-                        }
-                        if notificationManager.shouldOpenWeeklyStory {
+                        if notificationManager.shouldOpenWeeklyStory && (!biometricLockEnabled || isUnlocked) {
                             WeeklyStoryView(
                                 entries: dataManager.entries,
                                 isDark: UserDefaults.standard.object(forKey: "darkModeEnabled") as? Bool ?? true,
                                 onDismiss: { notificationManager.shouldOpenWeeklyStory = false },
                                 onStartBreathing: { _ in notificationManager.shouldOpenWeeklyStory = false }
                             )
+                        }
+
+                        if biometricLockEnabled && !isUnlocked {
+                            BiometricLockView(
+                                biometry: BiometricAuthManager.shared.currentBiometryKind(),
+                                errorMessage: authErrorMessage,
+                                onUnlock: authenticate
+                            )
+                            .zIndex(100)
+                            .transition(.opacity)
                         }
                     }
                 } else {
@@ -92,6 +99,7 @@ struct DailyMoodTrackerApp: App {
             if newPhase == .active {
                 // Reload entries so any background/Watch notification saves appear immediately
                 dataManager.loadEntries()
+                dataManager.syncWithCloud()
                 NotificationManager.shared.updateRecentCustomEmojis(from: dataManager.entries)
                 // Clear badge when app becomes active (opened from notification or foreground)
                 clearNotificationBadge()
@@ -112,21 +120,20 @@ struct DailyMoodTrackerApp: App {
     }
 
     private func authenticate() {
-        let context = LAContext()
-        var error: NSError?
-
-        if context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) {
-            context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock your MoodFlex journal") { success, _ in
-                DispatchQueue.main.async {
-                    if success {
-                        withAnimation {
-                            isUnlocked = true
-                        }
-                    }
+        authErrorMessage = nil
+        BiometricAuthManager.shared.authenticate(reason: L10n.string("Unlock your MoodFlex journal")) { result in
+            switch result {
+            case .success:
+                withAnimation {
+                    isUnlocked = true
+                    authErrorMessage = nil
+                }
+            case .failure(let error):
+                let laError = error as? LAError
+                if laError?.code != .userCancel && laError?.code != .systemCancel && laError?.code != .appCancel {
+                    authErrorMessage = error.localizedDescription
                 }
             }
-        } else {
-            isUnlocked = true
         }
     }
 
@@ -235,6 +242,8 @@ struct MainTabView: View {
 
 // MARK: - Biometric Lock Overlay
 struct BiometricLockView: View {
+    let biometry: BiometricAuthManager.BiometryKind
+    let errorMessage: String?
     let onUnlock: () -> Void
 
     var body: some View {
@@ -244,15 +253,24 @@ struct BiometricLockView: View {
                 Image(systemName: "lock.shield.fill")
                     .font(.system(size: 56))
                     .foregroundColor(Color.darkTheme.accent)
-                Text("MoodFlex is Locked")
-                    .font(.system(.title2, design: .rounded))
+                Text(L10n.string("MoodFlex is Locked"))
+                    .font(AppFont.title2(design: .rounded))
                     .fontWeight(.bold)
                     .foregroundColor(Color.darkTheme.textPrimary)
+
+                if let errorMessage, !errorMessage.isEmpty {
+                    Text(errorMessage)
+                        .font(AppFont.caption(design: .rounded))
+                        .foregroundColor(Color.darkTheme.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                }
+
                 Button(action: onUnlock) {
-                    Label("Unlock with Face ID", systemImage: "faceid")
-                        .font(.system(.body, design: .rounded))
+                    Label(biometry.unlockButtonTitle, systemImage: biometry.systemImage)
+                        .font(AppFont.body(design: .rounded))
                         .fontWeight(.semibold)
-                        .foregroundColor(.white)
+                        .foregroundColor(Color.darkTheme.accent.accessibleForeground)
                         .padding(.horizontal, 24)
                         .padding(.vertical, 12)
                         .background(Capsule().fill(Color.darkTheme.accent))

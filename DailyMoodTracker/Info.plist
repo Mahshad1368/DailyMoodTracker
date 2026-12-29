@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -54,6 +54,8 @@
 	<string>We need access to your camera so you can take photos to attach to your mood entries</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>We need access to your microphone so you can record voice notes with your mood entries</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>MoodFlex uses Face ID to protect your private mood journal.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Vazirmatn-Regular.ttf</string>

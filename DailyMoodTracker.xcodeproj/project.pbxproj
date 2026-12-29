@@ -14,6 +14,11 @@
 		A1MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift */; };
 		A1MOODCONNCARD0001 /* MoodConnectionsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODCONNCARD0001 /* MoodConnectionsCard.swift */; };
 		A1MOODPATENG00001 /* MoodPatternsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODPATENG00001 /* MoodPatternsEngine.swift */; };
+		A1FUTLETSTR00001 /* FutureLetterStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2FUTLETSTR00001 /* FutureLetterStore.swift */; };
+		A1FUTLETVIEW0001 /* FutureLetterViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2FUTLETVIEW0001 /* FutureLetterViews.swift */; };
+		A1BIOAUTH0000001 /* BiometricAuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BIOAUTH0000001 /* BiometricAuthManager.swift */; };
+		A1PDFGEN00000001 /* MoodReportPDFGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2PDFGEN00000001 /* MoodReportPDFGenerator.swift */; };
+		A1PDFSHEET000001 /* MoodReportExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2PDFSHEET000001 /* MoodReportExportSheet.swift */; };
 		A1PATCOPYWRT0001 /* PatternCopywriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2PATCOPYWRT0001 /* PatternCopywriter.swift */; };
 		A1MOODPATCARD0001 /* MoodPatternsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODPATCARD0001 /* MoodPatternsCard.swift */; };
 		A1WEEKLYENG000001 /* WeeklyStoryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2WEEKLYENG000001 /* WeeklyStoryEngine.swift */; };
@@ -64,6 +69,8 @@
 		T1000005000000000000001 /* MoodOverTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000005000000000000001 /* MoodOverTimeTests.swift */; };
 		T1000006000000000000001 /* MoodOverviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000006000000000000001 /* MoodOverviewTests.swift */; };
 		T1000007000000000000001 /* MoodPatternsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000007000000000000001 /* MoodPatternsTests.swift */; };
+		T1000012000000000000001 /* FutureLetterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000012000000000000001 /* FutureLetterTests.swift */; };
+		T1000011000000000000001 /* MoodReportPDFTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000011000000000000001 /* MoodReportPDFTests.swift */; };
 		T1000008000000000000001 /* WeeklyStoriesArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000008000000000000001 /* WeeklyStoriesArchiveTests.swift */; };
 		T1000009000000000000001 /* WeeklyStoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000009000000000000001 /* WeeklyStoryTests.swift */; };
 		T1000010000000000000001 /* OnThisDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = T2000010000000000000001 /* OnThisDayTests.swift */; };
@@ -124,6 +131,9 @@
 		A2000099000000000000001 /* AnalyticsDateRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsDateRange.swift; sourceTree = "<group>"; };
 		A2MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodConnectionsAnalyzer.swift; sourceTree = "<group>"; };
 		A2MOODPATENG00001 /* MoodPatternsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodPatternsEngine.swift; sourceTree = "<group>"; };
+		A2FUTLETSTR00001 /* FutureLetterStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FutureLetterStore.swift; sourceTree = "<group>"; };
+		A2BIOAUTH0000001 /* BiometricAuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiometricAuthManager.swift; sourceTree = "<group>"; };
+		A2PDFGEN00000001 /* MoodReportPDFGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodReportPDFGenerator.swift; sourceTree = "<group>"; };
 		A2PATCOPYWRT0001 /* PatternCopywriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternCopywriter.swift; sourceTree = "<group>"; };
 		A2WEEKLYENG000001 /* WeeklyStoryEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoryEngine.swift; sourceTree = "<group>"; };
 		A2WEEKLYARCSTR01 /* WeeklyStoryArchiveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoryArchiveStore.swift; sourceTree = "<group>"; };
@@ -160,6 +170,8 @@
 		A2INSIGHTSCOMP000001 /* InsightsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsComponents.swift; sourceTree = "<group>"; };
 		A2MOODCONNCARD0001 /* MoodConnectionsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodConnectionsCard.swift; sourceTree = "<group>"; };
 		A2MOODPATCARD0001 /* MoodPatternsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodPatternsCard.swift; sourceTree = "<group>"; };
+		A2FUTLETVIEW0001 /* FutureLetterViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FutureLetterViews.swift; sourceTree = "<group>"; };
+		A2PDFSHEET000001 /* MoodReportExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodReportExportSheet.swift; sourceTree = "<group>"; };
 		A2WEEKLYVIEW00001 /* WeeklyStoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoryView.swift; sourceTree = "<group>"; };
 		A2WEEKLYARCVW001 /* WeeklyStoriesArchiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoriesArchiveView.swift; sourceTree = "<group>"; };
 		A2WEEKLYSHRC0001 /* WeeklyShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyShareCard.swift; sourceTree = "<group>"; };
@@ -185,6 +197,8 @@
 		T2000005000000000000001 /* MoodOverTimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodOverTimeTests.swift; sourceTree = "<group>"; };
 		T2000006000000000000001 /* MoodOverviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodOverviewTests.swift; sourceTree = "<group>"; };
 		T2000007000000000000001 /* MoodPatternsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodPatternsTests.swift; sourceTree = "<group>"; };
+		T2000012000000000000001 /* FutureLetterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FutureLetterTests.swift; sourceTree = "<group>"; };
+		T2000011000000000000001 /* MoodReportPDFTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodReportPDFTests.swift; sourceTree = "<group>"; };
 		T2000008000000000000001 /* WeeklyStoriesArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoriesArchiveTests.swift; sourceTree = "<group>"; };
 		T2000009000000000000001 /* WeeklyStoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyStoryTests.swift; sourceTree = "<group>"; };
 		T2000010000000000000001 /* OnThisDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnThisDayTests.swift; sourceTree = "<group>"; };
@@ -290,6 +304,8 @@
 				T2000005000000000000001 /* MoodOverTimeTests.swift */,
 				T2000006000000000000001 /* MoodOverviewTests.swift */,
 				T2000007000000000000001 /* MoodPatternsTests.swift */,
+				T2000012000000000000001 /* FutureLetterTests.swift */,
+				T2000011000000000000001 /* MoodReportPDFTests.swift */,
 				T2000008000000000000001 /* WeeklyStoriesArchiveTests.swift */,
 				T2000009000000000000001 /* WeeklyStoryTests.swift */,
 				T2000010000000000000001 /* OnThisDayTests.swift */,
@@ -326,6 +342,9 @@
 				A2000099000000000000001 /* AnalyticsDateRange.swift */,
 				A2MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift */,
 				A2MOODPATENG00001 /* MoodPatternsEngine.swift */,
+				A2FUTLETSTR00001 /* FutureLetterStore.swift */,
+				A2BIOAUTH0000001 /* BiometricAuthManager.swift */,
+				A2PDFGEN00000001 /* MoodReportPDFGenerator.swift */,
 				A2PATCOPYWRT0001 /* PatternCopywriter.swift */,
 				A2WEEKLYENG000001 /* WeeklyStoryEngine.swift */,
 				A2WEEKLYARCSTR01 /* WeeklyStoryArchiveStore.swift */,
@@ -346,6 +365,8 @@
 				A2INSIGHTSCOMP000001 /* InsightsComponents.swift */,
 				A2MOODCONNCARD0001 /* MoodConnectionsCard.swift */,
 				A2MOODPATCARD0001 /* MoodPatternsCard.swift */,
+				A2FUTLETVIEW0001 /* FutureLetterViews.swift */,
+				A2PDFSHEET000001 /* MoodReportExportSheet.swift */,
 				A2WEEKLYVIEW00001 /* WeeklyStoryView.swift */,
 				A2WEEKLYARCVW001 /* WeeklyStoriesArchiveView.swift */,
 				A2WEEKLYSHRC0001 /* WeeklyShareCard.swift */,
@@ -554,6 +575,11 @@
 				A1MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift in Sources */,
 				A1MOODCONNCARD0001 /* MoodConnectionsCard.swift in Sources */,
 				A1MOODPATENG00001 /* MoodPatternsEngine.swift in Sources */,
+				A1FUTLETSTR00001 /* FutureLetterStore.swift in Sources */,
+				A1FUTLETVIEW0001 /* FutureLetterViews.swift in Sources */,
+				A1BIOAUTH0000001 /* BiometricAuthManager.swift in Sources */,
+				A1PDFGEN00000001 /* MoodReportPDFGenerator.swift in Sources */,
+				A1PDFSHEET000001 /* MoodReportExportSheet.swift in Sources */,
 				A1PATCOPYWRT0001 /* PatternCopywriter.swift in Sources */,
 				A1MOODPATCARD0001 /* MoodPatternsCard.swift in Sources */,
 				A1WEEKLYENG000001 /* WeeklyStoryEngine.swift in Sources */,
@@ -594,6 +620,8 @@
 				T1000005000000000000001 /* MoodOverTimeTests.swift in Sources */,
 				T1000006000000000000001 /* MoodOverviewTests.swift in Sources */,
 				T1000007000000000000001 /* MoodPatternsTests.swift in Sources */,
+				T1000012000000000000001 /* FutureLetterTests.swift in Sources */,
+				T1000011000000000000001 /* MoodReportPDFTests.swift in Sources */,
 				T1000008000000000000001 /* WeeklyStoriesArchiveTests.swift in Sources */,
 				T1000009000000000000001 /* WeeklyStoryTests.swift in Sources */,
 				T1000010000000000000001 /* OnThisDayTests.swift in Sources */,
@@ -754,7 +782,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = DailyMoodTracker/DailyMoodTracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_TESTABILITY = YES;
@@ -769,7 +797,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -787,7 +815,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = DailyMoodTracker/DailyMoodTracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_TESTABILITY = YES;
@@ -802,7 +830,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -822,7 +850,7 @@
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -843,7 +871,7 @@
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -861,13 +889,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "MoodTrackerWatch Watch App/MoodTrackerWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MoodFlex;
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.aibymm.moodflex;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -885,13 +913,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "MoodTrackerWatch Watch App/MoodTrackerWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MoodFlex;
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.aibymm.moodflex;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;

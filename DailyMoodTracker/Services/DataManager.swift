@@ -65,26 +65,49 @@ class DataManager: ObservableObject {
     @Published var entries: [MoodEntry] = []
     @Published var syncStatusText: String = L10n.string( "Connecting...")
     @Published var isSyncing: Bool = false
-    private var pendingEditedIdsDuringSync: Set<UUID> = []
-    private var pendingDeletedIdsDuringSync: Set<UUID> = []
+    private var pendingDeletedIds: Set<UUID> = []
+    private var pendingUpsertIds: Set<UUID> = []
+    private var pendingDeleteAllCutoff: Date? = nil
+    private var mutationVersions: [UUID: Int] = [:]
+    private var needsAnotherSync: Bool = false
+    private var syncTask: Task<Void, Never>? = nil
+
+    private let pendingDeletedIdsKey = "moodflexPendingDeletedEntryIds"
+    private let pendingUpsertIdsKey = "moodflexPendingUpsertEntryIds"
+    private let pendingDeleteAllCutoffKey = "moodflexPendingDeleteAllCutoff"
+    private let hasCompletedInitialCloudPushKey = "moodflexHasCompletedInitialCloudPush"
 
     // Use shared UserDefaults for App Group
     private let sharedDefaults: UserDefaults?
+    private let standardDefaults: UserDefaults
+    private let cloudClient: CloudSyncClient
+    private let autoCloudSyncEnabled: Bool
 
-    init() {
+    init(
+        sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroupID),
+        standardDefaults: UserDefaults = .standard,
+        enableCloudSync: Bool = true,
+        cloudClient: CloudSyncClient = CloudSyncService.shared
+    ) {
         // Initialize with App Group UserDefaults
-        self.sharedDefaults = UserDefaults(suiteName: appGroupID)
+        self.sharedDefaults = sharedDefaults
+        self.standardDefaults = standardDefaults
+        self.autoCloudSyncEnabled = enableCloudSync
+        self.cloudClient = cloudClient
 
         if sharedDefaults == nil {
             print("⚠️ WARNING: Could not initialize App Group UserDefaults!")
             print("⚠️ Make sure '\(appGroupID)' is enabled in App Groups capability")
         }
 
+        loadSyncState()
         loadEntries()
         print("📊 DataManager initialized with \(entries.count) entries")
 
         // Sync existing local data to Cloudflare D1/R2 & pull any cloud entries
-        syncWithCloud()
+        if enableCloudSync {
+            syncWithCloud()
+        }
     }
 
     /// Load all mood entries from shared UserDefaults
@@ -156,7 +179,7 @@ class DataManager: ObservableObject {
                 return entry
             }
 
-            entries = loaded
+            entries = loaded.filter { !pendingDeletedIds.contains($0.id) }
             if didMigrateMedia {
                 saveEntries()
                 print("🧹 Migrated legacy inline media to MediaStorage")
@@ -185,7 +208,7 @@ class DataManager: ObservableObject {
     private func migrateFromOldUserDefaults() {
         print("🔄 Attempting to migrate data from old UserDefaults...")
 
-        guard let oldData = UserDefaults.standard.data(forKey: entriesKey) else {
+        guard let oldData = standardDefaults.data(forKey: entriesKey) else {
             print("ℹ️ No old data to migrate")
             entries = []
             return
@@ -299,9 +322,9 @@ class DataManager: ObservableObject {
         )
         entries.insert(newEntry, at: 0) // Add to beginning (newest first)
         saveEntries()
-
-        Task {
-            await CloudSyncService.shared.pushEntries([newEntry])
+        markUpsertPending(for: newEntry.id)
+        if autoCloudSyncEnabled {
+            syncWithCloud()
         }
 
         print("➕ Added new entry: \(mood.name)")
@@ -319,9 +342,9 @@ class DataManager: ObservableObject {
         entries.insert(entry, at: 0)
         entries.sort { $0.date > $1.date }
         saveEntries()
-
-        Task {
-            await CloudSyncService.shared.pushEntries([entry])
+        markUpsertPending(for: entry.id)
+        if autoCloudSyncEnabled {
+            syncWithCloud()
         }
     }
 
@@ -339,9 +362,6 @@ class DataManager: ObservableObject {
         tags: [MoodTag]
     ) {
         guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
-        if isSyncing {
-            pendingEditedIdsDuringSync.insert(entry.id)
-        }
         let resolvedSpectrum: String? = {
             if clearCustomFields {
                 return spectrumMood ?? SpectrumMoodCategory.fromLegacyV1(mood).rawValue
@@ -369,10 +389,11 @@ class DataManager: ObservableObject {
         )
         let updated = entries[index]
         saveEntries()
+        markUpsertPending(for: updated.id)
         print("✏️ Updated entry: \(mood.name)")
 
-        Task {
-            await CloudSyncService.shared.pushEntries([updated])
+        if autoCloudSyncEnabled {
+            syncWithCloud()
         }
     }
 
@@ -397,10 +418,6 @@ class DataManager: ObservableObject {
 
     /// Delete an entry and clean up any stored media files
     func deleteEntry(_ entry: MoodEntry) {
-        if isSyncing {
-            pendingDeletedIdsDuringSync.insert(entry.id)
-            pendingEditedIdsDuringSync.remove(entry.id)
-        }
         if let photoFile = entry.photoFileName {
             MediaStorage.delete(fileName: photoFile)
         }
@@ -409,57 +426,229 @@ class DataManager: ObservableObject {
         }
         entries.removeAll { $0.id == entry.id }
         saveEntries()
+        markDeletePending(for: entry.id)
 
         print("🗑️ Deleted entry: \(entry.mood.name)")
 
-        Task {
-            await CloudSyncService.shared.deleteRemoteEntry(id: entry.id)
+        if autoCloudSyncEnabled {
+            syncWithCloud()
         }
+    }
+
+    /// Delete all local mood entries, media attachments, and persisted defaults across App Group & standard storage.
+    func deleteAllEntries(now: Date = Date()) {
+        let deletedIDs = entries.map(\.id)
+        for entry in entries {
+            if let photoFile = entry.photoFileName {
+                MediaStorage.delete(fileName: photoFile)
+            }
+            if let audioFile = entry.audioFileName {
+                MediaStorage.delete(fileName: audioFile)
+            }
+        }
+        for id in deletedIDs {
+            pendingDeletedIds.insert(id)
+            mutationVersions[id, default: 0] += 1
+        }
+        pendingUpsertIds.removeAll()
+        pendingDeleteAllCutoff = now
+        persistSyncState()
+
+        entries = []
+        sharedDefaults?.removeObject(forKey: entriesKey)
+        sharedDefaults?.synchronize()
+        standardDefaults.removeObject(forKey: entriesKey)
+        standardDefaults.synchronize()
+        WeeklyStoryArchiveStore.shared.reconcile(with: [])
+        WatchConnectivityManager.shared.syncContextToWatch()
+
+        if autoCloudSyncEnabled {
+            syncWithCloud()
+        }
+    }
+
+    private func loadSyncState() {
+        let deletedStrings = standardDefaults.stringArray(forKey: pendingDeletedIdsKey) ?? []
+        pendingDeletedIds = Set(deletedStrings.compactMap { UUID(uuidString: $0) })
+
+        let upsertStrings = standardDefaults.stringArray(forKey: pendingUpsertIdsKey) ?? []
+        pendingUpsertIds = Set(upsertStrings.compactMap { UUID(uuidString: $0) })
+
+        if standardDefaults.object(forKey: pendingDeleteAllCutoffKey) != nil {
+            let interval = standardDefaults.double(forKey: pendingDeleteAllCutoffKey)
+            pendingDeleteAllCutoff = Date(timeIntervalSinceReferenceDate: interval)
+        } else {
+            pendingDeleteAllCutoff = nil
+        }
+    }
+
+    private func persistSyncState() {
+        standardDefaults.set(pendingDeletedIds.map(\.uuidString), forKey: pendingDeletedIdsKey)
+        standardDefaults.set(pendingUpsertIds.map(\.uuidString), forKey: pendingUpsertIdsKey)
+        if let cutoff = pendingDeleteAllCutoff {
+            standardDefaults.set(cutoff.timeIntervalSinceReferenceDate, forKey: pendingDeleteAllCutoffKey)
+        } else {
+            standardDefaults.removeObject(forKey: pendingDeleteAllCutoffKey)
+        }
+    }
+
+    private func markUpsertPending(for id: UUID) {
+        pendingDeletedIds.remove(id)
+        pendingUpsertIds.insert(id)
+        mutationVersions[id, default: 0] += 1
+        persistSyncState()
+    }
+
+    private func markDeletePending(for id: UUID) {
+        pendingUpsertIds.remove(id)
+        pendingDeletedIds.insert(id)
+        mutationVersions[id, default: 0] += 1
+        persistSyncState()
     }
 
     /// Two-way local-first sync with Cloudflare D1 + R2 (preserves all existing user data)
     func syncWithCloud() {
-        guard !isSyncing else { return }
+        if isSyncing {
+            needsAnotherSync = true
+            return
+        }
+        syncTask = Task { @MainActor [weak self] in
+            await self?.performSyncNow()
+        }
+    }
+
+    @MainActor
+    func performSyncNow() async {
+        if isSyncing {
+            needsAnotherSync = true
+            return
+        }
         isSyncing = true
         syncStatusText = L10n.string( "Syncing...")
+        defer { isSyncing = false }
 
-        Task { @MainActor in
-            let localSnapshot = self.entries
+        repeat {
+            needsAnotherSync = false
 
-            let merged = await CloudSyncService.shared.syncAll(localEntries: localSnapshot)
-            let editedDuringSync = self.pendingEditedIdsDuringSync
-            let deletedDuringSync = self.pendingDeletedIdsDuringSync
-            self.pendingEditedIdsDuringSync.removeAll()
-            self.pendingDeletedIdsDuringSync.removeAll()
+            // 1. Flush persistent delete tombstones first so deleted items cannot resurrect
+            if !pendingDeletedIds.isEmpty {
+                for id in Array(pendingDeletedIds) {
+                    if await cloudClient.deleteRemoteEntry(id: id) {
+                        pendingDeletedIds.remove(id)
+                    }
+                }
+                persistSyncState()
+            }
 
-            if let merged {
-                // Merge without dropping local entries, re-adding deleted ones, or overwriting local edits made during sync
-                let filteredMerged = merged.filter { !deletedDuringSync.contains($0.id) }
-                let mergedMap = Dictionary(uniqueKeysWithValues: filteredMerged.map { ($0.id, $0) })
-                var combined = self.entries.filter { !deletedDuringSync.contains($0.id) }
-                let currentIds = Set(combined.map(\.id))
+            // 2. Push local entries (full snapshot on initial sync, dirty entries thereafter)
+            let hasInitialPush = standardDefaults.bool(forKey: hasCompletedInitialCloudPushKey)
+            let localToPush = self.entries.filter { entry in
+                guard !pendingDeletedIds.contains(entry.id) else { return false }
+                return !hasInitialPush || pendingUpsertIds.contains(entry.id)
+            }
+            let versionSnapshot = Dictionary(
+                uniqueKeysWithValues: localToPush.map { ($0.id, mutationVersions[$0.id, default: 0]) }
+            )
+            var pushOk = true
+            if !localToPush.isEmpty {
+                pushOk = await cloudClient.pushEntries(localToPush)
+                if pushOk {
+                    for entry in localToPush {
+                        let currentVersion = mutationVersions[entry.id, default: 0]
+                        if currentVersion == versionSnapshot[entry.id, default: 0] {
+                            pendingUpsertIds.remove(entry.id)
+                        }
+                    }
+                    standardDefaults.set(true, forKey: hasCompletedInitialCloudPushKey)
+                    persistSyncState()
+                }
+            } else if !hasInitialPush {
+                standardDefaults.set(true, forKey: hasCompletedInitialCloudPushKey)
+            }
 
-                for item in filteredMerged where !currentIds.contains(item.id) {
-                    combined.append(item)
+            // 3. Sync user profile
+            await cloudClient.syncProfile()
+
+            // 4. Pull remote entries and merge safely
+            if let remoteEntries = await cloudClient.pullEntries() {
+                let currentLocalIDs = Set(self.entries.map(\.id))
+
+                // If Delete All Data occurred while offline, purge pre-cutoff remote entries
+                // without touching any new entries created after Delete All Data.
+                let cutoffForThisPull = pendingDeleteAllCutoff
+                var cutoffDeletedIds: Set<UUID> = []
+                if let cutoff = cutoffForThisPull {
+                    var allCutoffDeletesSucceeded = true
+                    for remote in remoteEntries where remote.date <= cutoff && !currentLocalIDs.contains(remote.id) {
+                        let deleted = await cloudClient.deleteRemoteEntry(id: remote.id)
+                        if deleted {
+                            cutoffDeletedIds.insert(remote.id)
+                        } else {
+                            allCutoffDeletesSucceeded = false
+                        }
+                    }
+                    if allCutoffDeletesSucceeded && pendingDeletedIds.isEmpty {
+                        pendingDeleteAllCutoff = nil
+                        persistSyncState()
+                    }
                 }
 
-                combined = combined.map { entry in
-                    editedDuringSync.contains(entry.id) ? entry : (mergedMap[entry.id] ?? entry)
-                }.sorted { $0.date > $1.date }
+                let filteredRemote = remoteEntries.filter { remote in
+                    if pendingDeletedIds.contains(remote.id) || cutoffDeletedIds.contains(remote.id) { return false }
+                    if let cutoffForThisPull, remote.date <= cutoffForThisPull && !currentLocalIDs.contains(remote.id) {
+                        return false
+                    }
+                    return true
+                }
 
-                self.entries = combined
+                var remoteMap: [UUID: MoodEntry] = [:]
+                for remote in filteredRemote {
+                    remoteMap[remote.id] = remote
+                }
+
+                var mergedById: [UUID: MoodEntry] = [:]
+                let currentLocal = self.entries.filter { !pendingDeletedIds.contains($0.id) }
+
+                for local in currentLocal {
+                    if !pushOk || pendingUpsertIds.contains(local.id) {
+                        mergedById[local.id] = local
+                    } else if let remote = remoteMap[local.id] {
+                        let remoteIsV2 = remote.spectrumMood != nil
+                        mergedById[local.id] = MoodEntry(
+                            id: local.id,
+                            date: remote.date,
+                            mood: remote.mood,
+                            customEmoji: remoteIsV2 ? remote.customEmoji : (remote.customEmoji ?? local.customEmoji),
+                            spectrumMood: remoteIsV2 ? remote.spectrumMood : (remote.spectrumMood ?? local.spectrumMood),
+                            customMoodName: remoteIsV2 ? remote.customMoodName : (remote.customMoodName ?? local.customMoodName),
+                            customColorHex: remoteIsV2 ? remote.customColorHex : (remote.customColorHex ?? local.customColorHex),
+                            customShape: remoteIsV2 ? remote.customShape : (remote.customShape ?? local.customShape),
+                            note: remote.note,
+                            tags: remote.tags.isEmpty && !local.tags.isEmpty ? local.tags : remote.tags,
+                            photoFileName: remote.photoFileName ?? local.photoFileName,
+                            audioFileName: remote.audioFileName ?? local.audioFileName,
+                            photoData: local.photoData,
+                            audioData: local.audioData,
+                            audioDuration: remote.audioDuration ?? local.audioDuration
+                        )
+                    } else {
+                        mergedById[local.id] = local
+                    }
+                }
+
+                for remote in filteredRemote where mergedById[remote.id] == nil {
+                    mergedById[remote.id] = remote
+                }
+
+                self.entries = mergedById.values.sorted { $0.date > $1.date }
                 self.saveEntries()
-                self.syncStatusText = L10n.string( "Synced • \(self.entries.count) entries")
+                self.syncStatusText = pushOk
+                    ? L10n.string("Synced • \(self.entries.count) entries")
+                    : L10n.string("Saved locally (offline)")
             } else {
-                self.syncStatusText = L10n.string( "Saved locally (offline)")
+                self.syncStatusText = L10n.string("Saved locally (offline)")
             }
-
-            self.isSyncing = false
-
-            if !editedDuringSync.isEmpty || !deletedDuringSync.isEmpty {
-                self.syncWithCloud()
-            }
-        }
+        } while needsAnotherSync
     }
 
     /// Total lifetime check-ins
@@ -476,8 +665,12 @@ class DataManager: ObservableObject {
     /// Current consecutive-day logging streak
     var currentStreak: Int {
         let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let hasToday = entries.contains { calendar.isDate($0.date, inSameDayAs: today) }
+        guard var checkDate = hasToday ? today : calendar.date(byAdding: .day, value: -1, to: today) else {
+            return 0
+        }
         var streak = 0
-        var checkDate = calendar.startOfDay(for: Date())
         while entries.contains(where: { calendar.isDate($0.date, inSameDayAs: checkDate) }) {
             streak += 1
             guard let prev = calendar.date(byAdding: .day, value: -1, to: checkDate) else { break }
@@ -612,8 +805,11 @@ class DataManager: ObservableObject {
         entries.append(contentsOf: newEntries)
         entries.sort { $0.date > $1.date }
         saveEntries()
-        Task {
-            await CloudSyncService.shared.pushEntries(newEntries)
+        for entry in newEntries {
+            markUpsertPending(for: entry.id)
+        }
+        if autoCloudSyncEnabled {
+            syncWithCloud()
         }
     }
     #endif
@@ -655,7 +851,14 @@ class DataManager: ObservableObject {
 }
 
 // MARK: - Cloudflare Backend Sync Service (Workers + D1 + R2)
-final class CloudSyncService {
+protocol CloudSyncClient {
+    func pushEntries(_ entries: [MoodEntry]) async -> Bool
+    func pullEntries() async -> [MoodEntry]?
+    func deleteRemoteEntry(id: UUID) async -> Bool
+    func syncProfile() async
+}
+
+final class CloudSyncService: CloudSyncClient {
     static let shared = CloudSyncService()
 
     private let baseURL = "https://moodflex-api.outfitstyle-api.workers.dev"
@@ -713,13 +916,17 @@ final class CloudSyncService {
     func syncAll(localEntries: [MoodEntry]) async -> [MoodEntry]? {
         // 1. Push all local entries (ensures existing v1 users' data is backed up to D1/R2)
         if !localEntries.isEmpty {
-            await pushEntries(localEntries)
+            _ = await pushEntries(localEntries)
         }
 
         // 2. Sync user profile (name + custom emojis)
         await syncProfile()
 
         // 3. Pull remote entries
+        return await pullEntries()
+    }
+
+    func pullEntries() async -> [MoodEntry]? {
         guard let req = makeRequest(path: "/api/entries") else { return nil }
         do {
             let (data, response) = try await URLSession.shared.data(for: req)
@@ -772,7 +979,9 @@ final class CloudSyncService {
         }
     }
 
-    func pushEntries(_ entries: [MoodEntry]) async {
+    @discardableResult
+    func pushEntries(_ entries: [MoodEntry]) async -> Bool {
+        guard !entries.isEmpty else { return true }
         // Upload any local media files to R2 first
         for entry in entries {
             if let photoFile = entry.photoFileName, let bytes = entry.resolvedPhotoData {
@@ -803,20 +1012,32 @@ final class CloudSyncService {
         })
 
         guard let body = try? JSONEncoder().encode(payload),
-              let req = makeRequest(path: "/api/entries/batch", method: "POST", body: body) else { return }
+              let req = makeRequest(path: "/api/entries/batch", method: "POST", body: body) else { return false }
         do {
             let (_, response) = try await URLSession.shared.data(for: req)
             if let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) {
                 print("☁️ Synced \(entries.count) entries to Cloudflare D1")
+                return true
             }
+            return false
         } catch {
             print("⚠️ Cloud push failed: \(error.localizedDescription)")
+            return false
         }
     }
 
-    func deleteRemoteEntry(id: UUID) async {
-        guard let req = makeRequest(path: "/api/entries/\(id.uuidString)", method: "DELETE") else { return }
-        _ = try? await URLSession.shared.data(for: req)
+    @discardableResult
+    func deleteRemoteEntry(id: UUID) async -> Bool {
+        guard let req = makeRequest(path: "/api/entries/\(id.uuidString)", method: "DELETE") else { return false }
+        do {
+            let (_, response) = try await URLSession.shared.data(for: req)
+            if let http = response as? HTTPURLResponse {
+                return (200..<300).contains(http.statusCode) || http.statusCode == 404
+            }
+            return false
+        } catch {
+            return false
+        }
     }
 
     func syncProfile() async {

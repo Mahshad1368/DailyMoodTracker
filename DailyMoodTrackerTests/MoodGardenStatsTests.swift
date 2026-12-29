@@ -31,6 +31,7 @@ final class MoodGardenStatsTests: XCTestCase {
         Self.testFirstTimeUser()
         Self.testEstablishedUser()
         Self.testInterruptedStreakUser()
+        Self.testYesterdayOnlyPreservesActiveStreak()
         Self.testNoEmotionalStateBiasInMilestones()
 
         print("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
@@ -99,6 +100,20 @@ final class MoodGardenStatsTests: XCTestCase {
         check(manager.totalDaysLogged == 5, "Interrupted streak totalDaysLogged == 5")
         check(streak3?.unlocked == true, "3-Day Streak remains unlocked after interruption")
         check(streak7?.unlocked == false, "7-Day Streak remains locked")
+    }
+
+    // 3b. User with active streak ending yesterday (has not checked in today yet)
+    static func testYesterdayOnlyPreservesActiveStreak() {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let manager = DataManager()
+        manager.entries = (1...30).map { offset in
+            let d = cal.date(byAdding: .day, value: -offset, to: today)!
+            return MoodEntry(date: d.addingTimeInterval(3600), mood: .happy)
+        }
+        check(manager.currentStreak == 30, "Yesterday-ending 30-day streak is preserved before today check-in")
+        check(manager.longestStreak == 30, "Longest streak is 30")
+        check(manager.totalDaysLogged == 30, "Total days logged is 30")
     }
 
     // 4. Milestones reward consistency, never specific emotional states

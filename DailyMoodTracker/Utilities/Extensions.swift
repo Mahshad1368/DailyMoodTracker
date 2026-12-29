@@ -256,8 +256,26 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         return "en"
     }
 
+    private static let languageLock = NSRecursiveLock()
+    private static var overrideCode: String? = nil
+
     static var currentCode: String {
-        UserDefaults.standard.string(forKey: storageKey) ?? defaultCode
+        languageLock.lock()
+        let overridden = overrideCode
+        languageLock.unlock()
+        if let overridden { return overridden }
+        return UserDefaults.standard.string(forKey: storageKey) ?? defaultCode
+    }
+
+    static func withTemporaryLanguage<T>(_ code: String, perform: () -> T) -> T {
+        languageLock.lock()
+        let previous = overrideCode
+        overrideCode = code
+        defer {
+            overrideCode = previous
+            languageLock.unlock()
+        }
+        return perform()
     }
 
     static var currentLocale: Locale {
