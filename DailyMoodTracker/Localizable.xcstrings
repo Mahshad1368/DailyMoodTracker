@@ -18632,6 +18632,75 @@
           }
         }
       }
+    },
+    "iCloud Private Sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Private Sync"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privater iCloud-Sync"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همگام‌سازی خصوصی iCloud"
+          }
+        }
+      }
+    },
+    "Stored only in your personal iCloud. We cannot read your data.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stored only in your personal iCloud. We cannot read your data."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur in deiner persönlichen iCloud gespeichert. Wir können deine Daten nicht lesen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط در iCloud شخصی خودت ذخیره می‌شود؛ ما هیچ دسترسی به داده‌هایت نداریم."
+          }
+        }
+      }
+    },
+    "Sign in to iCloud to back up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to iCloud to back up"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei iCloud anmelden, um zu sichern"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای پشتیبان‌گیری وارد iCloud شو"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

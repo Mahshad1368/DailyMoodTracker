@@ -58,6 +58,10 @@ enum MediaStorage {
         let url = mediaDirectory.appendingPathComponent(fileName)
         try? FileManager.default.removeItem(at: url)
     }
+
+    static func fileURL(for fileName: String) -> URL {
+        mediaDirectory.appendingPathComponent(fileName)
+    }
 }
 
 class DataManager: ObservableObject {
@@ -75,7 +79,7 @@ class DataManager: ObservableObject {
     private let pendingDeletedIdsKey = "moodflexPendingDeletedEntryIds"
     private let pendingUpsertIdsKey = "moodflexPendingUpsertEntryIds"
     private let pendingDeleteAllCutoffKey = "moodflexPendingDeleteAllCutoff"
-    private let hasCompletedInitialCloudPushKey = "moodflexHasCompletedInitialCloudPush"
+    private let hasCompletedInitialCloudPushKey = "moodflexHasCompletedCloudKitInitialPush"
 
     // Use shared UserDefaults for App Group
     private let sharedDefaults: UserDefaults?
@@ -87,7 +91,7 @@ class DataManager: ObservableObject {
         sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroupID),
         standardDefaults: UserDefaults = .standard,
         enableCloudSync: Bool = true,
-        cloudClient: CloudSyncClient = CloudSyncService.shared
+        cloudClient: CloudSyncClient = CloudKitSyncService.shared
     ) {
         // Initialize with App Group UserDefaults
         self.sharedDefaults = sharedDefaults
@@ -104,7 +108,7 @@ class DataManager: ObservableObject {
         loadEntries()
         print("📊 DataManager initialized with \(entries.count) entries")
 
-        // Sync existing local data to Cloudflare D1/R2 & pull any cloud entries
+        // Sync existing local data to user's private iCloud (CloudKit) & pull any cloud entries
         if enableCloudSync {
             syncWithCloud()
         }
@@ -506,7 +510,7 @@ class DataManager: ObservableObject {
         persistSyncState()
     }
 
-    /// Two-way local-first sync with Cloudflare D1 + R2 (preserves all existing user data)
+    /// Two-way local-first sync with user's private iCloud (CloudKit) (preserves all existing user data)
     func syncWithCloud() {
         if isSyncing {
             needsAnotherSync = true
@@ -590,6 +594,9 @@ class DataManager: ObservableObject {
                     if allCutoffDeletesSucceeded && pendingDeletedIds.isEmpty {
                         pendingDeleteAllCutoff = nil
                         persistSyncState()
+                        if FutureLetterStore.shared.activeLetter == nil && FutureLetterStore.shared.archivedLetters.isEmpty {
+                            await cloudClient.deleteRemoteFutureLetters()
+                        }
                     }
                 }
 
@@ -642,11 +649,13 @@ class DataManager: ObservableObject {
 
                 self.entries = mergedById.values.sorted { $0.date > $1.date }
                 self.saveEntries()
-                self.syncStatusText = pushOk
-                    ? L10n.string("Synced • \(self.entries.count) entries")
-                    : L10n.string("Saved locally (offline)")
+                if pushOk {
+                    self.syncStatusText = L10n.string("Synced • \(self.entries.count) entries")
+                } else {
+                    self.syncStatusText = cloudClient.statusMessageOverride ?? L10n.string("Saved locally (offline)")
+                }
             } else {
-                self.syncStatusText = L10n.string("Saved locally (offline)")
+                self.syncStatusText = cloudClient.statusMessageOverride ?? L10n.string("Saved locally (offline)")
             }
         } while needsAnotherSync
     }
@@ -850,315 +859,19 @@ class DataManager: ObservableObject {
     }
 }
 
-// MARK: - Cloudflare Backend Sync Service (Workers + D1 + R2)
+// MARK: - Cloud Sync Client Protocol (Private iCloud / CloudKit)
 protocol CloudSyncClient {
+    var statusMessageOverride: String? { get }
     func pushEntries(_ entries: [MoodEntry]) async -> Bool
     func pullEntries() async -> [MoodEntry]?
     func deleteRemoteEntry(id: UUID) async -> Bool
     func syncProfile() async
+    func deleteRemoteFutureLetters() async
 }
 
-final class CloudSyncService: CloudSyncClient {
-    static let shared = CloudSyncService()
-
-    private let baseURL = "https://moodflex-api.outfitstyle-api.workers.dev"
-    private let appKey = "mf_prod_2026_v2"
-    private let keychainAccount = "moodflex.syncUserId"
-    private let defaultsKey = "moodflexSyncUserId"
-
-    private let isoFormatter: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f
-    }()
-
-    private let fallbackISOFormatter = ISO8601DateFormatter()
-
-    private init() {}
-
-    /// Persistent per-user Sync ID stored in Keychain (survives app updates & reinstalls)
-    var syncUserId: String {
-        get {
-            if let fromKeychain = readKeychainSyncId(), !fromKeychain.isEmpty {
-                UserDefaults.standard.set(fromKeychain, forKey: defaultsKey)
-                return fromKeychain
-            }
-            if let fromDefaults = UserDefaults.standard.string(forKey: defaultsKey), !fromDefaults.isEmpty {
-                saveKeychainSyncId(fromDefaults)
-                return fromDefaults
-            }
-            let newId = UUID().uuidString
-            saveKeychainSyncId(newId)
-            UserDefaults.standard.set(newId, forKey: defaultsKey)
-            return newId
-        }
-        set {
-            saveKeychainSyncId(newValue)
-            UserDefaults.standard.set(newValue, forKey: defaultsKey)
-        }
-    }
-
-    private func makeRequest(path: String, method: String = "GET", body: Data? = nil, contentType: String = "application/json") -> URLRequest? {
-        guard let url = URL(string: "\(baseURL)\(path)") else { return nil }
-        var req = URLRequest(url: url)
-        req.httpMethod = method
-        req.timeoutInterval = 20
-        req.setValue(appKey, forHTTPHeaderField: "X-App-Key")
-        req.setValue(syncUserId, forHTTPHeaderField: "X-User-ID")
-        if body != nil {
-            req.setValue(contentType, forHTTPHeaderField: "Content-Type")
-            req.httpBody = body
-        }
-        return req
-    }
-
-    /// Push local entries + media, then pull remote entries + missing media
-    func syncAll(localEntries: [MoodEntry]) async -> [MoodEntry]? {
-        // 1. Push all local entries (ensures existing v1 users' data is backed up to D1/R2)
-        if !localEntries.isEmpty {
-            _ = await pushEntries(localEntries)
-        }
-
-        // 2. Sync user profile (name + custom emojis)
-        await syncProfile()
-
-        // 3. Pull remote entries
-        return await pullEntries()
-    }
-
-    func pullEntries() async -> [MoodEntry]? {
-        guard let req = makeRequest(path: "/api/entries") else { return nil }
-        do {
-            let (data, response) = try await URLSession.shared.data(for: req)
-            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                return nil
-            }
-            let decoded = try JSONDecoder().decode(RemoteEntriesResponse.self, from: data)
-            var result: [MoodEntry] = []
-
-            for remote in decoded.entries {
-                guard let id = UUID(uuidString: remote.id),
-                      let mood = MoodType(rawValue: remote.mood) else { continue }
-                let date = isoFormatter.date(from: remote.date)
-                    ?? fallbackISOFormatter.date(from: remote.date)
-                    ?? Date()
-                let tags = remote.tags.compactMap { MoodTag(rawValue: $0) }
-
-                // Download missing photo/audio from R2 if needed
-                if let photoFile = remote.photoFileName, !MediaStorage.exists(fileName: photoFile) {
-                    if let photoBytes = await downloadMedia(fileName: photoFile) {
-                        MediaStorage.save(data: photoBytes, fileName: photoFile)
-                    }
-                }
-                if let audioFile = remote.audioFileName, !MediaStorage.exists(fileName: audioFile) {
-                    if let audioBytes = await downloadMedia(fileName: audioFile) {
-                        MediaStorage.save(data: audioBytes, fileName: audioFile)
-                    }
-                }
-
-                result.append(MoodEntry(
-                    id: id,
-                    date: date,
-                    mood: mood,
-                    customEmoji: remote.customEmoji,
-                    spectrumMood: remote.spectrumMood,
-                    customMoodName: remote.customMoodName,
-                    customColorHex: remote.customColorHex,
-                    customShape: remote.customShape,
-                    note: remote.note,
-                    tags: tags,
-                    photoFileName: remote.photoFileName,
-                    audioFileName: remote.audioFileName,
-                    audioDuration: remote.audioDuration
-                ))
-            }
-            return result
-        } catch {
-            print("⚠️ Cloud sync pull failed: \(error.localizedDescription)")
-            return nil
-        }
-    }
-
-    @discardableResult
-    func pushEntries(_ entries: [MoodEntry]) async -> Bool {
-        guard !entries.isEmpty else { return true }
-        // Upload any local media files to R2 first
-        for entry in entries {
-            if let photoFile = entry.photoFileName, let bytes = entry.resolvedPhotoData {
-                let mime = bytes.isGIF ? "image/gif" : "image/jpeg"
-                await uploadMedia(fileName: photoFile, data: bytes, contentType: mime)
-            }
-            if let audioFile = entry.audioFileName, let bytes = entry.resolvedAudioData {
-                await uploadMedia(fileName: audioFile, data: bytes, contentType: "audio/m4a")
-            }
-        }
-
-        let payload = RemoteBatchRequest(entries: entries.map { entry in
-            RemoteEntryDTO(
-                id: entry.id.uuidString,
-                date: isoFormatter.string(from: entry.date),
-                mood: entry.mood.rawValue,
-                customEmoji: entry.customEmoji,
-                spectrumMood: entry.spectrumMood,
-                customMoodName: entry.customMoodName,
-                customColorHex: entry.customColorHex,
-                customShape: entry.customShape,
-                note: entry.note,
-                tags: entry.tags.map(\.rawValue),
-                photoFileName: entry.photoFileName,
-                audioFileName: entry.audioFileName,
-                audioDuration: entry.audioDuration
-            )
-        })
-
-        guard let body = try? JSONEncoder().encode(payload),
-              let req = makeRequest(path: "/api/entries/batch", method: "POST", body: body) else { return false }
-        do {
-            let (_, response) = try await URLSession.shared.data(for: req)
-            if let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) {
-                print("☁️ Synced \(entries.count) entries to Cloudflare D1")
-                return true
-            }
-            return false
-        } catch {
-            print("⚠️ Cloud push failed: \(error.localizedDescription)")
-            return false
-        }
-    }
-
-    @discardableResult
-    func deleteRemoteEntry(id: UUID) async -> Bool {
-        guard let req = makeRequest(path: "/api/entries/\(id.uuidString)", method: "DELETE") else { return false }
-        do {
-            let (_, response) = try await URLSession.shared.data(for: req)
-            if let http = response as? HTTPURLResponse {
-                return (200..<300).contains(http.statusCode) || http.statusCode == 404
-            }
-            return false
-        } catch {
-            return false
-        }
-    }
-
-    func syncProfile() async {
-        let name = UserDefaults.standard.string(forKey: "userName") ?? "User"
-        let emojis = UserDefaults.standard.stringArray(forKey: "savedCustomEmojis") ?? []
-        let payload = RemoteProfileDTO(name: name, savedCustomEmojis: emojis)
-        guard let body = try? JSONEncoder().encode(payload),
-              let req = makeRequest(path: "/api/profile", method: "PUT", body: body) else { return }
-        _ = try? await URLSession.shared.data(for: req)
-    }
-
-    /// Fetch AI-generated Weekly Reflection story from Cloudflare Workers AI
-    func fetchWeeklyStory() async -> WeeklyStoryResponse? {
-        guard let req = makeRequest(path: "/api/insights/weekly-story", method: "GET") else { return nil }
-        guard let (data, response) = try? await URLSession.shared.data(for: req),
-              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            return nil
-        }
-        return try? JSONDecoder().decode(WeeklyStoryResponse.self, from: data)
-    }
-
-    private func uploadMedia(fileName: String, data: Data, contentType: String) async {
-        let encoded = fileName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? fileName
-        guard let req = makeRequest(path: "/api/media/\(encoded)", method: "PUT", body: data, contentType: contentType) else { return }
-        _ = try? await URLSession.shared.data(for: req)
-    }
-
-    private func downloadMedia(fileName: String) async -> Data? {
-        let encoded = fileName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? fileName
-        guard let req = makeRequest(path: "/api/media/\(encoded)", method: "GET") else { return nil }
-        guard let (data, response) = try? await URLSession.shared.data(for: req),
-              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            return nil
-        }
-        return data
-    }
-
-    // MARK: - Keychain Helpers
-    private func readKeychainSyncId() -> String? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrAccount as String: keychainAccount,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
-        var result: AnyObject?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
-    private func saveKeychainSyncId(_ value: String) {
-        let data = Data(value.utf8)
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrAccount as String: keychainAccount
-        ]
-        SecItemDelete(query as CFDictionary)
-        var addQuery = query
-        addQuery[kSecValueData as String] = data
-        SecItemAdd(addQuery as CFDictionary, nil)
-    }
-}
-
-struct RemoteEntryDTO: Codable, Equatable {
-    let id: String
-    let date: String
-    let mood: String
-    let customEmoji: String?
-    let spectrumMood: String?
-    let customMoodName: String?
-    let customColorHex: String?
-    let customShape: String?
-    let note: String
-    let tags: [String]
-    let photoFileName: String?
-    let audioFileName: String?
-    let audioDuration: TimeInterval?
-
-    init(
-        id: String,
-        date: String,
-        mood: String,
-        customEmoji: String? = nil,
-        spectrumMood: String? = nil,
-        customMoodName: String? = nil,
-        customColorHex: String? = nil,
-        customShape: String? = nil,
-        note: String,
-        tags: [String],
-        photoFileName: String? = nil,
-        audioFileName: String? = nil,
-        audioDuration: TimeInterval? = nil
-    ) {
-        self.id = id
-        self.date = date
-        self.mood = mood
-        self.customEmoji = customEmoji
-        self.spectrumMood = spectrumMood
-        self.customMoodName = customMoodName
-        self.customColorHex = customColorHex
-        self.customShape = customShape
-        self.note = note
-        self.tags = tags
-        self.photoFileName = photoFileName
-        self.audioFileName = audioFileName
-        self.audioDuration = audioDuration
-    }
-}
-
-private struct RemoteBatchRequest: Codable {
-    let entries: [RemoteEntryDTO]
-}
-
-private struct RemoteEntriesResponse: Codable {
-    let entries: [RemoteEntryDTO]
-}
-
-private struct RemoteProfileDTO: Codable {
-    let name: String
-    let savedCustomEmojis: [String]
+extension CloudSyncClient {
+    var statusMessageOverride: String? { nil }
+    func deleteRemoteFutureLetters() async {}
 }
 
 struct WeeklyStoryResponse: Codable {

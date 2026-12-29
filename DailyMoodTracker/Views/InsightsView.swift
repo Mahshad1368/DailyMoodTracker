@@ -20,8 +20,6 @@ struct InsightsView: View {
         return .sevenDays
     }()
     @State private var selectedCategoryStat: MoodOverviewCategoryStat? = nil
-    @State private var weeklyStory: WeeklyStoryResponse?
-    @State private var isLoadingStory = false
     @State private var showingWeeklyStory = false
     @State private var showingWeeklyStoriesArchive = false
     @State private var showingPDFReportSheet = false
@@ -238,9 +236,6 @@ struct InsightsView: View {
             }
         }
         .onAppear {
-            if weeklyStory == nil {
-                loadWeeklyStory()
-            }
             if CommandLine.arguments.contains("-openWeeklyStory") {
                 showingWeeklyStory = true
             } else if CommandLine.arguments.contains("-openWeeklyArchive") {
@@ -275,18 +270,6 @@ struct InsightsView: View {
                     onDismiss: { showingWeeklyStory = false },
                     onStartBreathing: { _ in showingWeeklyStory = false }
                 )
-            }
-        }
-    }
-
-    private func loadWeeklyStory() {
-        guard !isLoadingStory else { return }
-        isLoadingStory = true
-        Task {
-            let story = await CloudSyncService.shared.fetchWeeklyStory()
-            await MainActor.run {
-                self.weeklyStory = story
-                self.isLoadingStory = false
             }
         }
     }

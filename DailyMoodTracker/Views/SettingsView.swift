@@ -428,13 +428,17 @@ struct SettingsView: View {
                             // Cloud Sync Status & Manual Trigger
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Cloudflare Cloud Sync")
+                                    Text(L10n.string("iCloud Private Sync"))
                                         .font(AppFont.subheadline(design: .rounded))
                                         .foregroundColor(theme.textPrimary)
 
                                     Text(dataManager.syncStatusText)
                                         .font(AppFont.caption(design: .rounded))
                                         .foregroundColor(theme.textSecondary)
+
+                                    Text(L10n.string("Stored only in your personal iCloud. We cannot read your data."))
+                                        .font(AppFont.caption2(design: .rounded))
+                                        .foregroundColor(theme.textSecondary.opacity(0.85))
                                 }
 
                                 Spacer()

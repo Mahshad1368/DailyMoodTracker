@@ -15,6 +15,7 @@
 		A1MOODCONNCARD0001 /* MoodConnectionsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODCONNCARD0001 /* MoodConnectionsCard.swift */; };
 		A1MOODPATENG00001 /* MoodPatternsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2MOODPATENG00001 /* MoodPatternsEngine.swift */; };
 		A1FUTLETSTR00001 /* FutureLetterStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2FUTLETSTR00001 /* FutureLetterStore.swift */; };
+		A1CLOUDKIT000001 /* CloudKitSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2CLOUDKIT000001 /* CloudKitSyncService.swift */; };
 		A1FUTLETVIEW0001 /* FutureLetterViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2FUTLETVIEW0001 /* FutureLetterViews.swift */; };
 		A1BIOAUTH0000001 /* BiometricAuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2BIOAUTH0000001 /* BiometricAuthManager.swift */; };
 		A1PDFGEN00000001 /* MoodReportPDFGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2PDFGEN00000001 /* MoodReportPDFGenerator.swift */; };
@@ -132,6 +133,7 @@
 		A2MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodConnectionsAnalyzer.swift; sourceTree = "<group>"; };
 		A2MOODPATENG00001 /* MoodPatternsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodPatternsEngine.swift; sourceTree = "<group>"; };
 		A2FUTLETSTR00001 /* FutureLetterStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FutureLetterStore.swift; sourceTree = "<group>"; };
+		A2CLOUDKIT000001 /* CloudKitSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncService.swift; sourceTree = "<group>"; };
 		A2BIOAUTH0000001 /* BiometricAuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiometricAuthManager.swift; sourceTree = "<group>"; };
 		A2PDFGEN00000001 /* MoodReportPDFGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodReportPDFGenerator.swift; sourceTree = "<group>"; };
 		A2PATCOPYWRT0001 /* PatternCopywriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternCopywriter.swift; sourceTree = "<group>"; };
@@ -343,6 +345,7 @@
 				A2MOODCONNANA00001 /* MoodConnectionsAnalyzer.swift */,
 				A2MOODPATENG00001 /* MoodPatternsEngine.swift */,
 				A2FUTLETSTR00001 /* FutureLetterStore.swift */,
+				A2CLOUDKIT000001 /* CloudKitSyncService.swift */,
 				A2BIOAUTH0000001 /* BiometricAuthManager.swift */,
 				A2PDFGEN00000001 /* MoodReportPDFGenerator.swift */,
 				A2PATCOPYWRT0001 /* PatternCopywriter.swift */,
@@ -576,6 +579,7 @@
 				A1MOODCONNCARD0001 /* MoodConnectionsCard.swift in Sources */,
 				A1MOODPATENG00001 /* MoodPatternsEngine.swift in Sources */,
 				A1FUTLETSTR00001 /* FutureLetterStore.swift in Sources */,
+				A1CLOUDKIT000001 /* CloudKitSyncService.swift in Sources */,
 				A1FUTLETVIEW0001 /* FutureLetterViews.swift in Sources */,
 				A1BIOAUTH0000001 /* BiometricAuthManager.swift in Sources */,
 				A1PDFGEN00000001 /* MoodReportPDFGenerator.swift in Sources */,
@@ -782,7 +786,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = DailyMoodTracker/DailyMoodTracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 18;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_TESTABILITY = YES;
@@ -815,7 +819,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = DailyMoodTracker/DailyMoodTracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 18;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_TESTABILITY = YES;
@@ -889,7 +893,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "MoodTrackerWatch Watch App/MoodTrackerWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 18;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MoodFlex;
@@ -899,6 +903,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -913,7 +918,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "MoodTrackerWatch Watch App/MoodTrackerWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 18;
 				DEVELOPMENT_TEAM = 5UAB2YDZ59;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MoodFlex;
@@ -923,6 +928,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.aibymm.moodflex.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

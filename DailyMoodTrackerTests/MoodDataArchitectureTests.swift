@@ -5,6 +5,7 @@
 //  Automated tests for Task 01: Mood Data Architecture & V1 Compatibility
 //
 
+import CloudKit
 import Foundation
 import SwiftUI
 import XCTest
@@ -244,36 +245,35 @@ final class MoodDataArchitectureTests: XCTestCase {
         check(item.customShape == MoodShapeType.anxiousWavy.rawValue, "Local persistence round trip preserves customShape")
     }
 
-    // 9. Cloud serialization round trips
+    // 9. Cloud serialization round trips (CloudKit CKRecord)
     static func testCloudSerializationRoundTrips() {
-        let dto = RemoteEntryDTO(
-            id: UUID().uuidString,
-            date: "2026-12-17T15:00:00.000Z",
-            mood: "happy",
+        let zoneID = CKRecordZone.ID(zoneName: "MoodFlexPrivateZone", ownerName: CKCurrentUserDefaultName)
+        let entry = MoodEntry(
+            id: UUID(),
+            date: Date(timeIntervalSince1970: 1_765_983_600),
+            mood: .happy,
             customEmoji: "😍",
             spectrumMood: "happy",
             customMoodName: "In Love",
             customColorHex: "E26D8A",
             customShape: "loved_heart",
             note: "Cloud test",
-            tags: ["family"]
+            tags: [.family]
         )
-        let data = try! JSONEncoder().encode(dto)
-        let decoded = try! JSONDecoder().decode(RemoteEntryDTO.self, from: data)
-        check(decoded == dto, "RemoteEntryDTO V2 round trip preserves all fields")
+        let record = CloudKitSyncService.makeRecord(from: entry, zoneID: zoneID)
+        let decoded = CloudKitSyncService.makeEntry(from: record, persistAssets: false)
+        check(decoded?.id == entry.id, "CloudKit V2 round trip preserves id")
+        check(decoded?.customMoodName == "In Love", "CloudKit V2 round trip preserves customMoodName")
+        check(decoded?.spectrumMood == "happy", "CloudKit V2 round trip preserves spectrumMood")
 
-        // Legacy remote JSON without V2 fields
-        let legacyRemoteJSON = """
-        {
-          "id": "33333333-3333-3333-3333-333333333333",
-          "date": "2025-12-01T10:00:00Z",
-          "mood": "neutral",
-          "note": "Legacy cloud row",
-          "tags": []
-        }
-        """.data(using: .utf8)!
-        let legacyDecoded = try? JSONDecoder().decode(RemoteEntryDTO.self, from: legacyRemoteJSON)
-        check(legacyDecoded != nil && legacyDecoded?.spectrumMood == nil, "Legacy RemoteEntryDTO without V2 fields decodes cleanly")
+        // Legacy V1 record without V2 fields
+        let legacyID = CKRecord.ID(recordName: "33333333-3333-3333-3333-333333333333", zoneID: zoneID)
+        let legacyRecord = CKRecord(recordType: "MoodEntry", recordID: legacyID)
+        legacyRecord["date"] = Date(timeIntervalSince1970: 1_733_047_200) as CKRecordValue
+        legacyRecord["mood"] = "neutral" as CKRecordValue
+        legacyRecord["note"] = "Legacy cloud row" as CKRecordValue
+        let legacyDecoded = CloudKitSyncService.makeEntry(from: legacyRecord, persistAssets: false)
+        check(legacyDecoded != nil && legacyDecoded?.spectrumMood == nil, "Legacy CloudKit record without V2 fields decodes cleanly")
     }
 
     // 10. Unknown or missing optional fields
@@ -887,5 +887,129 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertNil(updated.customMoodName)
         XCTAssertNil(updated.customColorHex)
         XCTAssertNil(updated.customShape)
+    }
+}
+
+// MARK: - CloudKit Record Mapping & FutureLetter Cloud Merge Tests
+final class CloudKitMappingAndFutureLetterMergeTests: XCTestCase {
+
+    func testCloudKitRecordRoundTripV1AndV2AndMediaAssets() {
+        let zoneID = CKRecordZone.ID(zoneName: "MoodFlexPrivateZone", ownerName: CKCurrentUserDefaultName)
+
+        // 1. V1 Entry round-trip
+        let v1Entry = MoodEntry(
+            id: UUID(),
+            date: Date(timeIntervalSince1970: 1_700_000_000),
+            mood: .happy,
+            note: "V1 sunny walk",
+            tags: [.outdoors, .exercise]
+        )
+        let v1Record = CloudKitSyncService.makeRecord(from: v1Entry, zoneID: zoneID)
+        let decodedV1 = CloudKitSyncService.makeEntry(from: v1Record, persistAssets: false)
+        XCTAssertNotNil(decodedV1)
+        XCTAssertEqual(decodedV1?.id, v1Entry.id)
+        XCTAssertEqual(decodedV1?.mood, .happy)
+        XCTAssertEqual(decodedV1?.note, "V1 sunny walk")
+        XCTAssertEqual(decodedV1?.tags, [.outdoors, .exercise])
+        XCTAssertNil(decodedV1?.spectrumMood)
+
+        // 2. V2 Custom Mood + Media CKAsset round-trip
+        let photoFile = "test_ck_photo_\(UUID().uuidString).jpg"
+        let audioFile = "test_ck_audio_\(UUID().uuidString).m4a"
+        let photoBytes = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x01, 0x02])
+        let audioBytes = Data([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70])
+        MediaStorage.save(data: photoBytes, fileName: photoFile)
+        MediaStorage.save(data: audioBytes, fileName: audioFile)
+        defer {
+            MediaStorage.delete(fileName: photoFile)
+            MediaStorage.delete(fileName: audioFile)
+        }
+
+        let v2Entry = MoodEntry(
+            id: UUID(),
+            date: Date(timeIntervalSince1970: 1_750_000_000),
+            mood: .happy,
+            customEmoji: "🥰",
+            spectrumMood: SpectrumMoodCategory.amazing.rawValue,
+            customMoodName: "Loved",
+            customColorHex: "F2A6B3",
+            customShape: "heart",
+            note: "V2 custom memory",
+            tags: [.family],
+            photoFileName: photoFile,
+            audioFileName: audioFile,
+            audioDuration: 12.5
+        )
+        let v2Record = CloudKitSyncService.makeRecord(from: v2Entry, zoneID: zoneID)
+        XCTAssertNotNil(v2Record["photoAsset"] as? CKAsset)
+        XCTAssertNotNil(v2Record["audioAsset"] as? CKAsset)
+
+        let decodedV2 = CloudKitSyncService.makeEntry(from: v2Record, persistAssets: false)
+        XCTAssertNotNil(decodedV2)
+        XCTAssertEqual(decodedV2?.customEmoji, "🥰")
+        XCTAssertEqual(decodedV2?.spectrumMood, SpectrumMoodCategory.amazing.rawValue)
+        XCTAssertEqual(decodedV2?.customMoodName, "Loved")
+        XCTAssertEqual(decodedV2?.customColorHex, "F2A6B3")
+        XCTAssertEqual(decodedV2?.customShape, "heart")
+        XCTAssertEqual(decodedV2?.photoFileName, photoFile)
+        XCTAssertEqual(decodedV2?.audioFileName, audioFile)
+        XCTAssertEqual(decodedV2?.audioDuration, 12.5)
+        XCTAssertEqual(decodedV2?.photoData, photoBytes)
+        XCTAssertEqual(decodedV2?.audioData, audioBytes)
+
+        // 3. Cleared custom fields (nil)
+        let clearedEntry = MoodEntry(
+            id: v2Entry.id,
+            date: v2Entry.date,
+            mood: .neutral,
+            customEmoji: nil,
+            spectrumMood: SpectrumMoodCategory.calm.rawValue,
+            customMoodName: nil,
+            customColorHex: nil,
+            customShape: nil,
+            note: "Cleared custom"
+        )
+        let clearedRecord = CloudKitSyncService.makeRecord(from: clearedEntry, zoneID: zoneID)
+        let decodedCleared = CloudKitSyncService.makeEntry(from: clearedRecord, persistAssets: false)
+        XCTAssertNil(decodedCleared?.customEmoji)
+        XCTAssertNil(decodedCleared?.customMoodName)
+        XCTAssertNil(decodedCleared?.customColorHex)
+        XCTAssertNil(decodedCleared?.customShape)
+        XCTAssertEqual(decodedCleared?.spectrumMood, SpectrumMoodCategory.calm.rawValue)
+    }
+
+    @MainActor
+    func testFutureLetterStoreMergeFromCloud() {
+        let suite = "test.moodflex.futureletter.cloud.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("fl_merge_\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: tempDir)
+        }
+
+        let localURL = tempDir.appendingPathComponent("local_letters.json")
+        let remoteURL = tempDir.appendingPathComponent("remote_letters.json")
+
+        let localStore = FutureLetterStore(storageURL: localURL, defaults: defaults)
+        localStore.sealNewLetter(body: "Local active letter", milestone: .seven, now: Date(timeIntervalSince1970: 1_700_000_000))
+
+        let remoteStore = FutureLetterStore(storageURL: remoteURL, defaults: defaults)
+        remoteStore.sealNewLetter(body: "Remote archived letter", milestone: .seven, now: Date(timeIntervalSince1970: 1_690_000_000))
+        remoteStore.openActiveLetter(entries: [], now: Date(timeIntervalSince1970: 1_695_000_000))
+        remoteStore.archiveOpenedActiveLetter()
+        remoteStore.sealNewLetter(body: "Remote newer active letter", milestone: .twentyOne, now: Date(timeIntervalSince1970: 1_710_000_000))
+
+        guard let remoteData = remoteStore.exportPayloadData() else {
+            XCTFail("Expected non-nil remote payload data")
+            return
+        }
+
+        localStore.mergeFromCloud(payloadData: remoteData)
+
+        XCTAssertEqual(localStore.activeLetter?.body, "Remote newer active letter")
+        XCTAssertEqual(localStore.archivedLetters.count, 1)
+        XCTAssertEqual(localStore.archivedLetters.first?.body, "Remote archived letter")
     }
 }

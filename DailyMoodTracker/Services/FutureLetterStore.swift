@@ -203,6 +203,64 @@ final class FutureLetterStore: ObservableObject {
         }
     }
 
+    func exportPayloadData() -> Data? {
+        let payload = FutureLetterStoragePayload(activeLetter: activeLetter, archivedLetters: archivedLetters)
+        return try? JSONEncoder().encode(payload)
+    }
+
+    @MainActor
+    func mergeFromCloud(payloadData: Data) {
+        guard let remote = try? JSONDecoder().decode(FutureLetterStoragePayload.self, from: payloadData) else {
+            return
+        }
+
+        // Merge archived letters by ID (preferring opened copy if duplicated)
+        var archivedById: [UUID: FutureLetter] = [:]
+        for letter in archivedLetters {
+            archivedById[letter.id] = letter
+        }
+        for letter in remote.archivedLetters {
+            if let existing = archivedById[letter.id] {
+                if existing.openedAt == nil && letter.openedAt != nil {
+                    archivedById[letter.id] = letter
+                }
+            } else {
+                archivedById[letter.id] = letter
+            }
+        }
+
+        // Merge active letter
+        var mergedActive = activeLetter
+        if let localActive = activeLetter, let remoteActive = remote.activeLetter {
+            if localActive.id == remoteActive.id {
+                if localActive.openedAt == nil && remoteActive.openedAt != nil {
+                    mergedActive = remoteActive
+                }
+            } else if remoteActive.createdAt > localActive.createdAt {
+                mergedActive = remoteActive
+                if localActive.openedAt != nil {
+                    archivedById[localActive.id] = localActive
+                }
+            } else if remoteActive.openedAt != nil {
+                archivedById[remoteActive.id] = remoteActive
+            }
+        } else if mergedActive == nil {
+            mergedActive = remote.activeLetter
+        }
+
+        // Avoid keeping the active letter duplicated in archivedLetters
+        if let activeId = mergedActive?.id {
+            archivedById.removeValue(forKey: activeId)
+        }
+
+        let mergedArchived = archivedById.values.sorted { $0.createdAt > $1.createdAt }
+        if mergedActive != activeLetter || mergedArchived != archivedLetters {
+            activeLetter = mergedActive
+            archivedLetters = mergedArchived
+            save()
+        }
+    }
+
     private func migrateLegacyCapsuleIfNeeded() {
         guard !defaults.bool(forKey: Self.legacyMigratedKey) else { return }
 
