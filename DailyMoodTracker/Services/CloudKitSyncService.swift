@@ -97,7 +97,8 @@ final class CloudKitSyncService: CloudSyncClient {
         record["customColorHex"] = entry.customColorHex as CKRecordValue?
         record["customShape"] = entry.customShape as CKRecordValue?
         record["note"] = entry.note as CKRecordValue
-        record["tags"] = entry.tags.map(\.rawValue) as CKRecordValue
+        // CloudKit rejects empty arrays when inferring/updating list field types; store nil when empty.
+        record["tags"] = entry.tags.isEmpty ? nil : (entry.tags.map(\.rawValue) as CKRecordValue)
         record["photoFileName"] = entry.photoFileName as CKRecordValue?
         record["audioFileName"] = entry.audioFileName as CKRecordValue?
         record["audioDuration"] = entry.audioDuration as CKRecordValue?
@@ -280,7 +281,7 @@ final class CloudKitSyncService: CloudSyncClient {
 
         let profileRecord = existingProfile ?? CKRecord(recordType: RecordType.profile, recordID: profileID)
         profileRecord["name"] = mergedName as CKRecordValue
-        profileRecord["savedCustomEmojis"] = mergedEmojis as CKRecordValue
+        profileRecord["savedCustomEmojis"] = mergedEmojis.isEmpty ? nil : (mergedEmojis as CKRecordValue)
         profileRecord["updatedAt"] = Date() as CKRecordValue
         try? await modifyRecords(recordsToSave: [profileRecord], recordIDsToDelete: [])
 

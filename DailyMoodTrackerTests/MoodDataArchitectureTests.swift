@@ -970,11 +970,13 @@ final class CloudKitMappingAndFutureLetterMergeTests: XCTestCase {
             note: "Cleared custom"
         )
         let clearedRecord = CloudKitSyncService.makeRecord(from: clearedEntry, zoneID: zoneID)
+        XCTAssertNil(clearedRecord["tags"])
         let decodedCleared = CloudKitSyncService.makeEntry(from: clearedRecord, persistAssets: false)
         XCTAssertNil(decodedCleared?.customEmoji)
         XCTAssertNil(decodedCleared?.customMoodName)
         XCTAssertNil(decodedCleared?.customColorHex)
         XCTAssertNil(decodedCleared?.customShape)
+        XCTAssertEqual(decodedCleared?.tags, [])
         XCTAssertEqual(decodedCleared?.spectrumMood, SpectrumMoodCategory.calm.rawValue)
     }
 

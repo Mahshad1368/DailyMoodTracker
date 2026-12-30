@@ -531,6 +531,7 @@ class DataManager: ObservableObject {
         syncStatusText = L10n.string( "Syncing...")
         defer { isSyncing = false }
 
+        var didQueueMissingRemotePush = false
         repeat {
             needsAnotherSync = false
 
@@ -640,7 +641,14 @@ class DataManager: ObservableObject {
                         )
                     } else {
                         mergedById[local.id] = local
+                        if !didQueueMissingRemotePush && !pendingDeletedIds.contains(local.id) {
+                            markUpsertPending(for: local.id)
+                            needsAnotherSync = true
+                        }
                     }
+                }
+                if needsAnotherSync {
+                    didQueueMissingRemotePush = true
                 }
 
                 for remote in filteredRemote where mergedById[remote.id] == nil {
