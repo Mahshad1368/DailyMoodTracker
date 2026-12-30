@@ -1122,9 +1122,12 @@ struct EnhancedEntryCard: View {
         guard let audioData = entry.resolvedAudioData else { return }
 
         do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try AVAudioSession.sharedInstance().setActive(true)
             let delegate = AudioPlayerDelegate(onFinish: {
                 DispatchQueue.main.async {
                     self.isPlayingAudio = false
+                    try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
                 }
             })
             audioDelegate = delegate
@@ -1142,6 +1145,7 @@ struct EnhancedEntryCard: View {
         audioPlayer = nil
         audioDelegate = nil
         isPlayingAudio = false
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
     }
 
     private func formatDuration(_ duration: TimeInterval) -> String {

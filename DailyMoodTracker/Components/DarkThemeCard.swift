@@ -9,6 +9,7 @@ import SwiftUI
 import AudioToolbox
 import AVFoundation
 import CoreHaptics
+import QuartzCore
 
 // MARK: - Accessible Contrast Helper
 extension Color {
@@ -1295,33 +1296,36 @@ final class GearWheelFeedbackEngine {
     static let soundStyleKey = "wheelGearSoundStyle"
 
     private let rigidGenerator = UIImpactFeedbackGenerator(style: .rigid)
-    private let heavyGenerator = UIImpactFeedbackGenerator(style: .heavy)
+    private let audioQueue = DispatchQueue(label: "moodflex.wheel.audio", qos: .userInteractive)
     private var clickPlayers: [AVAudioPlayer] = []
     private var nextPlayerIndex = 0
     private var isPrepared = false
+    private var cachedStyle: WheelGearSoundStyle
     private var loadedStyle: WheelGearSoundStyle?
     private var lastTickTime: CFAbsoluteTime = 0
     private let minTickInterval: CFAbsoluteTime = 0.022
 
     var currentStyle: WheelGearSoundStyle {
-        let raw = UserDefaults.standard.string(forKey: Self.soundStyleKey) ?? WheelGearSoundStyle.bubble.rawValue
-        return WheelGearSoundStyle(rawValue: raw) ?? .bubble
+        cachedStyle
     }
 
-    private init() {}
+    private init() {
+        let raw = UserDefaults.standard.string(forKey: Self.soundStyleKey) ?? WheelGearSoundStyle.bubble.rawValue
+        self.cachedStyle = WheelGearSoundStyle(rawValue: raw) ?? .bubble
+    }
 
     func prepare() {
         rigidGenerator.prepare()
-        heavyGenerator.prepare()
 
-        let style = currentStyle
-        if !isPrepared {
-            isPrepared = true
-            let session = AVAudioSession.sharedInstance()
-            if session.category != .playAndRecord {
-                try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-            }
+        let raw = UserDefaults.standard.string(forKey: Self.soundStyleKey) ?? WheelGearSoundStyle.bubble.rawValue
+        let style = WheelGearSoundStyle(rawValue: raw) ?? .bubble
+        cachedStyle = style
+
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playAndRecord && session.category != .ambient {
+            try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         }
+        isPrepared = true
 
         if loadedStyle != style {
             rebuildPlayers(for: style)
@@ -1329,6 +1333,7 @@ final class GearWheelFeedbackEngine {
     }
 
     func selectSoundStyle(_ style: WheelGearSoundStyle) {
+        cachedStyle = style
         UserDefaults.standard.set(style.rawValue, forKey: Self.soundStyleKey)
         rebuildPlayers(for: style)
         lastTickTime = 0
@@ -1338,16 +1343,19 @@ final class GearWheelFeedbackEngine {
     private func rebuildPlayers(for style: WheelGearSoundStyle) {
         loadedStyle = style
         let wavData = Self.makeMellowClickWAV(style: style)
-        var players: [AVAudioPlayer] = []
-        for _ in 0..<4 {
-            if let player = try? AVAudioPlayer(data: wavData) {
-                player.volume = 0.75
-                player.prepareToPlay()
-                players.append(player)
+        audioQueue.async { [weak self] in
+            guard let self else { return }
+            var players: [AVAudioPlayer] = []
+            for _ in 0..<6 {
+                if let player = try? AVAudioPlayer(data: wavData) {
+                    player.volume = 0.75
+                    player.prepareToPlay()
+                    players.append(player)
+                }
             }
+            self.clickPlayers = players
+            self.nextPlayerIndex = 0
         }
-        clickPlayers = players
-        nextPlayerIndex = 0
     }
 
     func playTick() {
@@ -1355,25 +1363,29 @@ final class GearWheelFeedbackEngine {
         guard now - lastTickTime >= minTickInterval else { return }
         lastTickTime = now
 
-        if !isPrepared || loadedStyle != currentStyle {
+        if !isPrepared || loadedStyle != cachedStyle {
             prepare()
         }
 
-        // Synchronous pre-prepared haptics + audio (< 0.1ms) for exact 1-to-1 visual-tactile sync
-        rigidGenerator.impactOccurred(intensity: 1.0)
-        heavyGenerator.impactOccurred(intensity: 0.9)
+        // Single pre-prepared haptic impact avoids Taptic Engine queueing on fast spins
+        rigidGenerator.impactOccurred(intensity: 0.95)
         rigidGenerator.prepare()
-        heavyGenerator.prepare()
 
-        if !clickPlayers.isEmpty {
-            let player = clickPlayers[nextPlayerIndex % clickPlayers.count]
-            nextPlayerIndex += 1
+        audioQueue.async { [weak self] in
+            guard let self else { return }
+            let session = AVAudioSession.sharedInstance()
+            if session.category != .playAndRecord && session.category != .ambient {
+                try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            }
+            guard !self.clickPlayers.isEmpty else { return }
+            let player = self.clickPlayers[self.nextPlayerIndex % self.clickPlayers.count]
+            self.nextPlayerIndex += 1
             player.currentTime = 0
             player.play()
         }
     }
 
-    private static func makeMellowClickWAV(style: WheelGearSoundStyle) -> Data {
+    static func makeMellowClickWAV(style: WheelGearSoundStyle) -> Data {
         let sampleRate = 44100
         let duration = 0.032
         let sampleCount = Int(Double(sampleRate) * duration)
@@ -1446,6 +1458,42 @@ final class GearWheelFeedbackEngine {
     }
 }
 
+@MainActor
+private final class WheelCoastingDriver {
+    private var displayLink: CADisplayLink?
+    private var onStep: ((_ dt: Double) -> Bool)?
+
+    func start(onStep: @escaping (_ dt: Double) -> Bool) {
+        stop()
+        self.onStep = onStep
+        let link = CADisplayLink(target: self, selector: #selector(handleDisplayLink(_:)))
+        if #available(iOS 15.0, *) {
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        }
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+    }
+
+    func stop() {
+        displayLink?.invalidate()
+        displayLink = nil
+        onStep = nil
+    }
+
+    @objc private func handleDisplayLink(_ link: CADisplayLink) {
+        let rawDt = link.targetTimestamp - link.timestamp
+        let dt = min(max(rawDt, 1.0 / 240.0), 1.0 / 20.0)
+        guard let onStep, onStep(dt) else {
+            stop()
+            return
+        }
+    }
+
+    deinit {
+        displayLink?.invalidate()
+    }
+}
+
 struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     let items: [MoodSelectorItem]
     let selectedId: String?
@@ -1460,13 +1508,12 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var wheelRotation: Double = 0
-    @State private var dragStartAngle: Double? = nil
-    @State private var lastWheelBase: Double = 0
-    @State private var lastSampleAngle: Double = 0
+    @State private var lastSampleAngle: Double? = nil
     @State private var lastSampleTime: Date = Date()
     @State private var angularVelocity: Double = 0
     @State private var lastTickStep: Int = 0
-    @State private var coastTimer: Timer? = nil
+    @State private var isSpinning: Bool = false
+    @State private var coastDriver = WheelCoastingDriver()
     @State private var heartbeatPhase: Bool = false
 
     private func computeLayout(in size: CGSize) -> (
@@ -1514,24 +1561,27 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
     }
 
     private func stopCoasting() {
-        coastTimer?.invalidate()
-        coastTimer = nil
+        coastDriver.stop()
+        isSpinning = false
     }
 
     private func startCoasting(slotCount: Int) {
-        stopCoasting()
-        guard abs(angularVelocity) > 0.25 else { return }
-        coastTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { timer in
-            DispatchQueue.main.async {
-                wheelRotation += angularVelocity / 60.0
-                angularVelocity *= 0.92
-                triggerGearTickIfNeeded(slotCount: slotCount)
-                if abs(angularVelocity) < 0.08 {
-                    timer.invalidate()
-                    coastTimer = nil
-                    angularVelocity = 0
-                }
+        coastDriver.stop()
+        guard abs(angularVelocity) > 0.25 else {
+            isSpinning = false
+            return
+        }
+        isSpinning = true
+        coastDriver.start { dt in
+            wheelRotation += angularVelocity * dt
+            angularVelocity *= pow(0.92, dt * 60.0)
+            triggerGearTickIfNeeded(slotCount: slotCount)
+            if abs(angularVelocity) < 0.08 {
+                angularVelocity = 0
+                isSpinning = false
+                return false
             }
+            return true
         }
     }
 
@@ -1552,6 +1602,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
                 ForEach(Array(layout.ringSlots.enumerated()), id: \.element.item.id) { idx, entry in
                     emojiButton(entry.item, isSelected: selectedId == entry.item.id, index: idx)
                         .offset(x: entry.offset.width, y: entry.offset.height)
+                        .transaction { $0.animation = nil }
                 }
             }
             .frame(width: geo.size.width, height: ringHeight)
@@ -1559,41 +1610,39 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 4)
                     .onChanged { value in
-                        stopCoasting()
+                        coastDriver.stop()
+                        isSpinning = true
                         let dx = value.location.x - centerPt.x
                         let dy = value.location.y - centerPt.y
                         let currentAngle = atan2(dy, dx)
                         let now = Date()
 
-                        if dragStartAngle == nil {
-                            dragStartAngle = currentAngle
-                            lastWheelBase = wheelRotation
+                        guard let prevAngle = lastSampleAngle else {
                             lastSampleAngle = currentAngle
                             lastSampleTime = now
                             angularVelocity = 0
+                            return
                         }
-                        if let start = dragStartAngle {
-                            var delta = currentAngle - start
-                            if delta > .pi { delta -= 2 * .pi }
-                            if delta < -.pi { delta += 2 * .pi }
-                            wheelRotation = lastWheelBase + delta
 
-                            var stepDelta = currentAngle - lastSampleAngle
-                            if stepDelta > .pi { stepDelta -= 2 * .pi }
-                            if stepDelta < -.pi { stepDelta += 2 * .pi }
-                            let dt = now.timeIntervalSince(lastSampleTime)
-                            if dt > 0.004 {
-                                let instantVel = stepDelta / dt
-                                angularVelocity = angularVelocity * 0.4 + min(max(instantVel, -14.0), 14.0) * 0.6
-                                lastSampleAngle = currentAngle
-                                lastSampleTime = now
-                            }
+                        var stepDelta = currentAngle - prevAngle
+                        if stepDelta > .pi { stepDelta -= 2 * .pi }
+                        if stepDelta < -.pi { stepDelta += 2 * .pi }
+                        wheelRotation += stepDelta
 
-                            triggerGearTickIfNeeded(slotCount: slotCount)
+                        let dt = now.timeIntervalSince(lastSampleTime)
+                        if dt > 0.004 {
+                            let instantVel = stepDelta / dt
+                            angularVelocity = angularVelocity * 0.4 + min(max(instantVel, -14.0), 14.0) * 0.6
+                            lastSampleAngle = currentAngle
+                            lastSampleTime = now
+                        } else {
+                            lastSampleAngle = currentAngle
                         }
+
+                        triggerGearTickIfNeeded(slotCount: slotCount)
                     }
                     .onEnded { _ in
-                        dragStartAngle = nil
+                        lastSampleAngle = nil
                         startCoasting(slotCount: slotCount)
                     }
             )
@@ -1603,9 +1652,7 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
         .onAppear {
             GearWheelFeedbackEngine.shared.prepare()
             guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 0.95).repeatForever(autoreverses: true)) {
-                heartbeatPhase = true
-            }
+            heartbeatPhase = true
         }
         .onDisappear {
             stopCoasting()
@@ -1614,7 +1661,9 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
 
     @ViewBuilder
     private func emojiButton(_ item: MoodSelectorItem, isSelected: Bool, index: Int) -> some View {
-        let pulseScale: CGFloat = reduceMotion ? 1.0 : (isSelected ? 1.12 : (heartbeatPhase ? (index.isMultiple(of: 2) ? 1.07 : 0.96) : (index.isMultiple(of: 2) ? 0.96 : 1.06)))
+        let pulseScale: CGFloat = (reduceMotion || isSpinning)
+            ? (isSelected ? 1.12 : 1.0)
+            : (isSelected ? 1.12 : (heartbeatPhase ? (index.isMultiple(of: 2) ? 1.07 : 0.96) : (index.isMultiple(of: 2) ? 0.96 : 1.06)))
         let emojiFontSize: CGFloat = items.count <= 8 ? 58 : 50
         let base = Button(action: { onSelect(item) }) {
             Text(item.emoji)
@@ -1629,6 +1678,10 @@ struct AdaptiveCircularMoodSelector<CenterContent: View>: View {
                         )
                 )
                 .scaleEffect(pulseScale)
+                .animation(
+                    (reduceMotion || isSpinning) ? nil : .easeInOut(duration: 0.95).repeatForever(autoreverses: true),
+                    value: heartbeatPhase
+                )
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

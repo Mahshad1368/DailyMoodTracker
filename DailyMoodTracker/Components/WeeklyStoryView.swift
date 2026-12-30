@@ -618,6 +618,7 @@ struct WeeklyStoryView: View {
             let delegate = WeeklyStoryAudioDelegate {
                 DispatchQueue.main.async {
                     self.isPlayingAudio = false
+                    try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
                 }
             }
             audioDelegate = delegate
@@ -636,6 +637,7 @@ struct WeeklyStoryView: View {
         audioPlayer = nil
         audioDelegate = nil
         isPlayingAudio = false
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
     }
 
     @MainActor

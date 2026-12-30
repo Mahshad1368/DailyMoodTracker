@@ -1013,3 +1013,132 @@ final class CloudKitMappingAndFutureLetterMergeTests: XCTestCase {
         XCTAssertEqual(localStore.archivedLetters.first?.body, "Remote archived letter")
     }
 }
+
+// MARK: - Full-App 3-Language Regression QA (All Moods, Insights, Patterns, Weekly Story, PDF, Wheel Sound)
+final class FullAppQARegressionTests: XCTestCase {
+
+    func testAllMoodsAndAnalyticsAndPDFAndWeeklyStoryAcrossAll3Languages() {
+        let originalLang = UserDefaults.standard.string(forKey: AppLanguage.storageKey)
+        defer {
+            if let originalLang {
+                UserDefaults.standard.set(originalLang, forKey: AppLanguage.storageKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
+            }
+        }
+
+        let calendar = Calendar.current
+        let now = Date()
+
+        // Build 14 days of entries covering ALL 8 built-in moods + 2 custom emoji moods
+        var entries: [MoodEntry] = []
+        let allCategories = SpectrumMoodCategory.allCases
+        for dayOffset in 0..<14 {
+            guard let dayDate = calendar.date(byAdding: .day, value: -dayOffset, to: now) else { continue }
+            let category = allCategories[dayOffset % allCategories.count]
+            let tag = MoodTag.allCases[dayOffset % MoodTag.allCases.count]
+            entries.append(MoodEntry(
+                date: dayDate,
+                mood: .happy,
+                customEmoji: category.emoji,
+                spectrumMood: category.rawValue,
+                note: "Day \(dayOffset) reflection for \(category.rawValue)",
+                tags: [tag, .outdoors]
+            ))
+        }
+        // Add 2 custom emoji entries
+        entries.append(MoodEntry(
+            date: now,
+            mood: .happy,
+            customEmoji: "🥰",
+            spectrumMood: SpectrumMoodCategory.amazing.rawValue,
+            customMoodName: "Loved",
+            customColorHex: "F2A6B3",
+            customShape: "heart",
+            note: "Custom Loved check-in",
+            tags: [.family]
+        ))
+        entries.append(MoodEntry(
+            date: calendar.date(byAdding: .day, value: -2, to: now) ?? now,
+            mood: .neutral,
+            customEmoji: "🤯",
+            spectrumMood: SpectrumMoodCategory.anxious.rawValue,
+            customMoodName: "Mind Blown",
+            customColorHex: "8A7CC8",
+            customShape: "anxious_wavy",
+            note: "Custom Mind Blown check-in",
+            tags: [.work]
+        ))
+
+        for lang in [AppLanguage.en, .de, .fa] {
+            UserDefaults.standard.set(lang.rawValue, forKey: AppLanguage.storageKey)
+
+            // 1. Verify all 8 moods + 2 custom moods resolve cleanly without "Custom" fallback
+            for entry in entries {
+                let resolved = entry.resolvedMood
+                XCTAssertFalse(resolved.displayName.isEmpty, "Empty displayName in \(lang.rawValue)")
+                XCTAssertNotEqual(resolved.displayName, "Custom", "Unexpected Custom label in \(lang.rawValue)")
+                XCTAssertFalse(resolved.displayEmoji.isEmpty, "Empty emoji in \(lang.rawValue)")
+            }
+
+            // 2. Verify Insights across all 4 date ranges
+            for range in AnalyticsDateRange.allCases {
+                let dataset = AnalyticsPeriodDataset.build(from: entries, range: range, referenceDate: now)
+                let overview = dataset.moodOverview()
+                XCTAssertFalse(overview.categories.isEmpty, "Overview empty for \(range.rawValue) in \(lang.rawValue)")
+                let pctSum = overview.categories.reduce(0) { $0 + $1.percentage }
+                XCTAssertGreaterThanOrEqual(pctSum, 95, "Percentage sum too low in \(lang.rawValue)")
+                XCTAssertLessThanOrEqual(pctSum, 105, "Percentage sum too high in \(lang.rawValue)")
+
+                _ = dataset.moodOverTimeBuckets()
+                _ = dataset.moodConnections()
+                let patterns = dataset.patterns()
+                for pattern in patterns {
+                    XCTAssertFalse(pattern.headline.contains("%@"), "Leaked %@ in pattern headline (\(lang.rawValue)): \(pattern.headline)")
+                    XCTAssertFalse(pattern.headline.contains("%lld"), "Leaked %lld in pattern headline (\(lang.rawValue)): \(pattern.headline)")
+                    XCTAssertFalse(pattern.description.contains("%@"), "Leaked %@ in description (\(lang.rawValue)): \(pattern.description)")
+                    XCTAssertFalse(pattern.description.contains("%lld"), "Leaked %lld in description (\(lang.rawValue)): \(pattern.description)")
+                    XCTAssertFalse(pattern.previewSummary.contains("%@"), "Leaked %@ in previewSummary (\(lang.rawValue)): \(pattern.previewSummary)")
+                }
+            }
+
+            // 3. Verify Weekly Story Engine
+            let story = WeeklyStoryEngine.build(allEntries: entries, referenceDate: now)
+            XCTAssertFalse(story.slides.isEmpty, "Weekly story slides empty in \(lang.rawValue)")
+            XCTAssertFalse(story.summarySubtitle.contains("%@"), "Leaked %@ in weekly story subtitle (\(lang.rawValue))")
+            XCTAssertFalse(story.summarySubtitle.contains("%lld"), "Leaked %lld in weekly story subtitle (\(lang.rawValue))")
+
+            // 4. Verify PDF Report in both Summary & Detailed modes
+            for mode in [MoodReportMode.summary, .detailed] {
+                let config = MoodReportConfiguration(
+                    startDate: calendar.date(byAdding: .day, value: -14, to: now) ?? now,
+                    endDate: now,
+                    mode: mode,
+                    reportLanguage: lang,
+                    includeUserName: false,
+                    includeNotes: true,
+                    includeTags: true,
+                    includeSessionNotesSpace: false,
+                    userName: "QA"
+                )
+                let pdfData = MoodReportPDFGenerator.generatePDF(allEntries: entries, config: config)
+                XCTAssertGreaterThan(pdfData.count, 1000, "PDF too small for \(lang.rawValue) / \(mode)")
+                XCTAssertEqual(String(data: pdfData.prefix(5), encoding: .ascii), "%PDF-")
+            }
+        }
+    }
+
+    func testAllWheelGearSoundStylesGenerateValidWAV() {
+        let originalStyle = GearWheelFeedbackEngine.shared.currentStyle
+        defer { GearWheelFeedbackEngine.shared.selectSoundStyle(originalStyle) }
+
+        for style in WheelGearSoundStyle.allCases {
+            let wav = GearWheelFeedbackEngine.makeMellowClickWAV(style: style)
+            XCTAssertGreaterThan(wav.count, 44, "WAV too small for \(style.rawValue)")
+            XCTAssertEqual(String(data: wav.prefix(4), encoding: .ascii), "RIFF")
+            XCTAssertEqual(String(data: wav.subdata(in: 8..<12), encoding: .ascii), "WAVE")
+            GearWheelFeedbackEngine.shared.selectSoundStyle(style)
+            GearWheelFeedbackEngine.shared.playTick()
+        }
+    }
+}

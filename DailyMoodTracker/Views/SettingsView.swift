@@ -5,6 +5,7 @@
 //  App settings and preferences - No statistics, only configuration
 //
 
+import StoreKit
 import SwiftUI
 import UserNotifications
 import PhotosUI
@@ -692,7 +693,10 @@ struct SettingsView: View {
 
                             // Rate App
                             Button(action: {
-                                // Open App Store rating
+                                if let scene = UIApplication.shared.connectedScenes
+                                    .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                                    SKStoreReviewController.requestReview(in: scene)
+                                }
                             }) {
                                 HStack {
                                     Text("Rate This App")
@@ -1002,21 +1006,26 @@ struct ExportDataView: View {
             applicationActivities: nil
         )
 
-        // For iPad - set popover source
-        if let popoverController = activityVC.popoverPresentationController {
-            popoverController.sourceView = UIApplication.shared.windows.first
-            popoverController.sourceRect = CGRect(x: UIScreen.main.bounds.midX, y: UIScreen.main.bounds.midY, width: 0, height: 0)
-            popoverController.permittedArrowDirections = []
-        }
+        let windowScene = UIApplication.shared.connectedScenes
+            .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene
+            ?? UIApplication.shared.connectedScenes.first as? UIWindowScene
+        let keyWindow = windowScene?.windows.first(where: \.isKeyWindow) ?? windowScene?.windows.first
 
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first,
-           let rootVC = window.rootViewController {
-
-            // Find the topmost view controller
+        if let rootVC = keyWindow?.rootViewController {
             var topVC = rootVC
             while let presented = topVC.presentedViewController {
                 topVC = presented
+            }
+
+            if let popoverController = activityVC.popoverPresentationController {
+                popoverController.sourceView = topVC.view
+                popoverController.sourceRect = CGRect(
+                    x: topVC.view.bounds.midX,
+                    y: topVC.view.bounds.midY,
+                    width: 0,
+                    height: 0
+                )
+                popoverController.permittedArrowDirections = []
             }
 
             topVC.present(activityVC, animated: true)

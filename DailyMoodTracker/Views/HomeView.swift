@@ -2161,14 +2161,21 @@ struct EntryDetailSheet: View {
             audioPlayer?.stop()
             audioPlayer = nil
             isPlayingAudio = false
+            try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         } else {
             do {
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+                try AVAudioSession.sharedInstance().setActive(true)
                 audioPlayer = try AVAudioPlayer(data: audioData)
                 audioPlayer?.play()
                 isPlayingAudio = true
 
-                DispatchQueue.main.asyncAfter(deadline: .now() + (entry.audioDuration ?? 0)) {
-                    isPlayingAudio = false
+                let duration = max(entry.audioDuration ?? 0, audioPlayer?.duration ?? 0)
+                DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+                    if isPlayingAudio {
+                        isPlayingAudio = false
+                        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+                    }
                 }
             } catch {
                 print("Error playing audio: \(error)")
